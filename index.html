@@ -3294,19 +3294,18 @@ const LV_MAX = 10,
 const tenth = (n) => Math.round(n * 10) / 10; // damage never has more than one decimal
 const volleyDmg = (w) => tenth(w.damage * (w.pellets || 1)); // of all pellets together
 const lvMul = (lv, lo) => lo + ((1 - lo) * (Math.min(LV_MAX, Math.max(1, lv)) - 1)) / (LV_MAX - 1);
-const lvCost = (lv, what, o) =>
-  lv *
-  (o && o.rarity === 'rare'
-    ? what === 'SHIP'
-      ? 600
-      : 500
-    : o && o.rarity === 'uncommon'
-      ? what === 'SHIP'
-        ? 500
-        : 400
-      : what === 'SHIP'
-        ? 400
-        : 300); // gold to go from lv to lv+1: grey gun 300×lv, grey ship 400×lv, blue gun 500×lv, blue ship 600×lv
+const LV_TOTAL = {
+  // gold from level 1 all the way to 10, by rarity (none = common)
+  SHIP: { common: 18000, uncommon: 22500, rare: 27000 },
+  GUN: { common: 10000, uncommon: 15000, rare: 20000 },
+};
+function lvCost(lv, what, o) {
+  // gold to go from lv to lv + 1. Every level costs more than the last, in steps of 50, and together they come to exactly LV_TOTAL
+  const T = LV_TOTAL[what === 'SHIP' ? 'SHIP' : 'GUN'],
+    all = T[o && o.rarity] || T.common,
+    upTo = (n) => Math.round((all * n * (n + 1)) / (LV_MAX * (LV_MAX - 1)) / 50) * 50;
+  return upTo(lv) - upTo(lv - 1);
+}
 const rangeText = (w) => (w.minRange ? w.minRange + '-' : '') + w.range; // in metres
 const farText = (w) =>
   w.falloff ? `OVER ${w.falloff.from} M <em>-${Math.round((1 - w.falloff.to) * 100)}% DMG AT MOST</em>` : '';
