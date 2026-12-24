@@ -1382,6 +1382,7 @@ const SHIP_SPECS = [
     cls: 'Brigantine',
     blurb: '3 masts · 2 light slots',
     plates: { front: 5, back: 5, left: 5, right: 5, center: 5 },
+    plateHp: { center: 40 },
     lengthM: 29,
     hp: 600,
     speedKn: 9,
@@ -1474,6 +1475,7 @@ const SHIP_SPECS = [
     cls: 'Sloop',
     blurb: '1 mast · 2 light guns',
     plates: { front: 3, back: 3, left: 3, right: 3, center: 3 },
+    plateHp: { center: 24 },
     lengthM: 15,
     hp: 350,
     speedKn: 15,
@@ -1611,7 +1613,7 @@ const SHIP_SPECS = [
     cls: 'Armoured Gunboat',
     blurb: 'Iron hull · 1 medium gun',
     plates: { front: 12, back: 12, left: 12, right: 12, center: 12 },
-    plateHp: { front: 100, back: 100, left: 100, right: 100, center: 100 },
+    plateHp: { front: 120, back: 120, left: 120, right: 120, center: 120 },
     lengthM: 28,
     hp: 700,
     speedKn: 7,
@@ -1741,12 +1743,12 @@ const SHIP_SPECS = [
   {
     id: 'galleon',
     stock: ['carronade', 'carronade'],
-    price: 30000,
+    price: 33000,
     rarity: 'rare',
     name: 'Galleon',
     cls: 'Spanish Galleon',
     blurb: 'Heavy broadsides · 3 masts',
-    plates: { front: 7, back: 7, left: 7, right: 7, center: 7 },
+    plates: { front: 7, back: 7, left: 7, right: 7, center: 10 },
     plateHp: { front: 100, back: 80, left: 80, right: 80, center: 100 },
     slowPlates: { front: 0.8, center: 0.8 },
     lengthM: 57,
@@ -1873,8 +1875,8 @@ const SHIP_SPECS = [
     name: 'Turtle Ship',
     cls: 'Covered Warship',
     blurb: 'Armoured shell · 6 light guns',
-    plates: { front: 15, back: 10, left: 10, right: 10, center: 15 },
-    plateHp: { front: 150, center: 150 },
+    plates: { front: 15, back: 10, left: 10, right: 10, center: 20 },
+    plateHp: { front: 150, back: 100, left: 100, right: 100, center: 200 },
     lengthM: 35,
     hp: 900,
     speedKn: 7,
@@ -1930,8 +1932,8 @@ const SHIP_SPECS = [
     name: 'Dromon',
     cls: 'Byzantine Galley',
     blurb: 'Greek fire siphon · fore and aft guns',
-    plates: { front: 8, back: 6, left: 6, right: 6, center: 6 },
-    plateHp: { front: 100 },
+    plates: { front: 10, back: 6, left: 6, right: 6, center: 8 },
+    plateHp: { front: 100, center: 80 },
     lengthM: 47,
     hp: 800,
     speedKn: 11,
@@ -2080,6 +2082,7 @@ const SHIP_SPECS = [
     cls: 'Casemate Ironclad',
     blurb: 'Armoured casemate · 2 fore-aft mediums · Fire of Battle',
     plates: { front: 10, back: 10, left: 10, right: 10, center: 10 },
+    plateHp: { center: 80 },
     lengthM: 45,
     hp: 1200,
     speedKn: 9,
@@ -2142,7 +2145,7 @@ const SHIP_SPECS = [
     plates: { front: 25, back: 5, left: 5, right: 5, center: 5 },
     plateHp: { front: 200, back: 50, left: 50, right: 50, center: 50 },
     lengthM: 35,
-    hp: 1000,
+    hp: 900,
     speedKn: 10,
     heightM: 2.5,
     ability: 'highspeedram',
@@ -2320,7 +2323,7 @@ const SHIP_SPECS = [
     plateHp: { front: 160, back: 160, left: 160, right: 160, center: 200 },
     armorBands: [[-999, 20]],
     lengthM: 60,
-    hp: 800,
+    hp: 900,
     speedKn: 9,
     heightM: 5,
     ability: 'resourceful',
@@ -2451,13 +2454,13 @@ const SHIP_SPECS = [
     id: 'tudor',
     botWeight: 0.7,
     stock: ['carronade', 'carronade'],
-    price: 24000,
+    price: 27000,
     rarity: 'rare',
     name: 'Tudor Carrack',
     cls: 'English Carrack',
     blurb: 'Shear hooks · 8 guns · 4 masts',
-    plates: { front: 8, back: 8, left: 8, right: 8, center: 8 },
-    plateHp: { front: 80, back: 80, left: 80, right: 80, center: 80 },
+    plates: { front: 8, back: 8, left: 8, right: 8, center: 10 },
+    plateHp: { front: 80, back: 80, left: 80, right: 80, center: 100 },
     lengthM: 50,
     hp: 1400,
     speedKn: 7,
@@ -3553,7 +3556,7 @@ function defineShip(spec) {
       armor: d.plates[k],
       max: d.plateHp && d.plateHp[k] != null ? d.plateHp[k] : d.plates[k] * (k === 'center' ? 4 : 8),
     }; // plate durability: the deck is the easiest to break
-  if (!d.noDeck) d.plateDef.center.max = Math.max(30, d.plateDef.center.max); // every ship has a deck, at least 30 plate HP
+  if (!d.noDeck && !(d.plateHp && d.plateHp.center > 0)) d.plateDef.center.max = Math.max(30, d.plateDef.center.max); // every ship has a deck: at least 30 plate HP, unless its plateHp says otherwise
   d.sail = d.material !== 'metal';
   d._ts = {}; // sailing ships slow down when the deck (their sails and rigging) breaks; the metal ships when the rear (engine) breaks
   d._slowT = thrustScale(d, 0.75); // thrust scale that gives exactly 75% top speed
@@ -7693,9 +7696,10 @@ function paintCrate(kind, P) {
 /* ═════ menu/crates.js ═════ */
 /* CRATES: pay gold, get a random ship of the crate's material. Bigger ships are rarer: a ship's odds weigh (24 m ÷ its length)² unless its spec sets crateWeight.
    A spec with crateChance (percent) always gets exactly that chance, special editions included; the other ships share the rest. */
+// A ship crate costs a little more than its ships sell for on average (sell.js), so opening and selling never makes gold in the long run. The self-test checks it.
 const CRATES = [
-  { id: 'wooden', name: 'Wooden Ship Crate', price: 1500, material: 'wood', blurb: 'ANY WOODEN SHIP' },
-  { id: 'ironclads', name: 'Ancient Ironclads', price: 4000, material: 'metal', blurb: 'ONE OF THE METAL SHIPS' },
+  { id: 'wooden', name: 'Wooden Ship Crate', price: 5500, material: 'wood', blurb: 'ANY WOODEN SHIP' },
+  { id: 'ironclads', name: 'Ancient Ironclads', price: 5800, material: 'metal', blurb: 'ONE OF THE METAL SHIPS' },
   {
     id: 'lights',
     name: 'Light Weapons Crate',
@@ -20214,6 +20218,14 @@ function selfTest() {
     ok(a.id === k, 'Ability "' + k + '": id must equal its key');
     ok(typeof abilityBlurb(a) === 'string' && abilityBlurb(a).length > 0, 'Ability "' + k + '": no blurb');
   }
+  for (const c of CRATES) {
+    if (c.weapons) continue; // guns can't be sold
+    const back = crateOdds(c).reduce((n, x) => n + (x.pct / 100) * sellPrice(x.d), 0);
+    ok(
+      back < c.price,
+      'Crate "' + c.id + '" makes gold: its ships sell for ' + Math.round(back) + ' on average, it costs ' + c.price,
+    );
+  }
   const aim = { x: 60, y: 0, ux: 1, uy: 0, want: 60 };
   for (const d of SHIPS) {
     const t = 'Ship "' + d.id + '": ';
@@ -20232,7 +20244,7 @@ function selfTest() {
         d.collision.every(([x, r]) => isNum(x) && r > 0),
         t + 'bad collision circles',
       );
-      ok(d.noDeck || d.plateDef.center.max >= 30, t + 'deck plate is below 30 HP');
+      ok(d.noDeck || d.plateDef.center.max > 0, t + 'it has no deck plate');
       ok(!d.ability || !!ABILITIES[d.ability], t + 'unknown ability');
       d.weaponSlots.forEach((ws, i) => {
         const w = WEAPONS[d.stock[i]],
