@@ -376,6 +376,7 @@
 <div id="sett"><div class="lp"><div class="ihead"><span>SETTINGS</span><button class="btn small" id="settx">✕ CLOSE</button></div>
   <div class="spair"><div><div class="srow">AIM</div><button class="btn small" id="aimopt"></button></div><div><div class="srow">DAMAGE NUMBERS</div><button class="btn small" id="numopt"></button></div></div>
   <div class="spair"><div><div class="srow">MY TEAM</div><div class="swatches" id="colmine"></div></div><div><div class="srow">ENEMY TEAM</div><div class="swatches" id="colfoe"></div></div></div>
+  <div class="srow">SOUND</div><button class="btn small" id="soundopt"></button>
   <div class="srow">ZOOM</div><div style="display:flex;gap:6px;align-items:center"><button class="btn small" id="zout">−</button><span id="zlab" style="font-size:9px;min-width:150px;text-align:center"></span><button class="btn small" id="zin">+</button></div>
   <div class="spair"><div><div class="srow">TEST RANGE MAP</div><button class="btn small" id="mapopt"></button></div><div><div class="srow">TIME</div><button class="btn small" id="timeopt"></button></div><div><div class="srow">TEST RANGE WEATHER</div><button class="btn small" id="skyopt"></button></div></div>
   <div class="srow">CODE</div><div style="display:flex;gap:6px"><input id="codein" maxlength="24" autocomplete="off" spellcheck="false"><button class="btn small" id="codego">OK</button></div></div></div>
@@ -1980,6 +1981,10 @@ const SHIP_SPECS = [
       tent: ['#a81e30', '#741222', '#f0e4c6', '#c4b48e'],
     },
     oars: { from: -62, to: 54, step: 8, len: 7 },
+    floors: [
+      [-68, -8, 17, 16, 0.3, 'cloth'], // the captain's tent
+      [-7, -9, 16, 18, 0.5, 'deck'], // the fighting tower amidships
+    ],
     grates: [],
     weaponSlots: [
       { cls: 'medium', mounts: 1, facing: 0, at: [[40, 0]], traverse: 270, short: 'FWD', label: 'FORE GUN' }, // both guns cover 270° around the bow – nothing astern
@@ -2666,7 +2671,7 @@ const SHIP_SPECS = [
     ability: 'imperialescort',
     floors: [
       [-106, -20, 66, 40, 0.3],
-      [-95, -12, 44, 24, 0.5],
+      [-95, -12, 44, 24, 0.5, 'tile'],
       [-86, -7, 26, 14, 0.75],
     ],
     turntable: 12, // x of the ring its heavy gun turns on
@@ -7014,7 +7019,7 @@ function paintArmor(pics, S, def, stages) {
   const guns = def.weaponSlots.flatMap((ws) => mountsOf(def, ws));
   for (const k of LOOK_KEYS) {
     const stage = stages[k];
-    if (!stage) continue;
+    if (!stage || k === 'house') continue;
     woundsOf(def, k).forEach((w, i) => {
       const seed = woundSeed(S, k, i);
       paintWound(ownPic(pics, 'hull'), S, S.hull, { ...w, guns }, stage, lookAt(S.hull, S, w), seed);
@@ -7022,15 +7027,16 @@ function paintArmor(pics, S, def, stages) {
         paintWound(ownPic(pics, 'top'), S, S.top, { ...w, edge: 0 }, stage, lookAt(S.top, S, w), seed);
     });
   }
+  if (stages.house) breakHouses(pics, S, def, stages.house); // last: it looks through to the hull with its damage
 }
 const scarSpot = (q) => ({ x: q.x, y: q.y, wid: q.r });
 const scarLayer = (S, q) => (underRoof(S, scarSpot(q)) ? 'top' : 'hull');
 function paintScar(pics, S, q) {
   pics.v = (pics.v || 0) + 1; // the picture changed
   const layer = scarLayer(S, q);
-  ownPic(pics, layer)
-    .getContext('2d')
-    .drawImage(scarSheet(S, q, layer), 0, 0);
+  const hole = scarSheet(S, q, layer);
+  ownPic(pics, layer).getContext('2d').drawImage(hole, 0, 0);
+  if (layer === 'hull' && pics.solid) pics.solid.getContext('2d').drawImage(hole, 0, 0);
 }
 function scarSheet(S, q, layer) {
   const g = pixelSheet(S.hull.width, S.hull.height);
@@ -7089,7 +7095,7 @@ const CALM_ROCK = 0.22, // how much of the storm's rocking there always is
   KNOCK_MOST = 22;
 function knock(e, dir, power) {
   // push the ship's top toward `dir` (world angle). power: 2.5 = a light gun, 5 = a heavy one. Small ships feel it more
-  if (!e.def || e.castle || e.def.castle || !(power > 0)) return;
+  if (!e.def || e.castle || !(power > 0)) return;
   const q = e.knocked || (e.knocked = { x: 0, y: 0, vx: 0, vy: 0, at: time }),
     v = power * 4 * clamp(120 / e.def.extent, 0.45, 1.5);
   q.vx += Math.cos(dir) * v;
@@ -7149,17 +7155,13 @@ function swayOf(o) {
   };
 }
 function raisedLayers(def, S, before) {
-  // everything that stands on the deck, lowest first: [{ mask, x, y, up }]. Buildings come from houses.js; the rest is whatever was painted after `before`
+  // everything that stands on the deck, lowest first: [{ mask, x, y, up, house }]. Buildings come from houses.js; the rest is whatever was painted after `before`
   const { width: w, height: h } = S.hull,
     a = readPic(before, 0, 0, w, h),
     b = readPic(S.hull, 0, 0, w, h),
     houses = housesOf(def).filter((q) => !q.roof),
     mounts = def.props.filter((p) => p[0] === 'casemate'), // a gun stands on these: they stay with it
-    inHouse = (q, x, y) =>
-      x >= q.x &&
-      x < q.x + q.w &&
-      (q.share ? Math.abs(y) <= Math.max(3, Math.round(def._hw(Math.floor(x)) * q.share)) : y >= q.y && y < q.y + q.h),
-    cut = (up, keep) => {
+    cut = (up, keep, house) => {
       let x0 = w,
         x1 = -1,
         y0 = h,
@@ -7179,7 +7181,7 @@ function raisedLayers(def, S, before) {
       mask.width = x1 - x0 + 1;
       mask.height = y1 - y0 + 1;
       mask.getContext('2d').putImageData(pic, -x0, -y0);
-      return { mask, x: x0, y: y0, up };
+      return { mask, x: x0, y: y0, up, house };
     };
   return [
     cut(
@@ -7187,19 +7189,20 @@ function raisedLayers(def, S, before) {
       (x, y, p) =>
         [0, 1, 2, 3].some((n) => a[p + n] !== b[p + n]) &&
         !mounts.some((m) => Math.hypot(x - m[1], y) <= m[2] + 1) &&
-        !houses.some((q) => inHouse(q, x, y)),
+        !houses.some((q) => inHouse(def, q, x, y)),
     ),
-    ...houses.map((q) => cut(q.up, (x, y) => inHouse(q, x, y))),
+    ...houses.map((q) => cut(q.up, (x, y) => inHouse(def, q, x, y), q)),
   ].filter(Boolean);
 }
-function raisedOf(S, pics) {
+function raisedOf(S, def, pics) {
   // those things cut out of this ship's hull picture, with its damage on them. Cut again only when the picture changed
   if (pics.raisedFrom !== pics.hull || pics.raisedV !== (pics.v || 0)) {
     pics.raised = S.standing.map((q) => {
       const c = copyPic(q.mask),
         g = c.getContext('2d');
       g.globalCompositeOperation = 'source-in';
-      g.drawImage(pics.hull, -q.x, -q.y);
+      g.drawImage(pics.solid || pics.hull, -q.x, -q.y);
+      breakRaised(pics, S, def, q, c);
       return c;
     });
     pics.raisedFrom = pics.hull;
@@ -7207,38 +7210,51 @@ function raisedOf(S, pics) {
   }
   return pics.raised;
 }
-function drawRaised(S, pics, fore, side) {
+function drawRaised(S, def, pics, fore, side) {
   // at the ship's middle, in ship px
-  const L = raisedOf(S, pics);
+  const L = raisedOf(S, def, pics);
   S.standing.forEach((q, i) => sc.drawImage(L[i], q.x - S.ox + fore * q.up, q.y - S.oy + side * q.up));
 }
 
 /* ═════ ships/houses.js ═════ */
 /* BUILDINGS ON A SHIP: raised decks, towers, roofs. One list for all of them, whatever the ship's data calls them, so they slide when it rocks
-   (ship-layers.js) and get smashed when it loses hull (armor-damage.js draws the holes). x, y, w, h in ship px; up: how high, 0-1. */
+   (ship-layers.js) and get smashed when it loses hull (house-breaks.js). x, y, w, h in ship px; up: how high, 0-1; breaks: how, one of BREAKS. A deck has boards and the highest floor
+   a tiled roof, unless `floors` says otherwise; metal ships have steel ones. */
 const HOUSE_FROM = [0.2, 0.42, 0.65]; // share of the hull lost from which buildings show stage 1, 2 and 3
 const FLOOR_UP = [0.24, 0.42, 0.6]; // how high a deck is, by how many it stands on
 function housesOf(def) {
   if (def._houses) return def._houses;
   const L = [];
-  for (const [x, y, w, h, up] of def.floors || []) L.push({ x, y, w, h, up });
+  const wood = (kind) => (def.material === 'metal' ? 'steel' : kind),
+    floors = def.floors || [],
+    top = Math.max(...floors.map((q) => q[4]));
+  for (const [x, y, w, h, up, breaks] of floors)
+    L.push({ x, y, w, h, up, breaks: breaks || wood(up === top ? 'tile' : 'deck') });
   for (const [x0, x1, share] of def.castles || []) {
     // raised decks follow the shape of the hull
     const under = L.filter((q) => q.share && q.x <= x0 && q.x + q.w >= x1).length,
       half = Math.round(def._hw((x0 + x1) / 2) * share);
-    L.push({ x: x0, y: -half, w: x1 - x0, h: half * 2, share, up: FLOOR_UP[Math.min(under, FLOOR_UP.length - 1)] });
+    L.push({
+      x: x0,
+      y: -half,
+      w: x1 - x0,
+      h: half * 2,
+      share,
+      up: FLOOR_UP[Math.min(under, FLOOR_UP.length - 1)],
+      breaks: wood('deck'),
+    });
   }
-  if (def.tower) L.push({ x: def.tower.x, y: -def.tower.w, w: def.tower.len, h: def.tower.w * 2, roof: true }); // roof: painted on the rig layer, which slides by itself
-  for (const b of [def.bridge, ...(def.bridges || [])])
-    if (b) L.push({ x: b.x, y: -b.w, w: b.len, h: b.w * 2, roof: true });
+  // roof: painted on the rig layer, which slides by itself
+  for (const b of [def.tower, def.castle, def.bridge, ...(def.bridges || [])])
+    if (b) L.push({ x: b.x, y: -b.w, w: b.len, h: b.w * 2, roof: true, breaks: wood('tile') });
   return (def._houses = L);
 }
 function houseWounds(def) {
   // where they break open: one hole in each, on a side of its own
   const rnd = rng(def.id.length * 53 + def.lengthM);
   return housesOf(def).map((q, i) => {
-    const wid = clamp(q.h * 0.2, 1.5, 7),
-      len = clamp(q.w * 0.22, 2, 12),
+    const wid = clamp(q.h * 0.27, 2, 8),
+      len = clamp(q.w * 0.27, 3, 13),
       side = (i % 2 ? -1 : 1) * (q.h > 14 ? 1 : 0.3);
     return {
       x: q.x + q.w * (0.32 + rnd() * 0.36),
@@ -7249,6 +7265,187 @@ function houseWounds(def) {
       top: !!q.roof,
       look: def.material === 'metal' ? METAL_LOOK : WOOD_LOOK, // a painted roof has wood under it
     };
+  });
+}
+function inHouse(def, q, x, y, inset = 0) {
+  // raised decks (share) follow the shape of the hull
+  if (x < q.x + inset || x >= q.x + q.w - inset) return false;
+  if (q.share) return Math.abs(y) <= Math.max(3, Math.round(def._hw(Math.floor(x)) * q.share)) - inset;
+  return y >= q.y + inset && y < q.y + q.h - inset;
+}
+
+/* ═════ ships/house-breaks.js ═════ */
+/* HOW BUILDINGS ON A SHIP BREAK. Real holes are cut in them, so you look down onto planking below, and because a building slides over the hull when the ship
+   rocks, the hole does too. Each kind of building has its own way (BREAKS): how the edge tears, what stays standing across the hole and what lies around it.
+   A building picks one with `breaks` (houses.js). Every break is drawn once for all ships of a type; a damaged ship draws exactly as many pictures as a whole one. */
+const BREAKS = {
+  cloth: {
+    // rips into strips, scorched along the edge; the poles stay up
+    rough: (x, y, hash) => hash(x >> 1, 3) * 0.55,
+    beam: (x, y, w) => (y === w.mid ? '#8a5c34' : y === w.mid - 1 ? '#d2a266' : (x + 400) % 8 === 0 ? '#8a5c34' : null),
+    snaps: 0.2,
+    edge: (n, x, y) => (n < 1.16 ? '#1c0b06' : n < 1.32 ? '#5e2a16' : null),
+  },
+  tile: {
+    // tiles slide off in patches and bare the boards; then the rafters give way
+    rough: (x, y, hash) => hash(Math.floor(x / 3), Math.floor(y / 2) + 40) * 0.36,
+    beam: (x) => ((x + 400) % 7 === 0 ? '#b07a44' : null),
+    snaps: 0.4,
+    edge: (n, x, y) =>
+      n < 1.1 ? '#140b06' : n < 1.36 ? ((y + 400) % 3 === 0 ? '#5a3a1e' : '#93663a') : n < 1.46 ? '#1a100c' : null,
+  },
+  deck: {
+    // every board breaks off at a length of its own, with a pale splintered end; joists run across below
+    rough: (x, y, hash) => hash(Math.floor((y + 400) / 3), x < 0 ? 5 : 11) * 0.6,
+    beam: (x) => ((x + 400) % 9 === 0 ? '#a5733f' : (x + 400) % 9 === 1 ? '#4a2c16' : null),
+    snaps: 0.4,
+    edge: (n, x, y) => (n < 1.1 ? '#140b06' : n < 1.18 ? '#dcb27a' : null),
+  },
+  steel: {
+    // plates burst open with a bright, bent edge; thin frames behind them
+    rough: (x, y, hash) => hash(Math.floor((x + 400) / 4), Math.floor((y + 400) / 3)) * 0.35,
+    beam: (x) => ((x + 400) % 7 === 0 ? '#7b8792' : null),
+    snaps: 0.35,
+    edge: (n, x, y) =>
+      n < 1.12 ? '#10151a' : n < 1.26 ? '#f2f6fa' : n < 1.4 && (x * 3 + y) % 5 === 0 ? '#a65f33' : null,
+  },
+};
+const LIT = 0.74, // how bright the planking inside is, where light falls in and where it doesn't
+  UNLIT = 0.33;
+const BREAK_SIZE = [0, 0.5, 0.8, 1.12], // of the hole at each stage
+  BREAK_SLIDE = 5, // px of planking painted past the hole on every side, for when the building slides
+  BREAK_STEP = 0.24; // each floor further down is broken open this much less, so its edge shows
+function breakShape(S, def, i, stage) {
+  // everything the pictures below are made from. open(x, y, less) = is there a hole here? near() = 1 on its edge, more outside
+  const w = { ...woundsOf(def, 'house')[i], mid: 0 },
+    house = housesOf(def)[i],
+    style = BREAKS[house.breaks],
+    a = w.len * BREAK_SIZE[stage],
+    b = w.wid * BREAK_SIZE[stage],
+    rnd = rng(woundSeed(S, 'house', i)),
+    bag = Array.from({ length: 64 }, rnd),
+    hash = (p, q) => bag[(p * 7 + q * 13 + 6400) & 63];
+  w.mid = Math.round(house.y + house.h / 2);
+  const near = (x, y, grow = 0) =>
+      (Math.abs((x + 0.5 - w.x) / (a + grow)) ** 2.4 + Math.abs((y + 0.5 - w.y) / (b + grow)) ** 2.4) ** (1 / 2.4) *
+      (0.88 + style.rough(x - Math.round(w.x), y, hash)),
+    beam = (x, y) => {
+      const c = style.beam(x, y, w);
+      return c && (stage < 3 || hash(Math.floor((x + 400) / 3), 21) > style.snaps || near(x, y) > 0.72) ? c : null; // some snapped: only stubs are left
+    };
+  return {
+    w,
+    house,
+    style,
+    near,
+    beam,
+    hash,
+    box: [w.x - a * 1.9 - 7, w.x + a * 1.9 + 7, w.y - b * 1.9 - 7, w.y + b * 1.9 + 7].map(Math.round),
+  };
+}
+const deckInks = new Map();
+function deckInk(def, x, y, light) {
+  // the ship's own planking, in shade
+  const D = (def.paint && def.paint.deck) || ['#d8ab70', '#cf9f63', '#b88852'],
+    row = Math.floor((y + 40) / 3),
+    c = (y + 40) % 3 === 0 || (x + row * 7 + 400) % 21 === 0 ? D[2] : D[row & 1],
+    key = c + light;
+  if (!deckInks.has(key))
+    deckInks.set(
+      key,
+      'rgba(' +
+        inkOf(c)
+          .slice(0, 3)
+          .map((v) => Math.round(v * light))
+          .join() +
+        ',1)',
+    );
+  return deckInks.get(key);
+}
+function breakPics(S, def, i, stage) {
+  // { marks, hole: for the building itself; floors: the same for what is under it, topmost first; ground: for the hull }
+  const made = S.breaks || (S.breaks = new Map()),
+    key = i + ',' + stage;
+  if (made.has(key)) return made.get(key);
+  const { w, house, style, near, beam, hash, box } = breakShape(S, def, i, stage),
+    [x0, x1, y0, y1] = box,
+    paint = (ink) => {
+      const g = pixelSheet(x1 - x0 + 1, y1 - y0 + 1); // only as big as the hole, so a break never costs a frame
+      for (let x = x0; x <= x1; x++)
+        for (let y = y0; y <= y1; y++) {
+          const c = ink(x, y);
+          if (!c) continue;
+          g.fillStyle = c;
+          g.fillRect(x - x0, y - y0, 1, 1);
+        }
+      return Object.assign(g.canvas(), { atX: S.ox + x0, atY: S.oy + y0 });
+    },
+    planks = (less, drop) => (x, y) => {
+      // what lies `drop` px further down: lit through the hole, dark where the edge and the beams throw their shadow
+      if (!inHouse(def, house, x + 0.5, y + 0.5, 1) || near(x, y, BREAK_SLIDE) >= 1.25) return null;
+      const lit = near(x - drop, y - drop) < 1 - less && !beam(x - drop, y - drop);
+      if (stage > 1 && hash(x >> 2, y) > 0.985) return lit ? '#c99a62' : '#5a3a1e'; // bits that fell in
+      return deckInk(def, x, y, lit ? LIT : UNLIT);
+    },
+    floorsUnder = S.standing
+      .filter((q) => q.house && q.house !== house && (house.roof || q.up < house.up) && inHouse(def, q.house, w.x, w.y))
+      .reverse(),
+    up = house.roof ? 0.6 : house.up,
+    drop = (from, to) => 1 + Math.round((from - to) * 5);
+  let above = up;
+  const pics = {
+    marks: paint((x, y) => {
+      const n = near(x, y);
+      if (n < 1) return beam(x, y);
+      return style.edge(n, x, y) || (n < 1.7 && (x + y) % 2 ? 'rgba(14,7,3,.3)' : null); // soot
+    }),
+    hole: paint((x, y) => (near(x, y) < 1 && !beam(x, y) ? '#000000' : null)),
+    floors: floorsUnder.map((q, d) => {
+      const less = BREAK_STEP * (d + 1),
+        ink = planks(less - BREAK_STEP, drop(above, q.up));
+      above = q.up;
+      return {
+        of: q,
+        marks: paint((x, y) => {
+          const n = near(x, y);
+          return n < 1 - less ? null : n < 1.08 - less ? '#1a0f09' : ink(x, y);
+        }),
+        hole: paint((x, y) => (near(x, y) < 1 - less ? '#000000' : null)),
+      };
+    }),
+  };
+  pics.ground = paint(planks(BREAK_STEP * floorsUnder.length, drop(above, 0)));
+  made.set(key, pics);
+  return pics;
+}
+const layBreak = (g, pic, x = 0, y = 0) => g.drawImage(pic, pic.atX - x, pic.atY - y); // x, y: where g's picture begins on the ship's
+function cutHole(pic, marks, hole, x = 0, y = 0) {
+  const g = pic.getContext('2d');
+  g.globalCompositeOperation = 'source-atop';
+  layBreak(g, marks, x, y);
+  g.globalCompositeOperation = 'destination-out';
+  layBreak(g, hole, x, y);
+  g.globalCompositeOperation = 'source-over';
+}
+function breakHouses(pics, S, def, stage) {
+  // called when a ship's pictures are made anew. The buildings themselves are cut out of `solid`, the picture without the planking below (raisedOf)
+  const L = housesOf(def);
+  if (!L.length) return;
+  pics.broken = stage;
+  pics.solid = copyPic(pics.hull);
+  L.forEach((house, i) => {
+    const b = breakPics(S, def, i, stage);
+    layBreak(ownPic(pics, 'hull').getContext('2d'), b.ground);
+    if (house.roof) cutHole(ownPic(pics, 'top'), b.marks, b.hole);
+  });
+}
+function breakRaised(pics, S, def, q, pic) {
+  // one of the ship's sliding pieces, freshly cut out: its own hole and those of the buildings on top of it
+  if (!pics.broken || !q.house) return;
+  housesOf(def).forEach((house, i) => {
+    const b = breakPics(S, def, i, pics.broken),
+      part = house === q.house ? b : b.floors.find((f) => f.of === q);
+    if (part) cutHole(pic, part.marks, part.hole, q.x, q.y);
   });
 }
 
@@ -7434,7 +7631,9 @@ function healPlate(e, def, key, stage) {
   woundsOf(def, key).forEach((w, i) => {
     const layer = underRoof(S, w) ? 'top' : 'hull',
       c = shape[layer] || (shape[layer] = copyPic({ width: S.hull.width, height: S.hull.height }));
-    c.getContext('2d').drawImage(woundSheet(S, S[layer], w, stage, lookAt(S[layer], S, w), woundSeed(S, key, i)), 0, 0);
+    const g = c.getContext('2d');
+    if (key === 'house') layBreak(g, breakPics(S, def, i, stage).hole);
+    else g.drawImage(woundSheet(S, S[layer], w, stage, lookAt(S[layer], S, w), woundSeed(S, key, i)), 0, 0);
   });
   const patches = ['hull', 'top'].filter((l) => shape[l]).map((l) => addPatch(e, l, shape[l]));
   return patches[0];
@@ -8446,7 +8645,7 @@ function wcardHTML(ws, w, foot) {
          farText(w),
          w.fan || w.spreadDeg ? `SPREAD <em>${w.fan || w.spreadDeg}°</em>` : '',
          w.spin ? `SPREAD <em>${w.spin.spread[0] * 2} → ${w.spin.spread[1] * 2}°</em>` : '',
-         w.turn < 1.9 ? 'TURN RATE <em>SLOW</em>' : '',
+         turnOf(w, 1.9) < 1.9 ? 'TURN RATE <em>SLOW</em>' : '',
          w.auto ? 'ATTACKS <em>AUTOMATICALLY</em>' : '',
          w.burn ? `BURN <em>+${tenth(w.burn.dmg)} / ${w.burn.time}s</em>` : '',
          w.ammo > 1
@@ -10491,9 +10690,10 @@ function autoFire() {
     if (a && cb.reload[i] <= 0 && Math.abs(wrapPI(ship.gunAng[i] - a.rel)) < 0.08) fireSlot({ w, i }, a);
   });
 }
+const HEAVY_TURN = 0.9; // radians a second: big guns are slow to train, whoever aims them
+const turnOf = (w, rate) => (w && w.turn) || (w && w.cls === 'heavy' ? HEAVY_TURN : rate);
 function updateGuns(dt) {
-  const a = aimSolve(),
-    rate = 1.9; // (fresh solve once per frame; tryFire reuses it)
+  const a = aimSolve(); // (fresh solve once per frame; tryFire reuses it)
   ship.def.weaponSlots.forEach((ws, i) => {
     const q = a && a.slots && a.slots.find((z) => z.i === i);
     const wa = ship.def._wp[i],
@@ -10504,7 +10704,7 @@ function updateGuns(dt) {
       : q && (q.inArc || Math.abs(q.off) - q.half < 0.5)
         ? q.gunTarget
         : facingFor(ws, ship.gunAng[i]); // every gun whose lane covers the aim swings onto it
-    const rt = (ship.def._wp[i] && ship.def._wp[i].turn) || rate;
+    const rt = turnOf(ship.def._wp[i], 1.9);
     ship.gunAng[i] += clamp(wrapPI(tgt - ship.gunAng[i]), -rt * dt, rt * dt);
   });
 }
@@ -11160,6 +11360,524 @@ function drawPiece(p, x, y, k, col) {
   sc.restore();
 }
 
+/* ═════ sound/synth.js ═════ */
+/* SOUNDS ARE MADE, NOT LOADED: every sound effect is worked out from noise and tones by a recipe in SOUNDS (one file per family, like death-sounds.js), once,
+   and then played from memory (player.js). This file holds the tools the recipes share. Everything adds onto `out`, samples from -1 to 1; times are in seconds.
+   The tools only note down their work (soundJobs); makeSound does it in small slices, so the game never stutters. */
+const SOUNDS = {}; // name -> { life: seconds, drive: how hard the loud parts are squeezed, loop: see weather-sounds.js, make(out, rnd) }
+const SOUND_RATE = 32000; // samples a second
+const SOUND_SLICE = 4; // ms of work at a time
+let soundJobs = [];
+function makeSound(name, done, later = (go) => setTimeout(go, 16)) {
+  const { life, make, loop, drive = 1.9 } = SOUNDS[name],
+    out = new Float32Array(Math.round(life * SOUND_RATE));
+  make(out, rng(name.length * 977 + name.charCodeAt(0)));
+  let ready = out;
+  soundJobs.push(() => (ready = loop ? closeLoop(out, Math.round(loop * SOUND_RATE)) : finishSound(out, drive)));
+  const jobs = soundJobs;
+  soundJobs = [];
+  const go = () => {
+    const until = performance.now() + SOUND_SLICE;
+    while (jobs.length && performance.now() < until) jobs.shift()();
+    if (jobs.length) later(go);
+    else done(ready);
+  };
+  go();
+}
+const noiseBand = (...how) => soundJobs.push(() => addNoise(...how)),
+  tone = (...how) => soundJobs.push(() => addTone(...how));
+function addNoise(out, rnd, { at = 0, len, low, high, vol }) {
+  // noise between two pitches. low, high and vol may change over time: functions of the seconds since it began
+  const get = (v) => (typeof v === 'function' ? v : () => v),
+    [lo, hi, amp] = [low, high, vol].map(get),
+    i0 = Math.round(at * SOUND_RATE),
+    n = Math.min(Math.round(len * SOUND_RATE), out.length - i0);
+  let a = 0,
+    a2 = 0,
+    b = 0,
+    kh = 0,
+    kl = 0,
+    v = 0;
+  for (let i = 0; i < n; i++) {
+    if (i % 64 === 0) {
+      const t = i / SOUND_RATE;
+      kh = 1 - Math.exp((-6.283 * hi(t)) / SOUND_RATE);
+      kl = 1 - Math.exp((-6.283 * lo(t)) / SOUND_RATE);
+    }
+    if (i % 16 === 0) v = amp(i / SOUND_RATE);
+    a += (rnd() * 2 - 1 - a) * kh;
+    a2 += (a - a2) * kh;
+    b += (a2 - b) * kl;
+    out[i0 + i] += (a2 - b) * v;
+  }
+}
+function addTone(out, { at = 0, len, from, to = from, vol, fade = len / 4, wob = 0 }) {
+  // a pure tone gliding from one pitch to another while it dies away
+  const i0 = Math.round(at * SOUND_RATE),
+    n = Math.min(Math.round(len * SOUND_RATE), out.length - i0);
+  let ph = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / SOUND_RATE,
+      f = from * (to / from) ** (t / len) * (1 + wob * Math.sin(t * 31));
+    ph += (6.283 * f) / SOUND_RATE;
+    out[i0 + i] += Math.sin(ph) * vol * Math.min(1, t / 0.004) * Math.exp(-t / fade) * Math.min(1, (len - t) / 0.01);
+  }
+}
+function knockWood(out, rnd, at, vol, size = 1) {
+  // a timber snaps: a sharp click that rings in a few dull tones. size: bigger = lower
+  noiseBand(out, rnd, {
+    at,
+    len: 0.06,
+    low: 700 / size,
+    high: 6000 / size,
+    vol: (t) => vol * 2.4 * Math.exp(-t / 0.008),
+  });
+  for (const f of [210, 340, 560, 830])
+    tone(out, {
+      at,
+      len: 0.16,
+      from: ((f * (0.85 + rnd() * 0.3)) / size) * 1.05,
+      to: f / size,
+      vol: vol * 0.3 * rnd(),
+      fade: 0.028 * size,
+    });
+}
+function bubble(out, rnd, at, vol, size = 1) {
+  // a bubble bursts at the surface: a short tone that jumps up
+  const f = ((260 + rnd() * 520) / size) * 0.9;
+  tone(out, { at, len: 0.05 + 0.07 * size, from: f, to: f * (1.5 + rnd() * 0.7), vol, fade: 0.026 * size });
+}
+function splashSound(out, rnd, at, vol, size = 1) {
+  noiseBand(out, rnd, {
+    at,
+    len: 0.55 * size,
+    low: 350 / size,
+    high: (t) => (4200 * Math.exp(-t / (0.22 * size)) + 700) / size,
+    vol: (t) => vol * Math.min(1, t / 0.012) * Math.exp(-t / (0.13 * size)),
+  });
+}
+function echo(out, wet, secs) {
+  // the sound carries over open water: a few soft, dull repeats that blur together
+  let dry;
+  soundJobs.push(() => (dry = out.slice()));
+  for (const [d, g] of [
+    [0.031, 0.5],
+    [0.047, 0.42],
+    [0.073, 0.36],
+    [0.113, 0.3],
+    [0.191, 0.22],
+  ]) {
+    soundJobs.push(() => {
+      const n = Math.round(d * SOUND_RATE),
+        back = 10 ** ((-3 * d) / secs),
+        line = new Float32Array(out.length);
+      let dull = 0;
+      for (let i = n; i < out.length; i++) {
+        dull += (dry[i - n] + line[i - n] * back - dull) * 0.32;
+        line[i] = dull;
+        out[i] += dull * wet * g;
+      }
+    });
+  }
+}
+function finishSound(out, drive) {
+  // same loudness for every recipe, peaks rounded off, no click at the end
+  let peak = 0;
+  for (const v of out) peak = Math.max(peak, Math.abs(v));
+  const n = out.length,
+    tail = Math.round(0.25 * SOUND_RATE);
+  for (let i = 0; i < n; i++) out[i] = Math.tanh((out[i] / (peak || 1)) * drive) * 0.92 * Math.min(1, (n - i) / tail);
+  return out;
+}
+const LOOP_LEVEL = 0.16; // average loudness of every loop
+function closeLoop(out, n) {
+  // the last n samples fade out over the first n while those fade in: the end then runs straight on into the start
+  const len = out.length - n;
+  let sum = 0;
+  for (let i = 0; i < n; i++) {
+    const u = ((i / n) * Math.PI) / 2;
+    out[i] = out[i] * Math.sin(u) + out[len + i] * Math.cos(u);
+  }
+  const loop = out.slice(0, len);
+  for (const v of loop) sum += v * v;
+  const k = LOOP_LEVEL / (Math.sqrt(sum / len) || 1);
+  for (let i = 0; i < len; i++) loop[i] = Math.tanh(loop[i] * k);
+  return loop;
+}
+
+/* ═════ sound/death-sounds.js ═════ */
+/* What a ship sounds like as it goes down, one for each way to sink (DEATHS in effects/wrecks.js): 'death-' + its name. Timed to what you see. */
+SOUNDS['death-burst'] = {
+  // a big hit: the magazine goes up, planks rain down, both halves slide under
+  life: 4.8,
+  drive: 5,
+  make(out, rnd) {
+    const blast = (at, vol, size) => {
+      noiseBand(out, rnd, { at, len: 0.05, low: 900, high: 9000, vol: (t) => vol * 2.6 * Math.exp(-t / 0.009) }); // the crack
+      noiseBand(out, rnd, {
+        at,
+        len: 2.2 * size,
+        low: 28,
+        high: (t) => 90 + 2600 * Math.exp(-t / (0.11 * size)) + 420 * Math.exp(-t / (0.6 * size)),
+        vol: (t) =>
+          vol * 3.4 * Math.min(1, t / 0.004) * (Math.exp(-t / (0.16 * size)) + 0.42 * Math.exp(-t / (0.62 * size))),
+      }); // the body and its rumble
+      tone(out, { at, len: 1.3 * size, from: 92 / size, to: 27, vol: vol * 1.25, fade: 0.34 * size }); // the thump in your chest
+    };
+    blast(0, 1, 1);
+    blast(0.36, 0.42, 0.7);
+    blast(0.86, 0.3, 0.6);
+    for (let i = 0; i < 26; i++) knockWood(out, rnd, 0.12 + rnd() ** 1.6 * 2, 0.45 * (0.3 + rnd()), 0.7 + rnd() * 0.9);
+    for (let i = 0; i < 13; i++)
+      splashSound(out, rnd, 0.75 + rnd() * 1.9, 0.75 * (0.3 + rnd() * 0.7), 0.6 + rnd() * 0.7);
+    noiseBand(out, rnd, {
+      at: 1.4,
+      len: 3.3,
+      low: 90,
+      high: 620,
+      vol: (t) => 1.1 * Math.sin((Math.PI * t) / 3.3) ** 1.5,
+    }); // the sea closing in
+    for (let i = 0; i < 26; i++) bubble(out, rnd, 2.3 + rnd() * 2.2, 0.2 * (0.4 + rnd()), 1 + rnd() * 1.4);
+    echo(out, 0.34, 1.5);
+  },
+};
+SOUNDS['death-fire'] = {
+  // fire: it flares up all over, roars and crackles, timbers give way, and the sea puts it out with a long hiss
+  life: 8.6,
+  make(out, rnd) {
+    const flare = (t) => Math.min(1, t / 0.5) * (t < 6 ? 1 : Math.max(0, 1 - (t - 6) / 1.7));
+    let gust = 0.8;
+    noiseBand(out, rnd, {
+      len: 1.3,
+      low: 110,
+      high: (t) => 260 + 1500 * Math.sin(Math.min(1, t / 1.1) * Math.PI) ** 2,
+      vol: (t) => 1.9 * Math.sin((Math.PI * t) / 1.3) ** 2,
+    }); // whoomp
+    tone(out, { at: 0.12, len: 0.9, from: 70, to: 38, vol: 0.45, fade: 0.3 });
+    noiseBand(out, rnd, {
+      at: 0.2,
+      len: 8,
+      low: 55,
+      high: (t) => 330 + 130 * Math.sin(t * 5.1) + 90 * Math.sin(t * 11.7),
+      vol: (t) => {
+        gust += (0.55 + rnd() * 0.9 - gust) * 0.004;
+        return 1.5 * gust * flare(t);
+      },
+    }); // the roar, never quite steady
+    noiseBand(out, rnd, {
+      at: 0.2,
+      len: 8,
+      low: 1300,
+      high: 4200,
+      vol: (t) => 0.075 * flare(t) * (1 + 0.5 * Math.sin(t * 8.3)),
+    });
+    for (let t = 0.25; t < 7.2; t += -Math.log(1 - rnd()) / (34 * flare(t) + 3)) {
+      const v = 0.5 * rnd() ** 3 + 0.05,
+        f = 900 + rnd() * 3200; // crackle: thousands of tiny snaps, a few loud ones
+      noiseBand(out, rnd, {
+        at: t,
+        len: 0.02,
+        low: f * 0.6,
+        high: f * 1.7,
+        vol: (s) => v * 3.2 * Math.exp(-s / (0.0015 + 0.004 * v)),
+      });
+    }
+    for (const [at, v, z] of [
+      [1.35, 0.5, 1.3],
+      [2.7, 0.42, 1],
+      [2.78, 0.3, 1.5],
+      [4.2, 0.6, 1.7],
+      [5.6, 0.45, 1.4],
+      [5.72, 0.4, 1.9],
+    ])
+      knockWood(out, rnd, at, v, z);
+    splashSound(out, rnd, 4.45, 0.3, 1.5);
+    noiseBand(out, rnd, {
+      at: 5.7,
+      len: 2.8,
+      low: 1700,
+      high: (t) => 7000 - 1500 * t,
+      vol: (t) => 0.62 * Math.sin(Math.PI * Math.min(1, t / 2.8) ** 0.7) ** 2,
+    }); // steam
+    for (let i = 0; i < 24; i++) bubble(out, rnd, 6.3 + rnd() * 2, 0.11 * (0.4 + rnd()), 1.1 + rnd() * 1.3);
+    echo(out, 0.16, 0.9);
+  },
+};
+SOUNDS['death-flood'] = {
+  // worn down by small hits: the hull groans, water pours in, air gurgles out, and one last gulp
+  life: 6.6,
+  make(out, rnd) {
+    const groan = (at, len, f0, f1, vol) => {
+      // wood under strain sticks and slips: a run of tiny knocks, whose rate you hear as the pitch of the creak
+      for (let t = 0; t < len;) {
+        const u = t / len,
+          f = f0 + (f1 - f0) * u + 5 * Math.sin(u * 17),
+          v = vol * Math.sin(Math.PI * u) ** 0.7 * (0.7 + 0.5 * rnd());
+        for (const [r, g] of [
+          [265, 1],
+          [430, 0.7],
+          [790, 0.35],
+        ])
+          tone(out, { at: at + t, len: 0.05, from: r * (1 + u * 0.12), vol: v * g * 0.5, fade: 0.011 });
+        t += (0.9 + rnd() * 0.22) / f;
+      }
+    };
+    for (const [at, v] of [
+      [0, 0.5],
+      [0.07, 0.36],
+      [0.21, 0.26],
+    ])
+      knockWood(out, rnd, at, v, 1.5); // the hull gives
+    groan(0.3, 1.5, 24, 46, 0.75);
+    groan(2.1, 1.1, 52, 31, 0.6);
+    groan(3.5, 1.4, 22, 37, 0.7);
+    const pour = (t) => Math.min(1, t / 1.1) * (t < 4.6 ? 1 : Math.max(0, 1 - (t - 4.6) / 1.1));
+    noiseBand(out, rnd, {
+      at: 0.15,
+      len: 6,
+      low: 170,
+      high: (t) => 900 + 260 * Math.sin(t * 6.1) + 180 * Math.sin(t * 14.3),
+      vol: (t) => 0.5 * pour(t) * (0.8 + 0.2 * Math.sin(t * 9.7)),
+    }); // pouring in
+    noiseBand(out, rnd, { at: 0.15, len: 6, low: 2000, high: 5200, vol: (t) => 0.055 * pour(t) });
+    for (let t = 0.8; t < 5.9; t += -Math.log(1 - rnd()) / (5 + t * 5))
+      bubble(out, rnd, t, 0.15 * (0.35 + rnd()), 0.8 + rnd() * 1.5);
+    for (const at of [0.95, 2.6, 4.1]) splashSound(out, rnd, at, 0.34, 1.1); // cargo slides off
+    for (let i = 0; i < 6; i++)
+      tone(out, {
+        at: 5.05 + i * 0.13,
+        len: 0.22,
+        from: 74 + i * 9,
+        to: 150 + i * 22,
+        vol: 0.5 - i * 0.06,
+        fade: 0.075,
+      }); // the last gulp
+    splashSound(out, rnd, 5.1, 0.42, 1.9);
+    echo(out, 0.2, 1);
+  },
+};
+
+/* ═════ sound/weather-sounds.js ═════ */
+/* RAIN AND WIND, as loops: `loop` = seconds of the end that melt into the beginning, so no seam can be heard. There are three kinds of each, all of a different
+   length, and ambience.js keeps changing the blend, so what you hear never repeats. A new variety is one more entry named wind-… or rain-… */
+const swell = (rnd, slow, deep) => {
+  // a level that wanders between 1 - deep and 1, never in an even rhythm
+  const [a, b, c] = [rnd() * 6.283, rnd() * 6.283, rnd() * 6.283];
+  return (t) =>
+    1 -
+    deep *
+      (0.5 + 0.5 * Math.sin((t * 6.283) / slow + a) * Math.sin((t * 6.283) / (slow * 1.7) + b + Math.sin(t * 0.6 + c)));
+};
+SOUNDS['wind-low'] = {
+  // a soft, deep breath over the water
+  life: 14.5,
+  loop: 2.5,
+  make(out, rnd) {
+    const s = swell(rnd, 6.1, 0.65);
+    noiseBand(out, rnd, { len: 14.5, low: 60, high: (t) => 170 + 170 * s(t), vol: (t) => s(t) });
+  },
+};
+SOUNDS['wind-open'] = {
+  // wide and airy
+  life: 12.2,
+  loop: 2.5,
+  make(out, rnd) {
+    const s = swell(rnd, 4.3, 0.75);
+    noiseBand(out, rnd, { len: 12.2, low: (t) => 150 + 130 * s(t), high: (t) => 330 + 420 * s(t), vol: (t) => s(t) });
+  },
+};
+SOUNDS['wind-rigging'] = {
+  // faint and higher, sighing through the ropes
+  life: 16.7,
+  loop: 2.5,
+  make(out, rnd) {
+    const s = swell(rnd, 5.2, 0.9);
+    noiseBand(out, rnd, {
+      len: 16.7,
+      low: (t) => 420 + 330 * s(t),
+      high: (t) => 560 + 480 * s(t),
+      vol: (t) => s(t) ** 1.6,
+    });
+  },
+};
+const drops = (out, rnd, life, rate, vol, low, high) => {
+  // single drops: each a tiny tick
+  for (let t = 0; t < life - 0.03; t += -Math.log(1 - rnd()) / rate) {
+    const f = low * (high / low) ** rnd(),
+      v = vol * (0.15 + rnd() ** 2.5);
+    noiseBand(out, rnd, {
+      at: t,
+      len: 0.02,
+      low: f * 0.7,
+      high: f * 1.4,
+      vol: (s) => v * Math.min(1, s / 0.001) * Math.exp(-s / 0.004),
+    });
+  }
+};
+SOUNDS['rain-sea'] = {
+  // the even hush of rain on open water
+  life: 13.3,
+  loop: 2,
+  make(out, rnd) {
+    const s = swell(rnd, 7.3, 0.25);
+    noiseBand(out, rnd, { len: 13.3, low: 900, high: 4200, vol: s });
+  },
+};
+SOUNDS['rain-deck'] = {
+  // drops pattering on wood
+  life: 11.6,
+  loop: 2,
+  make(out, rnd) {
+    noiseBand(out, rnd, { len: 11.6, low: 500, high: 2600, vol: 0.3 });
+    drops(out, rnd, 11.6, 60, 1.7, 700, 2600);
+  },
+};
+SOUNDS['rain-heavy'] = {
+  // a fuller shower that comes and goes
+  life: 15.1,
+  loop: 2,
+  make(out, rnd) {
+    const s = swell(rnd, 5.7, 0.55);
+    noiseBand(out, rnd, { len: 15.1, low: 280, high: (t) => 1500 + 1300 * s(t), vol: s });
+    drops(out, rnd, 15.1, 25, 0.9, 1200, 4200);
+  },
+};
+
+/* ═════ sound/player.js ═════ */
+/* PLAYING SOUNDS. playAt(name, x, y) from anywhere: louder the closer to the middle of the screen, duller far away, and from the side it is on. Each player's game
+   makes its own sounds from what happens there, so nothing is sent. Browsers allow sound only after the first click or key, which also gets the recipes ready. */
+const HEAR_FULL = 45, // metres within which a sound is at full loudness
+  HEAR_FAR = 420, // ... and from which it can't be heard
+  SOUNDS_MOST = 6; // at once; more are left out
+const LOUDNESS = [
+  ['OFF', 0],
+  ['QUIET', 0.3],
+  ['NORMAL', 0.65],
+  ['LOUD', 1],
+];
+let loud = 2; // the setting: a place in LOUDNESS
+try {
+  const v = localStorage.getItem('w3sound');
+  if (v !== null) loud = clamp(v | 0, 0, LOUDNESS.length - 1);
+} catch (e) {}
+const player = { ctx: null, out: null, made: {}, now: 0 };
+function wakeSound() {
+  if (typeof AudioContext === 'undefined' || !loud) return;
+  if (player.ctx) {
+    if (player.ctx.state === 'suspended') player.ctx.resume();
+    return;
+  }
+  const ctx = (player.ctx = new AudioContext()),
+    calm = ctx.createDynamicsCompressor(); // several ships at once don't distort
+  player.out = ctx.createGain();
+  player.out.gain.value = LOUDNESS[loud][1];
+  player.out.connect(calm).connect(ctx.destination);
+  const names = Object.keys(SOUNDS),
+    next = () => {
+      const name = names.shift();
+      if (name)
+        makeSound(name, (data) => {
+          const buf = ctx.createBuffer(1, data.length, SOUND_RATE);
+          buf.copyToChannel(data, 0);
+          player.made[name] = buf;
+          next();
+        });
+    };
+  next();
+}
+function playAt(name, x, y, { vol = 1, pitch = 1 } = {}) {
+  const { ctx, made } = player;
+  if (!ctx || ctx.state !== 'running' || !loud || !made[name] || player.now >= SOUNDS_MOST) return;
+  const m = Math.hypot(x - cam.x, y - cam.y) / ship.def.pxPerM,
+    near = clamp(1 - (m - HEAR_FULL) / (HEAR_FAR - HEAR_FULL), 0, 1);
+  if (near <= 0) return;
+  const src = ctx.createBufferSource(),
+    dull = ctx.createBiquadFilter(),
+    gain = ctx.createGain(),
+    pan = ctx.createStereoPanner();
+  src.buffer = made[name];
+  src.playbackRate.value = pitch;
+  dull.type = 'lowpass';
+  dull.frequency.value = 500 + 15000 * near ** 2.2; // the sea and the air swallow the high tones first
+  gain.gain.value = vol * near ** 1.6;
+  pan.pan.value = clamp((x - cam.x) / ship.def.pxPerM / 160, -0.75, 0.75);
+  src.connect(dull).connect(gain).connect(pan).connect(player.out);
+  player.now++;
+  src.onended = () => player.now--;
+  src.start();
+}
+const soundOptSync = () => ($('soundopt').textContent = LOUDNESS[loud][0]);
+$('soundopt').onclick = () => {
+  loud = (loud + 1) % LOUDNESS.length;
+  try {
+    localStorage.setItem('w3sound', loud);
+  } catch (e) {}
+  wakeSound();
+  if (player.out) player.out.gain.value = LOUDNESS[loud][1];
+  soundOptSync();
+};
+soundOptSync();
+for (const on of ['pointerup', 'keydown']) addEventListener(on, wakeSound);
+
+/* ═════ sound/ambience.js ═════ */
+/* THE WEATHER IN THE BACKGROUND: gentle wind that follows the wind strength and its gusts, and rain in weather that has it. Worked out here from the sky every
+   game already shares, so nothing is sent. All varieties of a sound play together, each drifting louder and softer by itself. */
+const AMBIENT = {
+  wind: () => (sky ? 0.14 + (0.4 * wind.lv) / WIND_MAX + 0.35 * wind.gust : 0),
+  rain: () => (sky && sky.w.rain ? 0.34 : 0),
+};
+const AMBIENT_EVERY = 0.25, // seconds between looks at the sky
+  AMBIENT_EASE = 1.1; // seconds a change takes, about
+const ambience = { t: 0, layers: null };
+function updateAmbience(dt) {
+  ambience.t -= dt;
+  const { ctx, made } = player;
+  if (ambience.t > 0 || !ctx) return;
+  ambience.t = AMBIENT_EVERY;
+  if (!ambience.layers)
+    ambience.layers = Object.keys(SOUNDS)
+      .filter((name) => SOUNDS[name].loop)
+      .map((name) => ({ name, level: AMBIENT[name.split('-')[0]], on: null, quiet: 0, mix: 0, turn: 0 }));
+  for (const q of ambience.layers) {
+    const level = q.level();
+    if (!q.on) {
+      if (level > 0 && loud && made[q.name]) startLayer(q);
+      else continue;
+    }
+    q.quiet = level > 0 && loud ? 0 : q.quiet + AMBIENT_EVERY;
+    if (q.quiet > AMBIENT_EASE * 5) {
+      q.on.src.stop(); // faded out: costs nothing until it is needed again
+      q.on = null;
+      continue;
+    }
+    q.turn -= AMBIENT_EVERY;
+    if (q.turn <= 0) {
+      q.turn = 5 + Math.random() * 8;
+      q.mix = 0.2 + 0.8 * Math.random();
+      q.on.src.playbackRate.setTargetAtTime(0.92 + Math.random() * 0.16, ctx.currentTime, 4);
+    }
+    q.now += (q.mix - q.now) * (AMBIENT_EVERY / 3); // the blend drifts over seconds, gusts come through faster
+    q.on.gain.gain.setTargetAtTime(level * q.now, ctx.currentTime, AMBIENT_EASE);
+  }
+}
+function startLayer(q) {
+  const { ctx } = player,
+    src = ctx.createBufferSource(),
+    gain = ctx.createGain();
+  src.buffer = player.made[q.name];
+  src.loop = true;
+  gain.gain.value = 0;
+  src.connect(gain).connect(player.out);
+  src.start(0, Math.random() * src.buffer.duration);
+  q.on = { src, gain };
+  q.now = 0.6;
+  q.quiet = q.turn = 0;
+}
+document.addEventListener('visibilitychange', () => {
+  // silent while the game is in the background
+  if (player.ctx) document.hidden ? player.ctx.suspend() : player.ctx.resume();
+});
+
 /* ═════ effects/wrecks.js ═════ */
 /* SHIPS GOING DOWN. Every way to sink is one entry in DEATHS with its own file (effects/death-*.js), and all of them work from the ship's own data (hull outline,
    length, material, the damage it had), so a new ship needs nothing. An entry is { life: seconds, start(w), step(w, dt), draw(w, k) }; w = the wreck, see sinkFx.
@@ -11212,6 +11930,10 @@ function sinkFx(e, fate = judgeDeath(e)) {
   hullWave(e, 2, L * 0.62, BLAST_T * 1.6, 1);
   hullWave(e, 0, L * 0.34, BLAST_T * 1.8, 0.8);
   DEATHS[fate].start(w);
+  playAt('death-' + fate, e.x, e.y, {
+    pitch: clamp((130 / L) ** 0.22, 0.8, 1.2) * (0.96 + R() * 0.08),
+    vol: clamp((L / 150) ** 0.5, 0.6, 1),
+  }); // big ships go down deeper and louder
   cb.wrecks.push(w);
   if (e.rig === undefined)
     cb.blasts.push({
@@ -14569,21 +15291,34 @@ function newCrash(a, b, speed) {
   return true;
 }
 
+/* ═════ combat/weight.js ═════ */
+/* WEIGHT: who shoves whom when ships bump. Worked out from a ship's real size, so a new ship needs nothing: length x width x width (a wide hull is a deep one
+   too), and iron weighs more than wood. A ship can set its own `mass` in its data. */
+const IRON_WEIGHT = 1.6;
+const massOf = (def) =>
+  def.mass ||
+  def._mass ||
+  (def._mass = def.lengthM * ((2 * def.hull.beam) / def.pxPerM) ** 2 * (def.material === 'metal' ? IRON_WEIGHT : 1));
+function bounceOf(ma, mb) {
+  // how much of their closing speed two ships spring back with: like against like a little, a giant and a small ship next to nothing
+  return 1 + (0.25 * 4 * ma * mb) / (ma + mb) ** 2;
+}
+
 /* ═════ combat/ship-collisions.js ═════ */
-// ship ↔ ship: circle hitboxes push each other apart and trade momentum by mass (length²)
+// ship ↔ ship: circle hitboxes push each other apart and trade momentum by weight (weight.js)
 let bumpCD = 0;
 function shipCollisions(dt) {
   bumpCD -= dt;
   const cab = ABILITIES[ship.def.ability],
     ram = cb.patch.t > 0 && cab && cab.damagePerKn ? Math.hypot(ship.vx, ship.vy) / KNOT : 0; // speed in knots, measured before the impact
-  const mp = ship.def.lengthM * ship.def.lengthM;
+  const mp = massOf(ship.def);
   for (const f of cb.foes) {
     if (!f.alive || (f.rig !== undefined && f.team === net.team)) continue;
     const reach = (ship.def.extent + f.def.extent) / 2 + 20,
       ddx = f.x - ship.x,
       ddy = f.y - ship.y;
     if (ddx * ddx + ddy * ddy > reach * reach) continue;
-    const mf = f.def.lengthM * f.def.lengthM,
+    const mf = massOf(f.def),
       tot = mp + mf;
     for (let it = 0; it < 3; it++) {
       let bp = 0,
@@ -14639,7 +15374,7 @@ function shipCollisions(dt) {
         const vn = (ship.vx - f.vx) * nx + (ship.vy - f.vy) * ny,
           crash = newCrash(ship, f, Math.max(0, -vn));
         if (vn < 0) {
-          const j = (-1.25 * vn) / (1 / mp + 1 / mf),
+          const j = (-bounceOf(mp, mf) * vn) / (1 / mp + 1 / mf),
             dvp = j / mp,
             dvf = j / mf;
           ship.vx += nx * dvp;
@@ -16484,6 +17219,7 @@ function mkBase(plan, x, y, team, n, hp) {
     hp,
     lv, // of its weapons. Its health is always the same
     heightM: 12,
+    mass: 1e9, // nothing shoves a castle (combat/weight.js)
     material: 'stone',
     ability: undefined,
     reach: plan.up,
@@ -17287,7 +18023,7 @@ function drawShipSprite(def, x, y, th, k, heel, gunAng, spd, o) {
     sc.translate(x, y);
     sc.rotate(th + wob);
     sc.scale(k, ky);
-    drawRaised(S, pics, fore, side);
+    drawRaised(S, def, pics, fore, side);
     sc.restore();
   }
   const ga = gunAng || restAngles(def); // light weapons sit between hull and rig
@@ -20461,11 +21197,7 @@ function botThink(f, dt) {
       rel = wrapPI(bearing - f.th),
       dd = wrapPI(rel - fac),
       inArc = Math.abs(dd) <= half;
-    f.gunAng[i] += clamp(
-      wrapPI(fac + clamp(dd, -half, half) - f.gunAng[i]),
-      -(w.turn || 3.2) * dt,
-      (w.turn || 3.2) * dt,
-    );
+    f.gunAng[i] += clamp(wrapPI(fac + clamp(dd, -half, half) - f.gunAng[i]), -turnOf(w, 3.2) * dt, turnOf(w, 3.2) * dt);
     if (w.spin && (g.cd <= 0 || g.ammo === w.ammo)) g.h = Math.max(0, (g.h || 0) - dt / w.spin.cool);
     if (
       inArc &&
@@ -20744,18 +21476,22 @@ function botAbility(f, dt) {
 
 /* ═════ bots/collisions.js ═════ */
 function botCollide() {
-  // bots are solid: they push each other apart and trade momentum by mass, like players' ships do
-  const bs = cb.foes.filter((f) => f.bot && f.alive);
+  // bots are solid: they push each other apart and trade momentum by weight, like players' ships do. Other players shove them too, but move only in their own
+  // game, which also does the damage of that crash. (The host's own ship: shipCollisions)
+  const bs = cb.foes.filter(
+    (f) => f.alive && (f.bot || (f.remote && f.rig === undefined && !f.castle && !spawning(f))),
+  );
   for (let i = 0; i < bs.length; i++)
     for (let j = i + 1; j < bs.length; j++) {
       const a = bs[i],
-        b = bs[j],
-        reach = (a.def.extent + b.def.extent) / 2 + 20,
+        b = bs[j];
+      if (!a.bot && !b.bot) continue;
+      const reach = (a.def.extent + b.def.extent) / 2 + 20,
         dx = b.x - a.x,
         dy = b.y - a.y;
       if (dx * dx + dy * dy > reach * reach) continue;
-      const ma = a.def.lengthM * a.def.lengthM,
-        mb = b.def.lengthM * b.def.lengthM,
+      const ma = massOf(a.def),
+        mb = massOf(b.def),
         tot = ma + mb;
       for (let it = 0; it < 3; it++) {
         let bp = 0,
@@ -20789,21 +21525,29 @@ function botCollide() {
         if (bp <= 0) break;
         const nx = bd > 1e-3 ? (px - qx) / bd : 1,
           ny = bd > 1e-3 ? (py - qy) / bd : 0; // from b towards a
-        a.x += (nx * bp * mb) / tot;
-        a.y += (ny * bp * mb) / tot;
-        b.x -= (nx * bp * ma) / tot;
-        b.y -= (ny * bp * ma) / tot;
+        if (a.bot) {
+          a.x += (nx * bp * mb) / tot;
+          a.y += (ny * bp * mb) / tot;
+        }
+        if (b.bot) {
+          b.x -= (nx * bp * ma) / tot;
+          b.y -= (ny * bp * ma) / tot;
+        }
         if (it === 0) {
           const vn = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny,
-            crash = newCrash(a, b, Math.max(0, -vn));
+            crash = a.bot && b.bot && newCrash(a, b, Math.max(0, -vn));
           if (vn < 0) {
-            const jm = (-1.25 * vn) / (1 / ma + 1 / mb);
-            a.vx += (nx * jm) / ma;
-            a.vy += (ny * jm) / ma;
-            b.vx -= (nx * jm) / mb;
-            b.vy -= (ny * jm) / mb;
-            a.w = clamp(a.w + ((((px - a.x) * ny - (py - a.y) * nx) * jm) / ma) * 0.0007, -1, 1);
-            b.w = clamp(b.w - ((((qx - b.x) * ny - (qy - b.y) * nx) * jm) / mb) * 0.0007, -1, 1);
+            const jm = (-bounceOf(ma, mb) * vn) / (1 / ma + 1 / mb);
+            if (a.bot) {
+              a.vx += (nx * jm) / ma;
+              a.vy += (ny * jm) / ma;
+            }
+            if (b.bot) {
+              b.vx -= (nx * jm) / mb;
+              b.vy -= (ny * jm) / mb;
+            }
+            if (a.bot) a.w = clamp(a.w + ((((px - a.x) * ny - (py - a.y) * nx) * jm) / ma) * 0.0007, -1, 1);
+            if (b.bot) b.w = clamp(b.w - ((((qx - b.x) * ny - (qy - b.y) * nx) * jm) / mb) * 0.0007, -1, 1);
             if (crash && -vn > BUMP_FREE) {
               const dm = Math.max(1, Math.round(bumpDamage(-vn)));
               for (const f of [a, b])
@@ -21662,6 +22406,7 @@ function frame(now) {
   else updateMenu(dt);
   netTick(dt);
   updateWake(dt);
+  updateAmbience(dt);
   render();
   requestAnimationFrame(frame);
 }
