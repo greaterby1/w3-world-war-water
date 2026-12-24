@@ -47,7 +47,7 @@
   .plus::before{content:"";width:100%;height:100%;left:0;top:0;transform:rotate(90deg)}
   .slot.empty:hover .plus,.slot.empty:hover .plus::before{background:#cfe3ff}
   .cap{font-size:clamp(7px,1.15vw,10px);line-height:1.9;color:#cfe3ff;width:100%;min-height:calc(5.7em + 14px);padding:5px 2px;background:rgba(8,16,32,.86);border:2px solid #0a1220;border-top:4px solid #59616d}
-  .cap.r-unc{border-top-color:#4fd36f}.cap.r-rare{border-top-color:#4c8fe8}.cap.dim{border-top-color:#22324f}
+  .cap.r-unc{border-top-color:#4fd36f}.cap.r-rare{border-top-color:#4c8fe8}.cap.r-leg{border-top-color:#a964f0}.cap.dim{border-top-color:#22324f}
   .cap b{color:#ffd37a;font-weight:normal}.cap.dim{color:#6f8db8}
   #menu:not(.detail) #detail,#menu.detail #grid{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .1s,visibility 0s .1s}   /* the hidden pane takes no clicks, and its buttons (which set pointer-events:auto themselves) can't be reached either */
   #menu:not(.detail) #detail *,#menu.detail #grid *{pointer-events:none !important}
@@ -135,9 +135,9 @@
   .icard{background:#0c1830;border:3px solid #2b3d5c;padding:10px;font-size:8px;line-height:1.9;color:#9db8dd;cursor:pointer;text-align:left;font-family:inherit}
   .icard:hover{border-color:#8fb7e8}.icard.cur{border-color:#ffd37a}
   .icard.r-com,.wcard.r-com{background:#2c3139;border-color:#59616d}.icard.r-com img,.wcard.r-com img{background:#1d2127;border-color:#454c57}
-  .icard.r-rare,.wcard.r-rare{background:#163c78;border-color:#4c8fe8}.icard.r-rare img,.wcard.r-rare img{background:#0e2a58;border-color:#3a6fb8}
+  .icard.r-rare,.wcard.r-rare{background:#163c78;border-color:#4c8fe8}.icard.r-rare img,.wcard.r-rare img{background:#0e2a58;border-color:#3a6fb8}.icard.r-leg,.wcard.r-leg{background:#4a1f7c;border-color:#a964f0}.icard.r-leg img,.wcard.r-leg img{background:#32125a;border-color:#8246c4}
   .icard.r-unc,.wcard.r-unc{background:#17502a;border-color:#4fd36f}.icard.r-unc img,.wcard.r-unc img{background:#0e3a1d;border-color:#3aa85a}
-  .icard.r-com:hover{border-color:#a0a8b4}.icard.r-rare:hover{border-color:#8fc0ff}.icard.r-unc:hover{border-color:#8fe8a8}.icard.cur{border-color:#ffd37a !important}
+  .icard.r-com:hover{border-color:#a0a8b4}.icard.r-rare:hover{border-color:#8fc0ff}.icard.r-leg:hover{border-color:#cfa0ff}.icard.r-unc:hover{border-color:#8fe8a8}.icard.cur{border-color:#ffd37a !important}
   .cap b.unc{color:#7fb4ff}
   .icard.dis{opacity:.45;cursor:default}.icard.dis:hover{border-color:#2b3d5c}
   .icard .iname{display:flex;gap:10px;align-items:center;color:#fff;font-size:10px;margin-bottom:6px}
@@ -197,7 +197,7 @@
   #dock.first h2{color:#ffe7b0;text-shadow:0 4px 0 #5a2b0c}
   #dock .dl{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
   .dcard{--e:#59616d;pointer-events:auto;width:clamp(104px,16vw,176px);padding:0 0 10px;font-family:inherit;color:#fff;background:#0c1830;border:3px solid var(--e);box-shadow:0 0 0 3px #0a1220,0 7px 0 3px #060c18;cursor:pointer;transition:transform .12s}
-  .dcard.r-unc{--e:#4fd36f}.dcard.r-rare{--e:#4c8fe8}
+  .dcard.r-unc{--e:#4fd36f}.dcard.r-rare{--e:#4c8fe8}.dcard.r-leg{--e:#a964f0}
   .dcard:not(.sunk):hover{transform:translateY(-6px);--e:#ffd37a}
   .dsea{height:clamp(96px,32vh,240px);display:flex;align-items:center;justify-content:center;border-bottom:3px solid var(--e);image-rendering:pixelated;
     background:radial-gradient(rgba(80,170,240,.55),transparent 70%),repeating-linear-gradient(0deg,#1450b0 0 9px,#1758bc 9px 18px)}
@@ -209,7 +209,7 @@
   @media (max-height:480px){.dsea{height:104px}.dcard small{display:none}#dock h2{font-size:16px;margin-bottom:6px}#dock p{margin-bottom:12px}.dgo{margin-top:7px}}
   .icard.crate{display:flex;flex-direction:column;align-items:center;text-align:center;padding:14px}.icard.crate .iname{justify-content:center}
   .icard img.crimg{width:112px;height:112px;background:none;border:0;margin-bottom:8px;transition:transform .12s}.icard.crate:hover .crimg{transform:translateY(-4px) scale(1.05)}
-  .odds{flex:1;align-self:stretch;align-content:start;display:grid;grid-template-columns:1fr auto;gap:0 8px;text-align:left;margin:4px 0 12px}.odds .r-unc{color:#7be495}.odds .r-rare{color:#7fb4ff}
+  .odds{flex:1;align-self:stretch;align-content:start;display:grid;grid-template-columns:1fr auto;gap:0 8px;text-align:left;margin:4px 0 12px}.odds .r-unc{color:#7be495}.odds .r-rare{color:#7fb4ff}.odds .r-leg{color:#c58bff}
   .icard.crate .buy{align-self:stretch;margin:0;padding:9px 0;color:#3a1e08;background:#f0b94f;box-shadow:inset -3px -3px 0 #bf7e20,inset 3px 3px 0 #ffe0a0}.icard.crate .buy.no{background:#555;color:#bbb;box-shadow:none}
   #map{position:absolute;right:14px;top:104px;width:136px;height:136px;border:3px solid #2b3d5c;background:rgba(8,16,32,.55);pointer-events:auto;cursor:pointer;z-index:3}
   #map.big{right:50%;top:50%;transform:translate(50%,-50%);width:min(78vmin,620px);height:min(78vmin,620px);background:rgba(8,16,32,.88)}
@@ -260,7 +260,7 @@
   #insp .ibody{display:grid;grid-template-columns:minmax(200px,1fr) 1.2fr;gap:14px;margin-top:12px}
   #insp .ileft{display:flex;flex-direction:column;gap:10px;align-items:center}
   #insp .ibig{height:min(26vh,200px);width:auto;image-rendering:pixelated;padding:8px;border:3px solid #59616d;background:#2c3139}
-  #insp .ibig.r-rare{border-color:#3d8fe8;background:#17407a}#insp .ibig.r-unc{border-color:#3aa85a;background:#17502a}
+  #insp .ibig.r-rare{border-color:#3d8fe8;background:#17407a}#insp .ibig.r-leg{border-color:#a964f0;background:#4a1f7c}#insp .ibig.r-unc{border-color:#3aa85a;background:#17502a}
   #insp .iright{display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow:auto;padding-right:4px}
   @media (max-width:760px){#insp .ibody{grid-template-columns:1fr}}
   .shopacts{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:8px;flex-wrap:wrap}
@@ -1038,8 +1038,22 @@ function landTex() {
    so online the host only sends them and every game feels the same wind at the same moment. */
 const WEATHERS = [
   // wind = the bracket the wind strength starts in and stays in · clouds, sizes = how many cloud shadows on a stretch of sea of about 4000 x 4000 px, and their radius in px from the smallest to the largest · shade, gloom = how dark a shadow and the whole sky are
+  // and if it has them: gustEvery, gusts = a gust slot in seconds and how likely each slot has one · rain = drops per million screen px · swell = how much ships bob, 0-1 · night = the color of the dark
   { name: 'SUNNY', wind: [1, 5], clouds: 14, sizes: [90, 460], shade: 0.34, gloom: 0 },
   { name: 'CLOUDY', wind: [2, 7], clouds: 46, sizes: [55, 720], shade: 0.38, gloom: 0.09 },
+  {
+    name: 'STORMY',
+    wind: [4, 7],
+    clouds: 85,
+    sizes: [80, 760],
+    shade: 0.26,
+    gloom: 0.3,
+    gustEvery: 7.5,
+    gusts: 0.9,
+    rain: 430,
+    swell: 1,
+    night: '#161f45',
+  },
 ];
 const WIND_MAX = 7,
   WIND_STEP = 120, // seconds until the strength may go up or down by 1
@@ -1079,11 +1093,12 @@ function windStep(n) {
 }
 function gustAt(t, lv) {
   // gusts come more often and blow harder in stronger wind; each one swells and dies away smoothly
-  const n = Math.floor(t / GUST_SLOT),
+  const slot = sky.w.gustEvery || GUST_SLOT,
+    n = Math.floor(t / slot),
     r = (i) => roll(sky.seed, 5000 + n * 4 + i);
-  if (r(0) > 0.3 + lv * 0.09) return 0;
+  if (r(0) > (sky.w.gusts || 0.3 + lv * 0.09)) return 0;
   const len = 4 + r(1) * 3,
-    u = (t - n * GUST_SLOT - r(2) * (GUST_SLOT - len)) / len;
+    u = (t - n * slot - r(2) * (slot - len)) / len;
   return u <= 0 || u >= 1 ? 0 : Math.sin(u * Math.PI) ** 2 * (0.25 + (0.75 * lv) / WIND_MAX) * (0.7 + r(3) * 0.3);
 }
 function updateSky(dt) {
@@ -1779,6 +1794,11 @@ const SHIP_SPECS = [
       mark: '#4e3219',
       speck: '#6e4a28',
     },
+    castles: [
+      [-88, -51, 0.86],
+      [-85, -68, 0.6],
+      [64, 88, 0.84],
+    ],
     grates: [
       [26, -9, 14, 18],
       [-20, -10, 12, 20],
@@ -2583,6 +2603,11 @@ const SHIP_SPECS = [
     ability: 'siege',
     trebuchet: 26, // x of its turntable
     tower3: [-46, -4],
+    floors: [
+      [-46, -16, 42, 32, 0.24],
+      [-41, -11, 32, 22, 0.42],
+      [-37, -8, 24, 16, 0.6],
+    ],
     sternExt: 16,
     hull: {
       bow: 63,
@@ -2621,6 +2646,102 @@ const SHIP_SPECS = [
     jib: false,
     phys: { turn: 0.75, turnDamp: 1.3 },
   },
+  {
+    id: 'treasureship',
+    stock: ['bombard', 'carronade', 'carronade'],
+    price: 60000,
+    rarity: 'legendary',
+    crateChance: 0.5,
+    name: 'Treasure Ship',
+    cls: 'Imperial Flagship',
+    blurb: 'Colossal support flagship · heavy gun to both sides · 4 light guns',
+    plates: { front: 6, back: 6, left: 6, right: 6, center: 6 },
+    plateHp: { front: 150, back: 150, left: 200, right: 200, center: 200 },
+    slowPlates: { center: 0.8 },
+    lengthM: 80,
+    hp: 2000,
+    speedKn: 6,
+    heightM: 8,
+    ability: 'imperialescort',
+    floors: [
+      [-106, -20, 66, 40, 0.3],
+      [-95, -12, 44, 24, 0.5],
+      [-86, -7, 26, 14, 0.75],
+    ],
+    turntable: 12, // x of the ring its heavy gun turns on
+    sternExt: 12,
+    trimAt: -112, // the band in the team's color, behind the palace
+    botStyle: 'broadside',
+    hull: {
+      bow: 142,
+      stern: 122,
+      beam: 33,
+      bowCurve: [3, 0.6],
+      sternCurve: [9, 0.45],
+      taper: 0.9,
+      quarterX: null,
+      sprit: 17,
+      prow: 'treasure',
+    },
+    paint: { rail: ['#0c0808', '#281c1b', '#402d27', '#604638'] },
+    lamps: [
+      [-24, -21],
+      [-24, 20],
+      [92, -14],
+      [92, 13],
+      [-116, 0],
+    ],
+    weaponSlots: [
+      {
+        cls: 'heavy',
+        mounts: 1,
+        facing: Math.PI / 2,
+        bothSides: true, // port or starboard, never ahead or astern
+        at: [[12, 0]],
+        traverse: 90,
+        short: 'HEAVY',
+        label: 'TURNTABLE GUN',
+      },
+      {
+        cls: 'light',
+        mounts: 2,
+        facing: 0,
+        at: [
+          [112, -11],
+          [112, 11],
+        ],
+        traverse: 225,
+        short: 'BOW',
+        label: 'BOW GUNS',
+      },
+      {
+        cls: 'light',
+        mounts: 2,
+        facing: Math.PI,
+        at: [
+          [-113, -11],
+          [-113, 11],
+        ],
+        traverse: 225,
+        short: 'STERN',
+        label: 'STERN GUNS',
+      },
+    ],
+    masts: [
+      { x: 78, ext: 5, r: 6, junk: { half: 34, deep: 17 } },
+      { x: 42, ext: 19, r: 6.4, junk: { half: 48, deep: 24, dragon: true } },
+      { x: -12, ext: 0, r: 6, junk: { half: 27, deep: 14 } },
+    ],
+    flags: [
+      [-131, -20, 'crimson'],
+      [-131, 19, 'crimson'],
+      [76, 0, 'crimson'],
+      [40, 0, 'imperial'],
+      [-14, 0, 'crimson'],
+    ],
+    phys: { turn: 0.5, turnDamp: 1.3, sailUp: 0.6 },
+    wake: { bow: 110, bowBeam: 18, stern: 92, sideBeam: 32, strength: 1.3 },
+  },
 ];
 
 /* ═════ data/weapons.js ═════ */
@@ -2640,14 +2761,15 @@ const WEAPONS = {
     name: 'Carronade',
     cls: 'light',
     reload: 4.5,
-    damage: 27,
+    damage: 27.5,
     range: 150,
     falloff: { from: 100, to: 0.5 }, // full damage up to `from` metres, then steadily less, down to damage x `to` at full range. Bots fight at `from`, but shoot at anything in range
     pierce: 0,
     ammo: 1,
     gun: 'carronade',
     blast: 'small', // muzzle fire and smoke (effects/gun-blast.js) · kick = px the gun jumps back
-    kick: 3,
+    kick: 2.5,
+    slide: 1.3, // s: the barrel creeps forward in its bed after the kick (needs a separate `bed` and `barrel` picture)
     arc: { peak: 0.3, speed: 240, launchH: 3, radiusM: 1.2, spread: 3.5, rangeScatter: 0.12, zoneScale: 3 },
   },
   casemate: {
@@ -2663,9 +2785,29 @@ const WEAPONS = {
     ammo: 1,
     gun: 'cannon',
     blast: 'large',
-    kick: 5,
+    kick: 4,
+    slide: 1.7,
     arc: { peak: 0.3, speed: 265, launchH: 3, radiusM: 1.8, spread: 2.5, rangeScatter: 0.1, zoneScale: 3 },
   }, // burst: shots fired back to back from one trigger pull
+  bombard: {
+    id: 'bombard',
+    price: 8000,
+    rarity: 'uncommon',
+    name: 'Bombard',
+    cls: 'heavy',
+    reload: 4.5,
+    damage: 110,
+    range: 200,
+    falloff: { from: 100, to: 0.5 },
+    pierce: -50, // below 0: the armor takes 50 more of the hit, so plates shatter but less gets through to the hull
+    ammo: 1,
+    gun: 'bombard',
+    blast: 'huge',
+    kick: 5,
+    slide: 2.4,
+    ball: 1.6, // how big the ball is drawn
+    arc: { peak: 0.3, speed: 265, launchH: 3, radiusM: 2.3, spread: 2.5, rangeScatter: 0.1, zoneScale: 3 },
+  }, // the heavy Cannon. Every size up does twice the damage per second: Carronade 27.5, Cannon 55, Bombard 110, all with the same reload
   flecher_m: {
     id: 'flecher_m',
     price: 1500,
@@ -2947,14 +3089,16 @@ const WEAPONS = {
     ammo: 2,
     refire: 3,
     damage: 140,
-    range: 150,
-    minRange: 40, // m: nothing closer than this can be hit
+    range: 200,
+    minRange: 55, // m: nothing closer than this can be hit
     pierce: 0,
     gun: 'rifledh',
     shell: 1.6,
+    kick: 5,
+    slide: 1.4,
     smoke: { n: 18, r0: 8, r1: 46, life: 2, speed: 56, spread: 32 },
     arc: { peak: 0.2, speed: 330, launchH: 3, radiusM: 2.1, spread: 2.5, rangeScatter: 0.1, zoneScale: 3 },
-  }, // the first heavy gun. No ship has a heavy slot yet
+  },
   musketeer: {
     id: 'musketeer',
     price: 350,
@@ -3126,6 +3270,18 @@ const ABILITIES = {
     duration: 10,
     cooldown: 25,
   }, // every second, this ship and each ally within rangeM metres gets hullPerSec hull HP (at level 10, half at level 1, by the healer's level) and armorPct % of each plate; immune to bump damage meanwhile
+  imperialescort: {
+    id: 'imperialescort',
+    kind: 'aura',
+    name: 'Grand Support',
+    hullPct: 1,
+    armorPct: 3,
+    damageMul: 1.25,
+    armorBonus: 5,
+    rangeM: 200,
+    duration: 12,
+    cooldown: 34,
+  }, // over its 12 s: 12% hull and 36% armor for this ship and every ally in range, whose shots also do 25% more damage; this ship alone gets armorBonus. Ready again 22 s after it ends
   highspeedram: {
     id: 'highspeedram',
     kind: 'charge',
@@ -3233,7 +3389,7 @@ function weaponProblems(w, key) {
 }
 for (const [k, w] of Object.entries(WEAPONS)) for (const m of weaponProblems(w, k)) console.error(m);
 const ramPerKn = (ab, d) => ab.damagePerKn * lvMul((d && d.lv) || LV_MAX, LV_HALF); // ram damage per knot at the ship's level: half at level 1, full at level 10
-const auraHull = (ab, d) => ab.hullPerSec * lvMul((d && d.lv) || LV_MAX, LV_HALF); // hull HP per second from a healing zone, by its owner's level
+const auraHull = (ab, d) => (ab.hullPerSec || 0) * lvMul((d && d.lv) || LV_MAX, LV_HALF); // hull HP per second from a healing zone, by its owner's level
 
 /* ═════ data/ability-text.js ═════ */
 /* What a ship's card says about its ability: what it does and the numbers that matter, in two short lines at most. How long it lasts and the cooldown are added below.
@@ -3253,7 +3409,8 @@ const ABILITY_TEXT = {
   buff: (ab) =>
     `+${ab.pierceBonus} PIERCE · +${ab.armorBonus} ARMOR${ab.shareArmor ? ' · ARMOR DAMAGE IS SHARED' : ''}`,
   flame: (ab) => `FIRE STREAM, ${ab.rangeM} M · ${ab.hitDamage} DMG + ${ab.burnDamage} BURN PER HIT`,
-  aura: (ab, d) => `ALLIES WITHIN ${ab.rangeM} M: +${tenth(auraHull(ab, d))} HP/S, +${ab.armorPct}% ARMOR/S`,
+  aura: (ab, d) =>
+    `ALLIES WITHIN ${ab.rangeM} M: +${ab.hullPct ? ab.hullPct + '%' : tenth(auraHull(ab, d))} HP/S, +${ab.armorPct}% ARMOR/S${ab.damageMul ? `, +${Math.round((ab.damageMul - 1) * 100)}% DMG` : ''}${ab.armorBonus ? ` · YOU: +${ab.armorBonus} ARMOR` : ''}`,
   hooks: (ab, d) =>
     `${ab.armorNowPct ? `REPAIRS ${ab.armorNowPct}% ARMOR · ` : ''}EACH HOOK RIPS ${hookPower(ab.hookDamage, d)} DMG FROM HULL AND ARMOR`,
   raid: (ab) =>
@@ -3296,7 +3453,7 @@ const volleyDmg = (w) => tenth(w.damage * (w.pellets || 1)); // of all pellets t
 const lvMul = (lv, lo) => lo + ((1 - lo) * (Math.min(LV_MAX, Math.max(1, lv)) - 1)) / (LV_MAX - 1);
 const LV_TOTAL = {
   // gold from level 1 all the way to 10, by rarity (none = common)
-  SHIP: { common: 18000, uncommon: 22500, rare: 27000 },
+  SHIP: { common: 18000, uncommon: 22500, rare: 27000, legendary: 36000 },
   GUN: { common: 10000, uncommon: 15000, rare: 20000 },
 };
 function lvCost(lv, what, o) {
@@ -3319,6 +3476,19 @@ function farShot(w, m) {
     k = w.id + '@' + w.damage + '@' + damage;
   if (!_far.has(k)) _far.set(k, { ...w, damage });
   return _far.get(k);
+}
+const _boosted = new Map();
+function boosted(w, mul) {
+  // the weapon while an ally's ability makes its shots stronger (`damageMul` in data/abilities.js)
+  if (!(mul > 1)) return w;
+  const k = w.id + '@' + w.damage + '@' + mul;
+  if (!_boosted.has(k))
+    _boosted.set(k, {
+      ...w,
+      damage: tenth(w.damage * mul),
+      ...(w.burn ? { burn: { ...w.burn, dmg: tenth(w.burn.dmg * mul) } } : {}),
+    });
+  return _boosted.get(k);
 }
 const _wlv = {};
 function weaponAt(id, lv) {
@@ -3422,7 +3592,7 @@ function pixelSheet(width, height) {
    3. That is all: the shop, inspect panel, hangar, ship picker, online lobby and minimap pick it up on their own.
    New weapon: add it to WEAPONS (and STARTING_WEAPONS if you own it).  New ability: add it to ABILITIES.      */
 const PLATE_IDS = ['front', 'back', 'left', 'right', 'center'];
-const SHIP_RARITIES = ['common', 'uncommon', 'rare'];
+const SHIP_RARITIES = ['common', 'uncommon', 'rare', 'legendary'];
 const DEFAULT_PHYS = {
   drag: 0.5,
   quad: 0.002,
@@ -3626,6 +3796,9 @@ const autoLoad = (d) => {
 // what you own
 
 const facingOf = (ws) => (ws.facing !== undefined ? ws.facing : (ws.side * Math.PI) / 2); // direction a slot's gun rests at, from the bow
+const facingsOf = (ws) => (ws.bothSides ? [facingOf(ws), -facingOf(ws)] : [facingOf(ws)]); // a gun with `bothSides` covers the same arc on either side of the ship, and swings across
+const facingFor = (ws, rel) =>
+  facingsOf(ws).reduce((a, b) => (Math.abs(wrapPI(rel - b)) < Math.abs(wrapPI(rel - a)) ? b : a)); // the middle of the arc nearest to direction rel (from the bow)
 const mountsOf = (def, ws) => ws.at || ws.xs.map((x) => [x, ws.side * (def._hw(x) - 7.5)]); // pivot points of its guns (sprite px from ship centre)
 
 /* ═════ ships/carrack-parts.js ═════ */
@@ -3953,6 +4126,404 @@ function paintHipRoof(F, g, x0, x1, half) {
       F(g, '#1a0a06', x, y, 2, 2);
       F(g, GILT[2], x, y, 1, 1);
     }
+}
+
+/* ═════ ships/treasure-parts.js ═════ */
+/* The Treasure Ship (`hull.prow: 'treasure'`): black lacquer and dark bronze, a two-storey stern castle with a jade-roofed palace, armor plates along the
+   rail, and a gilded dragon on the bow. Also the battened junk sails (`junk` on a mast), which any ship can use.
+   Painted in memory, pixel by pixel; colors are [r, g, b]. x, y are ship pixels from the middle of the ship. */
+const TS = {
+  ink: [12, 8, 8],
+  lac: [
+    [18, 13, 14],
+    [40, 28, 27],
+    [64, 45, 39],
+    [96, 70, 56],
+  ],
+  gold: [
+    [92, 58, 14],
+    [176, 122, 32],
+    [230, 180, 62],
+    [255, 232, 150],
+  ],
+  jade: [
+    [16, 58, 50],
+    [62, 132, 108],
+  ],
+  silk: [
+    [74, 14, 18],
+    [158, 36, 32],
+    [204, 74, 50],
+  ],
+  bronze: [150, 112, 62],
+};
+const dim = (c, k) => c.map((v) => clamp(v * k, 0, 255));
+const blend = (a, b, t) => a.map((v, i) => v + (b[i] - v) * clamp(t, 0, 1));
+const grain = (a, b) => rng(a * 7919 + b * 104729 + 13)(); // 0-1, always the same for the same spot
+function inkSheet(w, h, ox, oy) {
+  const pic = new ImageData(w, h),
+    px = pic.data,
+    at = (x, y) => {
+      const i = Math.floor(x) + ox,
+        j = Math.floor(y) + oy;
+      return i < 0 || j < 0 || i >= w || j >= h ? -1 : (j * w + i) * 4;
+    };
+  const s = {
+    set(x, y, c) {
+      const k = at(x, y);
+      if (k < 0) return;
+      px[k] = c[0];
+      px[k + 1] = c[1];
+      px[k + 2] = c[2];
+      px[k + 3] = 255;
+    },
+    dark(x, y, f) {
+      // a shadow on whatever is there
+      const k = at(x, y);
+      if (k >= 0) for (let q = 0; q < 3; q++) px[k + q] *= f;
+    },
+    rect(x, y, a, b, c) {
+      for (let i = 0; i < a; i++) for (let j = 0; j < b; j++) s.set(x + i, y + j, c);
+    },
+    disc(x, y, r, c) {
+      const n = Math.ceil(r);
+      for (let a = -n; a <= n; a++)
+        for (let b = -n; b <= n; b++) {
+          const d = Math.hypot(a, b);
+          if (d <= r) s.set(x + a, y + b, c(d, a + b));
+        }
+    },
+    canvas() {
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      c.getContext('2d').putImageData(pic, 0, 0);
+      return c;
+    },
+  };
+  return s;
+}
+function paintTreasure(g, def, ox, oy, w, h) {
+  const s = inkSheet(w, h, ox, oy),
+    H = def.hull,
+    hw = def._hw,
+    deep = (x, y, most) => {
+      // how far inside the outline this spot is
+      let e = hw(x) - Math.abs(y + 0.5);
+      for (let a = 1; a < most && a < e; a++)
+        if (hw(x + a) < Math.abs(y + 0.5) || hw(x - a) < Math.abs(y + 0.5)) return a;
+      return e;
+    };
+  tsSternBeams(s, -H.stern);
+  tsHull(s, H, deep);
+  tsArmor(s, hw);
+  tsTerrace(s, H, hw, deep, -121, -20, 5, [140, 96, 58], 8);
+  tsTerrace(s, H, hw, deep, -119, -34, 10, [156, 110, 68], 5);
+  for (const [x, y, a, b] of [
+    [-20, -17, 6, 10],
+    [-20, 8, 6, 10],
+    [-34, -6, 6, 12],
+  ])
+    tsStairs(s, x, y, a, b);
+  const [dark, light] = TS.jade;
+  [
+    [-106, -20, 66, 40, 1, 1],
+    [-95, -12, 44, 24, 1.1, 1.08],
+    [-86, -7, 26, 14, 1.25, 1.18],
+  ].forEach(([x, y, a, b, p, q], n) => {
+    tsGallery(s, x, y, a, b);
+    if (n < 2) tsRoof(s, x + 2, y + 2, a - 4, b - 4, dim(dark, p), dim(light, q));
+    else tsRoof(s, x + 1, y, a - 2, b, dim(dark, p), dim(light, q));
+  });
+  tsRidge(s, -79, -68);
+  tsTerrace(s, H, hw, deep, 88, 130, 7, [140, 96, 58], 5);
+  tsStairs(s, 83, -5, 6, 10);
+  tsDragon(s, H.bow - 8);
+  tsTurntable(s, def.turntable, 16);
+  for (const m of def.masts) if (m.junk) tsSailShade(s, m);
+  g.drawImage(s.canvas(), 0, 0);
+}
+function tsHull(s, H, deep) {
+  for (let x = -H.stern - 1; x <= H.bow; x++)
+    for (let y = -Math.ceil(H.beam); y < H.beam; y++) {
+      const e = deep(x, y, 11),
+        up = y < 0,
+        [l0, l1, l2, l3] = TS.lac;
+      if (e < 0) continue;
+      if (e >= 10) {
+        const row = (y + 80) >> 2,
+          line = (y + 80) % 4;
+        let k = 0.95 + 0.1 * grain(row, Math.floor((x + row * 13) / 26));
+        if (line === 0 || (x + 400 + row * 13) % 26 === 0) k *= 0.75;
+        else if (line === 1) k *= 1.07;
+        s.set(x, y, dim([134, 92, 56], k * (1.06 - 0.0035 * (y + 20))));
+        continue;
+      }
+      let c = [40, 24, 16];
+      if (e < 1.2) c = TS.ink;
+      else if (e < 4) c = (x + 400) % 9 === 0 ? l0 : up ? l2 : l1;
+      else if (e < 5) c = up ? [136, 96, 46] : [96, 66, 32];
+      else if (e < 8) c = up && e < 6 ? l3 : l1;
+      else if (e < 9) c = l0;
+      s.set(x, y, c);
+    }
+}
+function tsArmor(s, hw) {
+  // iron-bound plates bolted along both sides
+  for (let x0 = -18; x0 < 86; x0 += 11)
+    for (const q of [-1, 1])
+      for (let i = 0; i < 10; i++)
+        for (let j = 0; j < 6; j++) {
+          const x = x0 + i,
+            y = Math.floor(hw(x)) - 8 + j,
+            edge = i === 0 || i === 9 || j === 0 || j === 5,
+            bolt = (i === 2 || i === 7) && (j === 1 || j === 4),
+            lit = q < 0 ? j > 2 : j < 3;
+          s.set(x, q > 0 ? y : -y - 1, edge ? TS.ink : bolt ? [186, 176, 150] : lit ? [104, 108, 112] : [72, 76, 82]);
+        }
+}
+function tsTerrace(s, H, hw, deep, x0, x1, inset, wood, tall) {
+  // a deck one storey up: its shadow, a dark rail with a few gilded posts, planks
+  const n = Math.ceil(H.beam),
+    on = new Set(),
+    id = (x, y) => (x + 300) * 200 + y + 100;
+  for (let x = x0; x < x1; x++) for (let y = -n; y < n; y++) if (deep(x, y, inset + 2) >= inset) on.add(id(x, y));
+  for (let x = x0; x < x1 + tall; x++)
+    for (let y = -n; y < n; y++) {
+      if (on.has(id(x, y))) continue;
+      let hit = false;
+      for (let k = 1; k <= tall && !hit; k++) hit = on.has(id(x - k, y - k));
+      if (hit && hw(x) > Math.abs(y + 0.5)) s.dark(x, y, 0.5);
+    }
+  for (let x = x0; x < x1; x++)
+    for (let y = -n; y < n; y++) {
+      if (!on.has(id(x, y))) continue;
+      let k = 1;
+      while (k < 5 && on.has(id(x + k, y)) && on.has(id(x - k, y)) && on.has(id(x, y + k)) && on.has(id(x, y - k))) k++;
+      const row = (y + 80) >> 2,
+        up = y < 0;
+      s.set(
+        x,
+        y,
+        k === 1
+          ? TS.ink
+          : k === 2
+            ? (x + y + 300) % 12 === 0
+              ? TS.gold[2]
+              : up
+                ? [150, 106, 62]
+                : [104, 70, 40]
+            : k === 3
+              ? TS.lac[up ? 3 : 2]
+              : k === 4
+                ? TS.lac[0]
+                : dim(wood, (0.97 + 0.08 * grain(row, Math.floor(x / 19))) * ((y + 80) % 4 === 0 ? 0.76 : 1)),
+      );
+    }
+}
+function tsStairs(s, x, y, w, h) {
+  s.rect(x, y, w, h, TS.ink);
+  for (let i = 0; i < w - 1; i++)
+    s.rect(x + i, y + 1, 1, h - 2, i % 2 ? [70, 44, 26] : dim([186, 136, 84], 1.05 - 0.09 * i));
+}
+function tsGallery(s, x0, y0, w, h) {
+  // the open floor under a roof, dark lacquer with bronze posts
+  s.rect(x0, y0, w, h, TS.ink);
+  s.rect(x0 + 1, y0 + 1, w - 2, h - 2, TS.lac[2]);
+  s.rect(x0 + 2, y0 + 2, w - 4, h - 4, TS.lac[0]);
+  for (let x = x0 + 2; x < x0 + w - 2; x += 5) for (const y of [y0 + 1, y0 + h - 2]) s.set(x, y, TS.bronze);
+  for (let y = y0 + 2; y < y0 + h - 2; y += 5) for (const x of [x0 + 1, x0 + w - 2]) s.set(x, y, TS.bronze);
+}
+function tsRoof(s, x0, y0, w, h, dark, light) {
+  // a hipped roof of glazed tiles, lit from the upper left, with gilded eaves and hips
+  const [, g1, g2, g3] = TS.gold;
+  for (let x = x0; x < x0 + w + 4; x++)
+    for (let y = y0; y < y0 + h + 5; y++)
+      if ((x >= x0 + w || y >= y0 + h) && x >= x0 + 4 && y >= y0 + 5) s.dark(x, y, 0.6);
+  for (let i = 0; i < w; i++)
+    for (let j = 0; j < h; j++) {
+      const r = w - 1 - i,
+        b = h - 1 - j,
+        m = Math.min(i, r, j, b),
+        ends = Math.min(i, r) < Math.min(j, b),
+        bright = ends ? i < r : j < b,
+        along = (ends ? y0 + j : x0 + i) + 400,
+        hip = Math.abs(Math.min(i, r) - Math.min(j, b)) < 1 && m < h / 2 - 1;
+      let c;
+      if (m === 0) c = TS.ink;
+      else if (m === 1) c = bright ? g2 : g1;
+      else if (m === 2) c = dim(dark, along % 4 ? 0.72 : 1.2);
+      else if (hip) c = bright ? g2 : g1;
+      else {
+        const side = ends ? (bright ? 1 : 0.8) : bright ? 1.16 : 0.66,
+          tile = along % 4 === 1 ? 1.18 : along % 4 === 3 ? 0.74 : 1;
+        c = dim(blend(dark, light, 0.25 + (m / (h / 2)) * 0.9), side * tile * (m % 4 === 3 ? 0.9 : 1));
+      }
+      s.set(x0 + i, y0 + j, c);
+    }
+  for (const [x, y] of [
+    [x0 - 1, y0 - 1],
+    [x0 + w, y0 - 1],
+    [x0 - 1, y0 + h],
+    [x0 + w, y0 + h],
+  ])
+    s.set(x, y, g3); // the corners sweep up
+}
+function tsRidge(s, a, b) {
+  const [g0, g1, g2, g3] = TS.gold;
+  s.rect(a - 1, -2, b - a + 3, 4, TS.ink);
+  s.rect(a, -1, b - a + 1, 1, g3);
+  s.rect(a, 0, b - a + 1, 1, g1);
+  for (const x of [a - 3, b]) {
+    s.rect(x, -3, 4, 6, g0);
+    s.rect(x, -2, 3, 4, g2);
+    s.rect(x, -2, 2, 2, g3);
+  }
+}
+function tsTurntable(s, x, r) {
+  s.disc(x + 2, 3, r, () => TS.ink);
+  s.disc(x, 0, r, (d, lit) =>
+    d > r - 1 || (d <= r - 3 && d > r - 4)
+      ? TS.ink
+      : d > r - 3
+        ? lit < -9
+          ? [150, 158, 166]
+          : lit < 0
+            ? [112, 120, 128]
+            : [74, 82, 90]
+        : dim([92, 64, 42], lit < 0 ? 1.1 : 0.92),
+  );
+}
+function tsSternBeams(s, sx) {
+  // two short beams over the stern, joined by a crosspiece
+  const [l0, l1, l2, l3] = TS.lac;
+  for (const q of [-1, 1]) {
+    for (let i = -12; i < 15; i++)
+      for (let a = -3; a < 3; a++)
+        s.set(
+          sx + 6 - i,
+          q * Math.floor(19 + Math.max(0, i) * 0.12) + a,
+          a === -3 || a === 2 ? TS.ink : a === -2 ? l3 : a < 1 ? l2 : l1,
+        );
+    s.disc(sx - 9, q * 20, 3.2, (d, lit) => (d > 2.4 ? TS.ink : TS.gold[lit < 0 ? 2 : 1]));
+  }
+  s.rect(sx - 6, -18, 4, 36, l0);
+  s.rect(sx - 5, -17, 2, 34, l2);
+  s.rect(sx - 5, -17, 1, 34, l3);
+}
+function tsDragon(s, x0) {
+  // a gilded head on the stem: snout, brow, ivory horns swept back
+  const half = [8, 8, 9, 9, 9, 8, 8, 8, 7, 7, 7, 6, 6, 7, 7, 7, 7, 7, 7, 6, 6, 5, 4, 3, 2],
+    [g0, g1, g2, g3] = TS.gold;
+  half.forEach((n, i) => {
+    for (let y = -n - 1; y <= n; y++) {
+      const e = n - Math.abs(y + 0.5),
+        scale = (i * 2 + Math.abs(y)) % 6 === 0 && i < 14;
+      s.set(x0 + i, y, e < 0 ? TS.ink : e < 1.2 || scale ? g1 : y < 0 && (i + Math.abs(y)) % 4 === 0 ? g3 : g2);
+    }
+    if (i > 2 && i < 23) {
+      s.set(x0 + i, -1, [255, 244, 190]);
+      s.set(x0 + i, 0, g1);
+    }
+  });
+  for (const q of [-1, 1]) {
+    const put = (x, y, c) => s.set(x, q > 0 ? y : -y - 1, c);
+    for (let i = 0; i < 14; i++)
+      for (let k = 0; k < (i < 9 ? 3 : 2); k++)
+        put(x0 + 9 - i, 7 + (i >> 1) + k, k === 2 ? TS.ink : q < 0 ? [250, 240, 214] : [206, 190, 150]);
+    for (let i = 0; i < 9; i++) {
+      put(x0 + 3 - i, 5 + Math.floor(i / 3), g1);
+      put(x0 + 2 - i, 3 + (i >> 2), g0);
+    }
+    for (let i = 0; i < 3; i++) for (const y of [3, 4]) put(x0 + 13 + i, y, TS.ink);
+    put(x0 + 14, 3, [255, 60, 40]);
+    put(x0 + 21, 2, TS.ink);
+  }
+}
+/* A junk sail: cloth in panels between bamboo battens, on a yard set at a slant. `junk`: { half: half its width, deep: how far it bellies, dragon } */
+const JUNK_CANT = 0.1;
+const junkShift = (y) => Math.round(-JUNK_CANT * y);
+function junkRow(J, y) {
+  // one row of the cloth: which panel, how far down it, and how deep it bellies there
+  const panels = Math.max(4, Math.round((J.half * 2) / 11)),
+    u = (y + J.half + 0.5) / (2 * J.half),
+    q = Math.floor(u * panels),
+    v = u * panels - q,
+    step = panels / (2 * J.half);
+  return {
+    q,
+    v,
+    step,
+    wide: Math.floor(
+      J.deep * (0.5 + 0.5 * Math.sin(Math.PI * (u * 0.86 + 0.07)) ** 0.8) + 2.6 * Math.sin(Math.PI * v) ** 0.8,
+    ),
+  };
+}
+function tsSailShade(s, m) {
+  const J = m.junk;
+  for (let y = -J.half; y < J.half; y++) {
+    const a = m.x + junkShift(y),
+      { wide } = junkRow(J, y);
+    for (let i = 0; i < wide; i++) s.dark(a + i + 6, y + 8, 0.55);
+  }
+}
+function paintJunkSail(ctx, m, ox, oy, w, h) {
+  const s = inkSheet(w, h, ox, oy),
+    J = m.junk,
+    [c0, c1, c2] = TS.silk,
+    [, g1, g2] = TS.gold;
+  for (let y = -J.half; y < J.half; y++) {
+    const { q, v, step, wide } = junkRow(J, y),
+      batten = v < step;
+    for (let i = 0; i < wide; i++) {
+      const t = i / Math.max(1, wide - 1),
+        k = Math.sin(Math.PI * Math.min(1, t * 0.8 + 0.12)) * (0.8 + 0.34 * Math.sin(Math.PI * (v * 0.8 + 0.02)));
+      let c = k < 0.95 ? blend(c0, c1, k * 1.05) : blend(c1, c2, (k - 0.95) * 5);
+      if (batten) c = t > 0.1 && t < 0.75 ? [208, 160, 92] : [134, 92, 46];
+      else if (v < 2 * step) c = dim(c, 0.7);
+      else if ((i + q) % 5 === 0) c = dim(c, 0.95);
+      if (i === wide - 1) c = [20, 8, 8];
+      else if (i === wide - 2) c = batten ? g2 : dim(c2, 0.9);
+      s.set(m.x + junkShift(y) + i, y, c);
+    }
+  }
+  if (J.dragon) paintSailDragon(s, m);
+  for (let y = -J.half - 3; y < J.half + 3; y++) {
+    const x = m.x + junkShift(y) - 4,
+      cap = y < -J.half || y >= J.half,
+      lash = (y + J.half + 11) % 11 === 0;
+    [TS.ink, [150, 102, 58], [108, 68, 36], TS.ink].forEach((c, i) =>
+      s.set(x + i, y, cap ? (i < 2 ? g2 : g1) : lash ? [226, 200, 144] : c),
+    );
+  }
+  ctx.drawImage(s.canvas(), 0, 0);
+}
+function paintSailDragon(s, m) {
+  // winding down the whole sail, head at the port end
+  const long = Math.round(m.junk.half * 0.62),
+    [, , g2, g3] = TS.gold,
+    dark = [82, 30, 12],
+    mid = (y) => m.x + junkShift(y) + m.junk.deep * 0.52 + 4.4 * Math.sin(y * 0.27);
+  for (let y = -long; y <= long; y++) {
+    const x = mid(y),
+      fat = 2.2 * Math.min(1, (long + 2 - y) / 16) + 0.4;
+    for (let a = -4; a <= 4; a++)
+      if (Math.abs(a) <= fat + 1) s.set(x + a, y, Math.abs(a) > fat ? dark : a < 0 ? g3 : g2);
+    if (y % 3 === 0) s.set(x + fat + 1, y, g3);
+    if (y > -long + 8 && y < long - 8 && (y + 60) % 12 === 0)
+      for (const q of [-1, 1]) {
+        for (let i = 3; i < 7; i++) s.set(x + q * i, y + ((i - 3) >> 1) * q, g2);
+        s.set(x + q * 7, y + 2 * q, g3);
+      }
+  }
+  const x = mid(-long);
+  [1, 2, 2, 3, 3, 4, 3, 2].forEach((n, i) => {
+    for (let a = -n - 1; a <= n + 1; a++) s.set(x + a, i - 6 - long, Math.abs(a) > n ? dark : a < 1 ? g3 : g2);
+  });
+  for (const q of [-1, 1]) {
+    s.set(x + q * 2, -long - 1, [130, 16, 14]);
+    for (let i = 0; i < 5; i++) s.set(x + q * (3 + (i >> 1)), i + 1 - long, g3);
+  }
 }
 
 /* ═════ ships/sail-art.js ═════ */
@@ -4362,6 +4933,7 @@ function buildSprite(def) {
     paintDromon(F, g, def, disc);
   } // gilded tip
   if (H.prow === 'louchuan') paintLouChuan(F, g, def);
+  if (H.prow === 'treasure') paintTreasure(g, def, ox, oy, w, h);
   if (H.prow === 'ram') {
     // ironclad ram bow: a steel beak running out from the stem
     for (let i = 0; i < H.sprit + 5; i++) {
@@ -4676,6 +5248,7 @@ function buildSprite(def) {
     for (let i = 0; i < cw - 6; i++)
       for (let j = 0; j < ch - 6; j++) if (rn(i + x, j + y) > 0.82) F(g, '#2a2118', x + 3 + i, y + 3 + j);
   };
+  const bare = copyPic(hull); // the deck before anything stands on it: see ship-layers.js
   for (const p of def.props)
     p[0] === 'crate'
       ? crate(p[1], p[2], p[3], p[4])
@@ -4721,6 +5294,12 @@ function buildSprite(def) {
       hh = Math.floor(hw),
       mr = m.r || 5.6,
       mq = mr / 5.6;
+    if (m.junk) {
+      sails[sails.length - 1].kind = 'junk';
+      paintJunkSail(r, m, ox, oy, w, h);
+      paintFightingTop(topC, disc, F, mx - 2, mr);
+      continue;
+    }
     if (m.lateen) {
       const { fwd, aft } = m.lateen;
       Object.assign(sails[sails.length - 1], { kind: 'fa', x: mx + fwd, len: fwd + aft, pivot: mx, yard: true });
@@ -5103,6 +5682,7 @@ function buildSprite(def) {
   }
   const S = { hull, rig, shadow, low, top, sails, ox, oy, w, h },
     rg = rig.getContext('2d');
+  S.standing = raisedLayers(def, S, bare);
   rg.drawImage(low, 0, 0);
   for (const q of sails) {
     const at = ox + sailPivot(q);
@@ -5118,7 +5698,8 @@ function buildSprite(def) {
     rg.save();
     rg.translate(ox + fx, oy + fy);
     rg.scale(-1, 1);
-    rg.drawImage(flagFrame(2, 0, look), -1, -6);
+    const pic = flagFrame(2, 0, look);
+    rg.drawImage(pic, -1, (1 - pic.height) / 2);
     rg.restore();
   }
   shadow.width = w; // (resets the canvas) then silhouette
@@ -5164,6 +5745,15 @@ function sailFrame(S, q, lv, ph) {
       g.fillStyle = '#9aa6b4';
       g.fillRect(x0, S.oy, q.len, 1);
     }
+  } else if (q.kind === 'junk') {
+    // stiff battens: the whole cloth swings out and back a little, row by row from the slanted yard
+    for (let y = 0; y < S.h; y++) {
+      const x0 = px + junkShift(y - S.oy),
+        W = Math.min(34, S.w - x0),
+        k = 0.7 + 0.1 * lv + Math.sin(a + y * 0.12) * 0.035;
+      g.drawImage(q.c, 0, y, x0, 1, 0, y, x0, 1);
+      g.drawImage(q.c, x0, y, W, 1, x0, y, Math.max(2, Math.round(W * k)), 1);
+    }
   } else if (q.kind === 'jib')
     for (let x = 0; x < S.w; x++) g.drawImage(q.c, x, 0, 1, S.h, x, Math.round(Math.sin(a + x * 0.35) * 0.7), 1, S.h);
   else {
@@ -5184,13 +5774,16 @@ const FLAG_LOOKS = {
   // [edge, light, dark, plain] cloth, and the color of a cross if it has one (saltire: an X)
   coin: { cloth: ['#5a3d08', '#ffe08a', '#d99e1e', '#f4bf32'] },
   george: { cloth: ['#6e675c', '#ffffff', '#d5cfc0', '#f3efe3'], cross: '#c4252b' }, // St George's cross: England
+  crimson: { cloth: ['#8a5f18', '#d2402e', '#7c1a1c', '#b02c26'], long: 23, tall: 9 }, // long, tall: a swallow-tailed banner of this size
+  imperial: { cloth: ['#80201c', '#f0c45c', '#b88430', '#dca844'], long: 27, tall: 9 },
   burgundy: { cloth: ['#6e675c', '#ffffff', '#d5cfc0', '#f3efe3'], saltire: '#c4252b' }, // the Cross of Burgundy: Spain
   byzantine: { cloth: ['#3d0a14', '#d23a4a', '#7d1424', '#a81e30'], cross: '#ffd23a' }, // gold cross on crimson: Constantinople
 };
 function flagFrame(st, ph, look = 'coin') {
   const key = st + ',' + ph + look,
     { cloth, cross, saltire, plain, coin = '#1b1410' } = FLAG_LOOKS[look];
-  if (flagFr[key]) return flagFr[key]; // yellow banner with a black coin (Oda Nobunaga's, who built iron ships in 1578). The pole is at (1,6), the cloth streams towards +x; st = 0 limp … 2 flying straight
+  if (flagFr[key]) return flagFr[key];
+  if (FLAG_LOOKS[look].long) return (flagFr[key] = bannerFrame(st, ph, FLAG_LOOKS[look])); // yellow banner with a black coin (Oda Nobunaga's, who built iron ships in 1578). The pole is at (1,6), the cloth streams towards +x; st = 0 limp … 2 flying straight
   const c = document.createElement('canvas');
   c.width = 17;
   c.height = 13;
@@ -5226,6 +5819,34 @@ function flagFrame(st, ph, look = 'coin') {
   F('#17110f', 1, 3, 1, 6);
   F('#fff0a8', 1, 3, 1, 1);
   return (flagFr[key] = c);
+}
+function bannerFrame(st, ph, { cloth, long, tall }) {
+  // a silk banner with a hem and a swallow tail. The pole is at the left, halfway down
+  const h = tall + 6,
+    s = pixelSheet(long + 3, h),
+    F = (c, x, y, a, b) => {
+      s.fillStyle = c;
+      s.fillRect(x, y, a, b);
+    },
+    len = Math.round(long * [0.7, 0.85, 1][st]);
+  for (let i = 0; i < len; i++) {
+    const wave = Math.sin((ph / 8) * Math.PI * 2 - i * 0.42),
+      top = 3 + Math.round(wave * [1.6, 1.5, 1.1][st] * Math.min(1, i / 7)),
+      cut = i - (len - tall * 0.8); // how far into the tail
+    for (let j = 0; j < tall; j++) {
+      if (cut > 0 && Math.abs(j - (tall - 1) / 2) < cut * 0.6) continue;
+      F(
+        j === 0 || j === tall - 1 ? cloth[0] : wave > 0.4 ? cloth[1] : wave < -0.45 ? cloth[2] : cloth[3],
+        2 + i,
+        top + j,
+        1,
+        1,
+      );
+    }
+  }
+  F('#17110f', 0, h / 2 - 2, 3, 4);
+  F('#fff0a8', 1, h / 2 - 1, 1, 1);
+  return s.canvas();
 }
 const clothSt = new WeakMap();
 function clothOf(o, def, th, spd) {
@@ -5289,8 +5910,7 @@ const spriteOf = (def) => def._spr || (def._spr = buildSprite(def));
 // carronade sprite: barrel points along +x, pivot on the carriage — drawn separately so it can swing to the aim
 const GUNS = {
   rifledl: { len: 12, px: 4.5, py: 4.5, img: null },
-  rifledm: { len: 14, px: 7.5, py: 7.5, img: null },
-  rifledh: { len: 21, px: 11, py: 11, img: null },
+  rifledm: { twin: 2, len: 14, px: 7.5, py: 7.5, img: null },
   bow: { len: 14, px: 3, py: 6.5, img: null },
   bowm: { len: 18, px: 3, py: 8, img: null },
   firework: { len: 12, px: 3, py: 4.5, img: null },
@@ -5357,6 +5977,11 @@ function buildGun() {
     c.height = h;
     return c;
   };
+  const both = (G) => {
+    // the bed with the barrel in it, for icons
+    G.img = mk(G.bed.width, G.bed.height);
+    for (const p of [G.bed, G.barrel]) G.img.getContext('2d').drawImage(p, 0, 0);
+  };
   let c = mk(12, 7),
     g = c.getContext('2d');
   const F = (col, x, y, w, h) => {
@@ -5365,11 +5990,16 @@ function buildGun() {
   };
   F('#3a2210', 0, 1, 4, 5);
   F('#5e3b1f', 1, 2, 2, 3); // carriage / slide
+  F('#3a2210', 4, 2, 3, 3);
+  GUNS.carronade.bed = c;
+  c = mk(12, 7);
+  g = c.getContext('2d');
   F('#454a53', 2, 2, 6, 3);
   F('#7b8390', 2, 2, 6, 1); // barrel
   F('#23262b', 8, 1, 3, 5);
   F('#454a53', 8, 3, 2, 1); // flared muzzle
-  GUNS.carronade.img = c;
+  GUNS.carronade.barrel = c;
+  both(GUNS.carronade);
   c = mk(16, 7);
   g = c.getContext('2d'); // musketeer: swivel mount, long slim barrel
   F('#3a2210', 0, 2, 3, 3);
@@ -5395,6 +6025,9 @@ function buildGun() {
   F('#a3682f', 2, 4, 11, 1);
   F('#7a4a24', 2, 10, 11, 2);
   F('#5e3b1f', 2, 11, 11, 1); // the two cheeks of the carriage
+  GUNS.cannon.bed = c;
+  c = mk(22, 16);
+  g = c.getContext('2d');
   F('#0d1013', 0, 7, 2, 2); // knob at the back
   const tube = (x, w, half) => {
     // a length of barrel, lit from above
@@ -5415,10 +6048,10 @@ function buildGun() {
     (F('#59636d', x, 8 - half, 1, half * 2), F('#c3ccd4', x, 9 - half, 1, 1)); // iron bands
   F('#c9973a', 5, 7, 1, 1); // touch hole
   F('#050607', 21, 6, 1, 4); // the bore
-  GUNS.cannon.img = c;
+  GUNS.cannon.barrel = c;
+  both(GUNS.cannon);
   GUNS.rifledl.img = rifledTurret(4.5, 17, [0]);
   GUNS.rifledm.img = rifledTurret(7.5, 22, [-2, 2]);
-  GUNS.rifledh.img = rifledTurret(11, 33, [-4, 4]);
   c = mk(18, 9);
   g = c.getContext('2d'); // blunderbuss: walnut stock with a brass butt plate, flintlock on the side, steel barrel in brass bands, wide brass trumpet mouth
   F('#23120a', 0, 1, 3, 7);
@@ -5719,31 +6352,219 @@ for (const [name, big] of [
   GUNS[name].img = crossbowPic(big, 1, true);
   GUNS[name].wind = [0, 0.35, 0.7].map((d) => crossbowPic(big, d, false)); // after a shot
 }
-const boltPics = [0, 1].map((big) => {
-  // a bolt, pointing right: feathers, shaft and an iron head
-  const s = pixelSheet(16, 5),
-    F = (col, x, y, w, h) => {
-      s.fillStyle = col;
-      s.fillRect(x, y, w, h);
+function drawBolt(x, y, ang, len, thick, stuck) {
+  // its point is at x, y on the screen, and it is made of a few lines, so it stays clear at every zoom. stuck = the head is inside the wood
+  const c = Math.cos(ang),
+    s = Math.sin(ang),
+    at = (back, side) => [x - c * back - s * side, y - s * back + c * side],
+    line = (col, w, ...pts) => {
+      sc.strokeStyle = col;
+      sc.lineWidth = w;
+      sc.beginPath();
+      pts.forEach((p, n) => (n ? sc.lineTo(...p) : sc.moveTo(...p)));
+      sc.stroke();
+    },
+    head = stuck ? 0 : len * 0.22;
+  sc.lineCap = 'butt';
+  line('#3b2412', thick * 1.9, at(head, 0), at(len, 0)); // the shaft: a dark edge, lit wood inside
+  line('#d3a566', thick, at(head, 0), at(len, 0));
+  const vane = thick * 1.35;
+  line('#f3ebd8', thick * 0.75, at(len * 1.05, vane), at(len * 0.8, 0), at(len * 1.05, -vane)); // feathers, swept back
+  if (stuck) return;
+  sc.fillStyle = '#dfe6ec'; // a leaf-shaped iron head
+  sc.beginPath();
+  sc.moveTo(x, y);
+  for (const p of [at(head * 0.75, thick * 1.1), at(head * 1.1, 0), at(head * 0.75, -thick * 1.1)]) sc.lineTo(...p);
+  sc.fill();
+}
+function drawFlyingBolt(x, y, lift, ang, len, thick) {
+  // with its shadow on the water, and the air streaking off its tail: two thin wedges, the longer one fainter
+  const c = Math.cos(ang),
+    s = Math.sin(ang);
+  sc.strokeStyle = 'rgba(2,19,64,.35)';
+  sc.lineWidth = thick * 1.5;
+  sc.beginPath();
+  sc.moveTo(x, y);
+  sc.lineTo(x - c * len, y - s * len);
+  sc.stroke();
+  y -= lift;
+  sc.fillStyle = 'rgba(232,243,255,.22)';
+  for (const far of [2, 3]) {
+    sc.beginPath();
+    sc.moveTo(x - c * len * far, y - s * len * far);
+    sc.lineTo(x - c * len - s * thick * 0.8, y - s * len + c * thick * 0.8);
+    sc.lineTo(x - c * len + s * thick * 0.8, y - s * len - c * thick * 0.8);
+    sc.fill();
+  }
+  drawBolt(x, y, ang, len, thick);
+}
+
+/* ═════ ships/bombard-sprite.js ═════ */
+/* THE BOMBARD: the heavy cannon. A thick cast-iron barrel bound in hoops, lying in a long timber bed. The bed and the barrel are separate pictures:
+   a shot throws the barrel back along the bed's greased rails, and it slides forward again (`drawGun` in effects/gun-blast.js).
+   It points along +x and turns on the middle of the bed. Heavy guns stay near this size (30 x 18): bigger than the 22 x 16 Cannon, smaller than the trebuchet. */
+GUNS.bombard = { len: 18, px: 11, py: 9, img: null };
+{
+  const mid = 9,
+    sheet = (paint) => {
+      const s = pixelSheet(30, 18);
+      paint((col, x, y, w = 1, h = 1) => {
+        s.fillStyle = col;
+        s.fillRect(x, y, w, h);
+      });
+      return s.canvas();
+    },
+    bed = (F) => {
+      F('#170d06', 0, 0, 20, 18);
+      F('#2a190d', 1, 1, 18, 16); // the trough
+      for (const x of [3, 8, 13]) F('#4a2e18', x, 4, 2, 10); // cross timbers
+      for (const y of [6, 11]) F('#8a8f94', 2, y, 16, 1); // greased iron rails
+      for (const y of [1, 14]) {
+        F('#7d5230', 1, y, 18, 3);
+        F('#a87445', 1, y, 18, 1);
+        F('#3a2412', 1, y + 2, 18, 1);
+        for (const x of [3, 15]) (F('#23282e', x, y, 2, 3), F('#87919b', x, y, 1, 1)); // straps and bolts
+      }
+      F('#6b4526', 1, 4, 1, 10); // the stop at the back
+      for (const y of [2, 15]) for (let x = 6; x < 15; x += 3) F('#5b3a20', x, y, 2); // grain in the beams
+      for (const y of [1, 16]) for (const x of [9, 10]) F(x === 9 ? '#d8c08a' : '#a88c58', x, y); // rope lashings
+      for (const y of [3, 14]) F('#c9a25a', 18, y); // brass caps
+    },
+    IRON = ['#8d959d', '#6a727a', '#4b5259', '#383e45', '#2a2f35', '#1f2328'], // cast iron, lit from above
+    barrel = (F) => {
+      const tube = (x, w, half, lift = 0) => {
+        F('#0c0e10', x, mid - half - 1, w, half * 2 + 2);
+        for (let y = -half; y < half; y++) {
+          const t = Math.min(5, Math.max(0, Math.floor(((y + half) / (half * 2)) * 6) - lift));
+          F(IRON[t], x, mid + y, w, 1);
+        }
+      };
+      F('#0c0e10', 4, mid - 2, 2, 4); // the knob at the back
+      F('#5b636b', 4, mid - 1, 1, 1);
+      tube(6, 5, 3); // powder chamber
+      tube(11, 17, 4);
+      tube(6, 1, 4, 1); // hoops
+      for (const x of [10, 16, 22]) tube(x, 2, 5, 1);
+      tube(27, 2, 6, 1); // swollen muzzle
+      F('#050607', 29, mid - 4, 1, 8); // the bore
+      for (const [x, y] of [
+        [13, -2],
+        [19, 2],
+        [25, -1],
+      ])
+        F(y < 0 ? '#596068' : '#1a1d21', x, mid + y, 1, 1); // rough casting
+      F('#0a0b0c', 8, mid - 1, 1, 1); // touch hole
+      F('#c08a3c', 7, mid - 1); // its brass pan
+      for (const x of [10, 16, 22]) for (const y of [-4, -1, 3]) F(y < 0 ? '#c3cbd2' : '#4b5259', x, mid + y); // rivets in the hoops
+      for (const y of [-3, 1]) (F('#14181c', 18, mid + y, 2, 2), F('#a3acb4', 18, mid + y)); // lifting rings
+      F('#a9b2b9', 12, mid - 4, 3); // light along the top
+      F('#a9b2b9', 24, mid - 4, 3);
+      F('#99a2aa', 27, mid - 5, 1, 2);
+      F('#c08a3c', 26, mid - 4, 1, 8); // a brass ring behind the muzzle
+      F('#7c5624', 26, mid, 1, 4);
     };
-  F('#4f3119', 1, 3, 12, 1);
-  F('#e0cd92', 0, 2, 13, 1);
-  F('#f1ead8', 0, 1, 3, 1);
-  F('#f1ead8', 0, 3, 3, 1);
-  F('#8b96a1', 12, big ? 1 : 2, 2, big ? 3 : 1);
-  F('#dfe5ea', 13, 2, 3, 1);
-  return s.canvas();
-});
-function drawBolt(x, y, ang, len, big, stuck) {
-  // its point is at x, y on the screen. stuck = the head is inside the wood
-  const s = len / 16,
-    w = stuck ? 11 : 16;
-  sc.save();
-  sc.translate(x, y);
-  sc.rotate(ang);
-  sc.scale(s, s);
-  sc.drawImage(boltPics[big ? 1 : 0], 0, 0, w, 5, -w, -2.5, w, 5);
-  sc.restore();
+  Object.assign(GUNS.bombard, {
+    bed: sheet(bed),
+    barrel: sheet(barrel),
+    img: sheet((F) => (bed(F), barrel(F))), // both, for the icon
+  });
+}
+
+/* ═════ ships/rifled-heavy-sprite.js ═════ */
+/* THE HEAVY RIFLED CANNON: an armored steel gunhouse with a sloped face, on its ring, and two thick stepped barrels that recoil into it.
+   Three pictures: `bed` (the ring, stays put), `barrels` (port and starboard, each slides when it fires), `cover` (the gunhouse, over the barrels). It points along +x. */
+GUNS.rifledh = { twin: 4, len: 22, px: 11, py: 10, img: null };
+{
+  const W = 34,
+    HIGH = 20,
+    MID = 10,
+    INK = '#0e1216',
+    sheet = (...paints) => {
+      const s = pixelSheet(W, HIGH);
+      for (const paint of paints)
+        paint((col, x, y, w = 1, h = 1) => {
+          s.fillStyle = col;
+          s.fillRect(x, y, w, h);
+        });
+      return s.canvas();
+    },
+    ring = (F) => {
+      for (let x = 0; x < 22; x++)
+        for (let y = 0; y < HIGH; y++) {
+          const dx = x + 0.5 - 11,
+            dy = y + 0.5 - MID,
+            d = Math.hypot(dx, dy);
+          if (d > 10) continue;
+          F(d > 9 ? INK : d > 7.6 ? (dx + dy < 0 ? '#7f8a94' : '#4d5760') : '#252b31', x, y);
+        }
+    },
+    barrelAt = (y) => (F) => {
+      const tube = (x, w, top, high) => {
+        const tones = ['#c3ccd3', '#8f9ba5', '#626d77', '#3d464e'];
+        F(INK, x, top - 1, w, high + 2);
+        for (let j = 0; j < high; j++) F(tones[Math.floor((j / high) * 4)], x, top + j, w);
+      };
+      tube(14, 10, y, 4); // thick sleeve
+      tube(24, 10, y > MID ? y : y + 1, 3); // slimmer tube, a little closer to the middle
+      const m = y + (y > MID ? 0 : 1);
+      F('#4a545d', 23, y, 1, 4); // where they join
+      F('#4a545d', 28, m, 1, 3);
+      F('#2a3138', 32, m - 1, 2, 5); // muzzle ring
+      F('#9aa5ae', 32, m, 1, 1);
+      F('#050607', 33, m, 1, 3); // the bore
+      for (const x of [26, 30]) F('#e3e9ed', x, m); // glints between the bands
+      F('#b08a4a', 24, m, 1, 3); // brass collar
+      F('#6d5228', 24, m + 2);
+      for (let x = 18; x < 22; x++) for (let j = 0; j < 4; j++) F((x + j) % 2 ? '#8b8168' : '#6b6350', x, y + j); // canvas blast bag where the barrel enters the gunhouse
+      F('#4b4537', 18, y + 3, 4);
+    },
+    half = (x) => (x < 3 ? 4 + x : x < 13 ? 7.5 : 7.5 - (x - 13) * 0.45), // the gunhouse: chamfered at the back, sloping in to the face
+    house = (F) => {
+      for (let x = 2; x < 20; x++)
+        for (let y = 0; y < HIGH; y++) {
+          const n = half(x - 1),
+            dy = y + 0.5 - MID;
+          if (Math.abs(dy) > n) continue;
+          const edge = n - Math.abs(dy) < 1 || x === 2 || x === 19;
+          let c = edge ? INK : null;
+          if (!c) {
+            const side = n - Math.abs(dy) < 2.6; // the sloped sides catch or lose the light
+            if (x > 15)
+              c = dy < 0 ? '#7c8892' : '#59646e'; // face plate
+            else if (side) c = dy < 0 ? '#dbe1e5' : '#5f6a74';
+            else if (x < 5) c = '#87929c';
+            else c = dy < 0 ? '#a7b2ba' : '#98a3ac';
+          }
+          F(c, x, y);
+        }
+      for (let y = 5; y < 15; y++) F('#3b444c', 15, y); // seam behind the face
+      for (const [x, y] of [
+        [5, 5],
+        [9, 5],
+        [13, 5],
+        [5, 14],
+        [9, 14],
+        [13, 14],
+      ])
+        F(y < MID ? '#6d7882' : '#3f4850', x, y); // bolts
+      F('#8a959e', 11, 4, 1, 12); // seams between the roof plates
+      F('#c9d1d7', 12, 4, 1, 5);
+      F('#7a858f', 5, MID, 10);
+      for (const y of [4, 15]) for (let x = 5; x < 14; x += 2) F(y < MID ? '#5c6771' : '#39424a', x, y); // handrails along the sides
+      for (let y = 7; y < 13; y += 2) (F('#2c343b', 3, y, 2), F('#aeb8c0', 3, y)); // vents at the back
+      for (const y of [6, 13]) (F('#39424a', 17, y, 2), F('#b6c0c7', 17, y)); // bolts on the face
+      F(INK, 6, 8, 4, 4); // roof hatch
+      F('#7d8993', 7, 9, 2, 2);
+      F('#c3ccd3', 7, 9);
+      for (const y of [7, 12]) (F('#20262c', 12, y, 2), F('#7fc4e8', 13, y)); // sights
+      for (const y of [1, 17]) (F(INK, 9, y, 5, 2), F(y < MID ? '#a7b2ba' : '#59646e', 10, y + (y < MID ? 1 : 0), 3)); // rangefinder arms
+    };
+  Object.assign(GUNS.rifledh, {
+    bed: sheet(ring),
+    barrels: [sheet(barrelAt(4)), sheet(barrelAt(12))],
+    cover: sheet(house),
+    img: sheet(ring, barrelAt(4), barrelAt(12), house), // all of it, for the icon
+  });
 }
 
 /* ═════ ships/fire-pot-sprites.js ═════ */
@@ -5870,6 +6691,7 @@ const METAL_LOOK = {
 const woundsOf = (def, key) => (def._wounds || (def._wounds = {}))[key] || (def._wounds[key] = placeWounds(def, key));
 function placeWounds(def, key) {
   // where a plate gets torn open, in the hull's own frame: { x, y, len, wid, edge } (len, wid: half sizes; edge: -1 or 1 on the rim of the hull, 0 inside it)
+  if (key === 'house') return houseWounds(def); // houses.js
   const H = def.hull,
     total = H.bow + H.stern,
     rnd = rng(def.id.length * 31 + key.length * 7 + def.lengthM),
@@ -5929,6 +6751,7 @@ function readPic(pic, x, y, w, h) {
   return out;
 }
 function lookAt(pic, S, w) {
+  if (w.look) return w.look;
   // planks or plates? Goes by the color of what is there: a steel ship can have a wooden deck
   const r = Math.max(2, Math.round(w.wid)),
     px = readPic(pic, Math.round(S.ox + w.x - r), Math.round(S.oy + w.y - r), r * 2, r * 2);
@@ -5942,6 +6765,7 @@ function lookAt(pic, S, w) {
   return red > blue * 1.35 ? WOOD_LOOK : METAL_LOOK;
 }
 function underRoof(S, w) {
+  if (w.top !== undefined) return w.top;
   // is this spot covered by something solid (a turtle shell, a casemate roof), rather than just crossed by a mast?
   const r = Math.max(2, Math.round(w.wid)),
     px = readPic(S.top, Math.round(S.ox + w.x - r), Math.round(S.oy + w.y - r), r * 2, r * 2);
@@ -6064,7 +6888,7 @@ function lastLook(e) {
   const plates = {};
   for (const k in e.plates) plates[k] = { ...e.plates[k] };
   const scars = (e.scars || []).filter((q) => !q.heal),
-    look = { def: e.def, hp: 0, plates, scars, trim: trimOf(e) };
+    look = { def: e.def, hp: 0, plates, scars, trim: trimOf(e), scorch: e.scorch, scorchAt: time };
   if (e._hurt && time - e._hurtAt <= 0.5 && scars.length === (e.scars || []).length && e._hurtId === e.def.id)
     Object.assign(look, {
       _hurt: { ...e._hurt },
@@ -6109,16 +6933,17 @@ function updateScars(e, def, atOnce) {
   }
   return closed;
 }
+const LOOK_KEYS = ['front', 'left', 'center', 'right', 'back', 'house']; // what gets damaged for all to see: every plate, and the buildings on deck
 function updateStages(e, def, atOnce) {
   // the stage each plate is shown in: damage shows right away, a repair once its green patch covers it. Returns true if any changed
   const T = e.stages || (e.stages = {}),
     H = e.mending || (e.mending = {});
   let changed = false;
-  for (const [k] of PLATE_KEYS) {
-    const now = damageStage(e.plates[k]);
+  for (const k of LOOK_KEYS) {
+    const now = k === 'house' ? stageAt(hullLost(e), HOUSE_FROM) : damageStage(e.plates[k]);
     if (!atOnce && now < T[k]) {
       if (!H[k]) H[k] = healPlate(e, def, k, T[k]);
-      if (!H[k].covered()) continue;
+      if (H[k] && !H[k].covered()) continue;
     }
     H[k] = null;
     if (T[k] !== now) changed = true;
@@ -6158,7 +6983,10 @@ function hurtSprite(e, def) {
   e._hurtId = def.id;
   e._hurtTrim = trim;
   e._hurtAt = time;
-  if (fresh) e.heals = [];
+  if (fresh) {
+    e.heals = [];
+    e.scorch = 0;
+  }
   const closed = updateScars(e, def, fresh),
     changed = updateStages(e, def, fresh);
   if (fresh || closed || changed) {
@@ -6183,7 +7011,7 @@ function ownPic(pics, layer) {
 const woundSeed = (S, k, i) => k.length * 97 + i * 13 + S.hull.width;
 function paintArmor(pics, S, def, stages) {
   const guns = def.weaponSlots.flatMap((ws) => mountsOf(def, ws));
-  for (const [k] of PLATE_KEYS) {
+  for (const k of LOOK_KEYS) {
     const stage = stages[k];
     if (!stage) continue;
     woundsOf(def, k).forEach((w, i) => {
@@ -6197,6 +7025,7 @@ function paintArmor(pics, S, def, stages) {
 const scarSpot = (q) => ({ x: q.x, y: q.y, wid: q.r });
 const scarLayer = (S, q) => (underRoof(S, scarSpot(q)) ? 'top' : 'hull');
 function paintScar(pics, S, q) {
+  pics.v = (pics.v || 0) + 1; // the picture changed
   const layer = scarLayer(S, q);
   ownPic(pics, layer)
     .getContext('2d')
@@ -6239,6 +7068,291 @@ function punchHole(g, cx, cy, r, look, rnd) {
     }
 }
 
+/* ═════ ships/ship-layers.js ═════ */
+/* HEIGHT: what makes a ship look like it leans and rocks. Nothing is stretched: every layer slides by how high it is, the hull barely, cabins a little,
+   mast tops the most. Cabins, crates and hatches are found by themselves (whatever hull-sprite.js paints on the finished deck, see `raisedLayers`), so a new ship
+   needs nothing. A building with floors can list them in its data: `floors: [[x, y, width, height, how high 0-1], ...]`, lowest first. */
+const HIGH = { hull: -0.1, props: 0.16, roof: 0.35, sails: 0.8, flags: 1.2 }; // share of the full slide; sails and flags: share of what the mast tops of that ship do
+const topHeight = (def) =>
+  def._high || (def._high = def.masts.length || def.fightingTops ? clamp(def.hull.beam / 20, 0.5, 1.15) : HIGH.roof); // a wider ship has taller masts; one without any only has roofs up there
+
+/* ROCKING: waves roll the way the wind blows, so every ship leans along the wind, whichever way it points, and ships next to each other rock together as a
+   wave passes under them. On top of that, a gun's recoil and a heavy hit knock a ship over a little, and it swings back (`knock`). */
+const CALM_ROCK = 0.22, // how much of the storm's rocking there always is
+  ROCK_ALONG = 3.4, // ship px the mast tops swing along the wind in a storm
+  ROCK_ENDS = 0.65, // a ship is longer than it is wide: from bow to stern it tips less
+  WAVE_LONG = 1100, // world px from one wave to the next
+  LEAN_WIND = 0.09, // steady lean away from the wind, for each step of its strength
+  KNOCK_SWING = 4.6, // how fast a knocked ship swings back
+  KNOCK_CALM = 1.3, // how soon it settles
+  KNOCK_MOST = 22;
+function knock(e, dir, power) {
+  // push the ship's top toward `dir` (world angle). power: 2.5 = a light gun, 5 = a heavy one. Small ships feel it more
+  if (!e.def || e.castle || e.def.castle || !(power > 0)) return;
+  const q = e.knocked || (e.knocked = { x: 0, y: 0, vx: 0, vy: 0, at: time }),
+    v = power * 4 * clamp(120 / e.def.extent, 0.45, 1.5);
+  q.vx += Math.cos(dir) * v;
+  q.vy += Math.sin(dir) * v;
+  const most = Math.hypot(q.vx, q.vy) / KNOCK_MOST; // a whole broadside doesn't throw it over
+  if (most > 1) {
+    q.vx /= most;
+    q.vy /= most;
+  }
+}
+function knockedBy(e) {
+  // how far it leans from knocks right now. Worked out when the ship is drawn, so ships out of view cost nothing
+  const q = e.knocked;
+  if (!q) return null;
+  let dt = time - q.at;
+  q.at = time;
+  if (dt > 1.5 || dt < 0) return (e.knocked = null);
+  for (; dt > 0; dt -= 0.03) {
+    const h = Math.min(dt, 0.03);
+    q.vx += (-q.x * KNOCK_SWING * KNOCK_SWING - q.vx * 2 * KNOCK_CALM) * h;
+    q.vy += (-q.y * KNOCK_SWING * KNOCK_SWING - q.vy * 2 * KNOCK_CALM) * h;
+    q.x += q.vx * h;
+    q.y += q.vy * h;
+  }
+  if (Math.abs(q.x) + Math.abs(q.y) < 0.03 && Math.abs(q.vx) + Math.abs(q.vy) < 0.1) return (e.knocked = null); // at rest
+  return q;
+}
+function swayOf(o) {
+  // turn = the bow wandering, side and fore = how far the mast tops lean in ship px, rise = how high the hull rides (-1 to 1)
+  const real = o && o.def,
+    swell = (mode === 'game' && sky && real && sky.w.swell) || 0,
+    much = CALM_ROCK + (1 - CALM_ROCK) * swell,
+    dx = Math.cos(wind.dir),
+    dy = Math.sin(wind.dir),
+    th = (o && o.th) || 0;
+  if (real && o.bob === undefined) o.bob = Math.random() * 0.9; // no two ships quite alike
+  const t =
+      time * 1.35 - ((((o && o.x) || 0) * dx + ((o && o.y) || 0) * dy) * 6.283) / WAVE_LONG + ((real && o.bob) || 0),
+    small = real ? clamp(Math.sqrt(120 / o.def.extent), 0.75, 1.3) : 1,
+    along =
+      (Math.sin(t) * 0.8 + Math.sin(t * 1.7 + 1) * 0.2) * ROCK_ALONG * small * much +
+      (real ? wind.lv + wind.gust * 4 : 0) * LEAN_WIND;
+  let x = dx * along,
+    y = dy * along;
+  const q = real && knockedBy(o);
+  if (q) {
+    x += q.x;
+    y += q.y;
+  }
+  const c = Math.cos(th),
+    sn = Math.sin(th);
+  return {
+    turn: (Math.sin(t * 0.6) * 0.008 + Math.sin(t * 0.95 + 1) * 0.004) * (1 + swell * 0.5),
+    side: -x * sn + y * c,
+    fore: (x * c + y * sn) * ROCK_ENDS,
+    rise: Math.sin(t + 1.57) * much, // highest on the crest, between leaning one way and the other
+  };
+}
+function raisedLayers(def, S, before) {
+  // everything that stands on the deck, lowest first: [{ mask, x, y, up }]. Buildings come from houses.js; the rest is whatever was painted after `before`
+  const { width: w, height: h } = S.hull,
+    a = readPic(before, 0, 0, w, h),
+    b = readPic(S.hull, 0, 0, w, h),
+    houses = housesOf(def).filter((q) => !q.roof),
+    mounts = def.props.filter((p) => p[0] === 'casemate'), // a gun stands on these: they stay with it
+    inHouse = (q, x, y) =>
+      x >= q.x &&
+      x < q.x + q.w &&
+      (q.share ? Math.abs(y) <= Math.max(3, Math.round(def._hw(Math.floor(x)) * q.share)) : y >= q.y && y < q.y + q.h),
+    cut = (up, keep) => {
+      let x0 = w,
+        x1 = -1,
+        y0 = h,
+        y1 = -1;
+      const pic = new ImageData(w, h);
+      for (let j = 0; j < h; j++)
+        for (let i = 0; i < w; i++) {
+          if (!keep(i - S.ox + 0.5, j - S.oy + 0.5, (j * w + i) * 4)) continue;
+          pic.data[(j * w + i) * 4 + 3] = 255;
+          x0 = Math.min(x0, i);
+          x1 = Math.max(x1, i);
+          y0 = Math.min(y0, j);
+          y1 = Math.max(y1, j);
+        }
+      if (x1 < 0) return null;
+      const mask = document.createElement('canvas');
+      mask.width = x1 - x0 + 1;
+      mask.height = y1 - y0 + 1;
+      mask.getContext('2d').putImageData(pic, -x0, -y0);
+      return { mask, x: x0, y: y0, up };
+    };
+  return [
+    cut(
+      HIGH.props,
+      (x, y, p) =>
+        [0, 1, 2, 3].some((n) => a[p + n] !== b[p + n]) &&
+        !mounts.some((m) => Math.hypot(x - m[1], y) <= m[2] + 1) &&
+        !houses.some((q) => inHouse(q, x, y)),
+    ),
+    ...houses.map((q) => cut(q.up, (x, y) => inHouse(q, x, y))),
+  ].filter(Boolean);
+}
+function raisedOf(S, pics) {
+  // those things cut out of this ship's hull picture, with its damage on them. Cut again only when the picture changed
+  if (pics.raisedFrom !== pics.hull || pics.raisedV !== (pics.v || 0)) {
+    pics.raised = S.standing.map((q) => {
+      const c = copyPic(q.mask),
+        g = c.getContext('2d');
+      g.globalCompositeOperation = 'source-in';
+      g.drawImage(pics.hull, -q.x, -q.y);
+      return c;
+    });
+    pics.raisedFrom = pics.hull;
+    pics.raisedV = pics.v || 0;
+  }
+  return pics.raised;
+}
+function drawRaised(S, pics, fore, side) {
+  // at the ship's middle, in ship px
+  const L = raisedOf(S, pics);
+  S.standing.forEach((q, i) => sc.drawImage(L[i], q.x - S.ox + fore * q.up, q.y - S.oy + side * q.up));
+}
+
+/* ═════ ships/houses.js ═════ */
+/* BUILDINGS ON A SHIP: raised decks, towers, roofs. One list for all of them, whatever the ship's data calls them, so they slide when it rocks
+   (ship-layers.js) and get smashed when it loses hull (armor-damage.js draws the holes). x, y, w, h in ship px; up: how high, 0-1. */
+const HOUSE_FROM = [0.2, 0.42, 0.65]; // share of the hull lost from which buildings show stage 1, 2 and 3
+const FLOOR_UP = [0.24, 0.42, 0.6]; // how high a deck is, by how many it stands on
+function housesOf(def) {
+  if (def._houses) return def._houses;
+  const L = [];
+  for (const [x, y, w, h, up] of def.floors || []) L.push({ x, y, w, h, up });
+  for (const [x0, x1, share] of def.castles || []) {
+    // raised decks follow the shape of the hull
+    const under = L.filter((q) => q.share && q.x <= x0 && q.x + q.w >= x1).length,
+      half = Math.round(def._hw((x0 + x1) / 2) * share);
+    L.push({ x: x0, y: -half, w: x1 - x0, h: half * 2, share, up: FLOOR_UP[Math.min(under, FLOOR_UP.length - 1)] });
+  }
+  if (def.tower) L.push({ x: def.tower.x, y: -def.tower.w, w: def.tower.len, h: def.tower.w * 2, roof: true }); // roof: painted on the rig layer, which slides by itself
+  for (const b of [def.bridge, ...(def.bridges || [])])
+    if (b) L.push({ x: b.x, y: -b.w, w: b.len, h: b.w * 2, roof: true });
+  return (def._houses = L);
+}
+function houseWounds(def) {
+  // where they break open: one hole in each, on a side of its own
+  const rnd = rng(def.id.length * 53 + def.lengthM);
+  return housesOf(def).map((q, i) => {
+    const wid = clamp(q.h * 0.2, 1.5, 7),
+      len = clamp(q.w * 0.22, 2, 12),
+      side = (i % 2 ? -1 : 1) * (q.h > 14 ? 1 : 0.3);
+    return {
+      x: q.x + q.w * (0.32 + rnd() * 0.36),
+      y: q.y + q.h / 2 + side * (q.h / 2 - wid - 2) * 0.8,
+      len,
+      wid,
+      edge: 0,
+      top: !!q.roof,
+      look: def.material === 'metal' ? METAL_LOOK : WOOD_LOOK, // a painted roof has wood under it
+    };
+  });
+}
+
+/* ═════ ships/torn-sails.js ═════ */
+/* TORN SAILS: shot holes and rips that grow as the hull takes damage, and cloth burning away while the ship is on fire. Three stages. Every kind of sail in
+   the game tears the same way, worked out from its finished picture, so a new sail needs nothing. Each stage is painted once per kind of ship and then reused. */
+const TEAR_FROM = [0.22, 0.48, 0.72], // share of the hull lost from which the sails show stage 1, 2 and 3
+  SCORCH_FROM = [0.12, 0.45, 0.85], // the same for how far fire has got into the cloth
+  SCORCH_TIME = 7, // seconds of the fiercest fire that ruin the sails
+  SCORCH_MEND = 45; // seconds until new cloth is up once the fire is out
+const EMBERS = [
+  [255, 226, 138],
+  [255, 154, 46],
+  [216, 72, 28],
+];
+const stageAt = (v, from) => from.filter((n) => v >= n).length;
+function tearOf(e) {
+  // how torn this ship's sails are: { stage 0-3, hot: they are burning right now }
+  if (!e || !e.plates) return { stage: 0, hot: false };
+  const hot = !!e.fires && (e.heat || 0) > 0.1,
+    dt = clamp(time - (e.scorchAt || 0), 0, 0.5);
+  e.scorchAt = time;
+  e.scorch = clamp((e.scorch || 0) + (hot ? (dt * e.heat) / SCORCH_TIME : -dt / SCORCH_MEND), 0, 1);
+  return { stage: Math.max(stageAt(hullLost(e), TEAR_FROM), stageAt(e.scorch, SCORCH_FROM)), hot };
+}
+let tornAt = -1; // when a sail was last painted torn
+function tornSail(S, q, stage, hot) {
+  // sail q with stage 1-3 of damage, to be used just like q. hot: its torn edges glow
+  const key = stage + (hot ? 'hot' : ''),
+    made = q.torn || (q.torn = {});
+  if (!made[key]) {
+    if (tornAt === time) return q; // one sail a frame, so nothing stutters: this one follows in the next
+    tornAt = time;
+    made[key] = { ...q, c: tearCloth(S, q, stage, hot), fr: {}, torn: null };
+  }
+  return made[key];
+}
+function clothSpots(S, q) {
+  // the pixels that are cloth, not yard, boom or mast: [x, y, x of the loose edge in that row]
+  const { width: w, height: h } = q.c,
+    px = readPic(q.c, 0, 0, w, h),
+    out = [];
+  for (let y = 0; y < h; y++) {
+    const from = S.ox + q.x + (q.kind === 'junk' ? junkShift(y - S.oy) : 0) + 2;
+    let edge = -1;
+    for (let x = w - 1; x >= 0; x--) {
+      if (px[(y * w + x) * 4 + 3] < 120) continue;
+      if (edge < 0) edge = x;
+      if (q.kind === 'fa' ? Math.abs(y - S.oy + 0.5) > 1.5 : q.kind === 'jib' || x >= from) out.push([x, y, edge]);
+    }
+  }
+  return out;
+}
+function tearCloth(S, q, stage, hot) {
+  const c = copyPic(q.c),
+    spots = clothSpots(S, q),
+    rnd = rng(q.x * 31 + S.w * 7 + 5),
+    gone = new Set(),
+    at = (x, y) => y * S.w + x;
+  if (!spots.length) return c;
+  const n = [0, 4, 8, 12][stage] * clamp(spots.length / 900, 0.4, 1.8),
+    size = [0, 1.7, 2.5, 3.6][stage] * clamp(Math.sqrt(spots.length / 900), 0.6, 1.3);
+  for (let i = 0; i < n; i++) {
+    // shot holes: ragged, a bit longer across the cloth
+    const [hx, hy] = spots[(rnd() * spots.length) | 0],
+      r = size * (0.55 + rnd() * 0.75);
+    for (let y = -Math.ceil(r * 1.5); y <= r * 1.5; y++) {
+      const half = r * Math.sqrt(Math.max(0, 1 - (y / (r * 1.5)) ** 2)) + (rnd() - 0.4) * 1.4;
+      for (let x = Math.round(-half); x <= half; x++) gone.add(at(hx + x, hy + y));
+    }
+  }
+  let bite = 0;
+  const rows = new Map(spots.map(([, y, edge]) => [y, edge]));
+  for (const [y, edge] of rows) {
+    // the loose edge frays, and is torn to ribbons in the end
+    if (rnd() < 0.3) bite = rnd() < 0.45 ? 0 : rnd() * [0, 1.6, 4, 8][stage];
+    for (let i = 0; i < Math.round(bite); i++) gone.add(at(edge - i, y));
+  }
+  const pic = new ImageData(readPic(q.c, 0, 0, S.w, S.h), S.w, S.h), // changed as numbers and put down once: painting pixel by pixel would stutter
+    cloth = new Set(spots.map(([x, y]) => at(x, y))),
+    ink = (x, y, [r, g, b], a) => {
+      const p = at(x, y) * 4;
+      [r, g, b].forEach((v, n) => (pic.data[p + n] = pic.data[p + n] * (1 - a) + v * a));
+    },
+    torn = (x, y, d) =>
+      [at(x - d, y), at(x + d, y), at(x, y - d), at(x, y + d)].some((p) => gone.has(p) && cloth.has(p));
+  for (const [x, y] of spots) {
+    if (gone.has(at(x, y))) pic.data[at(x, y) * 4 + 3] = 0;
+    else if (torn(x, y, 1)) ink(x, y, hot ? EMBERS[(rnd() * EMBERS.length) | 0] : [91, 74, 54], 1);
+    else if ((hot || rnd() < 0.4) && torn(x, y, 2)) ink(x, y, hot ? [40, 18, 10] : [60, 45, 30], hot ? 0.75 : 0.4);
+  }
+  c.getContext('2d').putImageData(pic, 0, 0);
+  return c;
+}
+function sailSpot(def) {
+  // somewhere on this ship's sails, in its own frame, for a fire to burn; or null if it has none
+  const m = def.masts[(Math.random() * def.masts.length) | 0],
+    R = Math.random;
+  if (!m) return null;
+  if (m.fa) return { lx: m.x - R() * m.len * 0.8, ly: R() * 3, sail: true };
+  if (m.lateen) return { lx: m.x + m.lateen.fwd - R() * (m.lateen.fwd + m.lateen.aft) * 0.8, ly: R() * 3, sail: true };
+  const reach = m.junk ? m.junk.half : def._hw(m.x) + (m.ext || 0);
+  return { lx: m.x + 2 + R() * 6, ly: (R() - 0.5) * 2 * reach * 0.85, sail: true };
+}
+
 /* ═════ ships/team-trim.js ═════ */
 /* The team's color on a ship: its rail, all the way round, is painted in it over whatever the ship is made of, and so is a band across the stern. The rest keeps
    the ship's own colors. Worked out from the finished picture and the shape of the hull, so a new ship needs nothing. Painted once per kind of ship and color. */
@@ -6253,7 +7367,7 @@ function onTrim(def, x, y) {
       ),
     H = def.hull;
   if (!deep(TRIM_IN)) return false;
-  return !deep(TRIM_IN + TRIM_WIDE) || Math.abs(x + H.stern * 0.8) < 1.5;
+  return !deep(TRIM_IN + TRIM_WIDE) || Math.abs(x - (def.trimAt || -H.stern * 0.8)) < 1.5;
 }
 function trimmed(S, def, color) {
   const T = S.trims || (S.trims = {});
@@ -7149,7 +8263,7 @@ const mkInst = (id, lo, lv = 1) => {
 const fleet = [];
 for (const id of START_FLEET) fleet.push(mkInst(id, autoLoad(shipById(id)))); // every copy you own; the shop never runs out
 const garage = [fleet[0], fleet[1], fleet[2], null, null];
-const rar = (o) => (o && o.rarity === 'rare' ? 'rare' : o && o.rarity === 'uncommon' ? 'unc' : 'com'); // card colours: grey common, green uncommon, blue rare;   // five slots, null = empty (+)
+const rar = (o) => ({ legendary: 'leg', rare: 'rare', uncommon: 'unc' })[o && o.rarity] || 'com'; // card colours: grey common, green uncommon, blue rare, purple legendary;   // five slots, null = empty (+)
 let selSlot = 0,
   view = 'grid',
   menuT = 0,
@@ -7233,6 +8347,7 @@ const iconOf = (w) =>
                   'rifledm',
                   'rifledh',
                   'cannon',
+                  'bombard',
                   'crossbow',
                   'ballista',
                   'potman',
@@ -7338,7 +8453,7 @@ function wcardHTML(ws, w, foot) {
            : '',
          w.burst > 1 ? `BURST <em>${w.burst} SHOTS</em>${w.ramp ? ` · RATE ×${w.ramp.max}` : ''}` : '',
          `SHOT <em>${w.melee ? 'MELEE · AUTO' : w.direct ? 'DIRECT' : 'ARC'}</em>`,
-         `TRAVERSE <em>${ws.traverse}°</em>`,
+         `TRAVERSE <em>${ws.traverse}°${ws.bothSides ? ' EACH SIDE' : ''}</em>`,
        ]
          .filter(Boolean)
          .map((t) => `<div>${t}</div>`)
@@ -8031,7 +9146,7 @@ function buildInv() {
     // SHIP SHOP: ships you don't own yet
     $('ititle').textContent = 'SHIP SHOP · SLOT ' + (invCtx.slot + 1);
     $('isub').textContent = 'BUY SHIPS WITH GOLD · IT GOES STRAIGHT INTO THIS SLOT · WEAPONS NOT INCLUDED';
-    const RK = { common: 0, uncommon: 1, rare: 2 };
+    const RK = { common: 0, uncommon: 1, rare: 2, legendary: 3 };
     for (const d of SHIPS.filter((d) => !d.codeOnly).sort(
       (a, b) => RK[a.rarity || 'common'] - RK[b.rarity || 'common'] || a.price - b.price,
     )) {
@@ -8061,7 +9176,7 @@ function buildInv() {
       ' MOUNT' +
       (ws.mounts > 1 ? 'S' : '') +
       ' OF A SLOT';
-    const RO = { common: 0, uncommon: 1, rare: 2 };
+    const RO = { common: 0, uncommon: 1, rare: 2, legendary: 3 };
     for (const w of Object.values(WEAPONS).sort(
       (a, b) => RO[a.rarity || 'common'] - RO[b.rarity || 'common'] || a.price - b.price,
     )) {
@@ -9296,9 +10411,10 @@ function aimCompute() {
   ship.def.weaponSlots.forEach((ws, i) => {
     const w = weaponOfSlot(i);
     if (!w || w.auto) return; // automatic weapons look after themselves
-    const off = wrapPI(rel - facingOf(ws)),
+    const fac = facingFor(ws, rel),
+      off = wrapPI(rel - fac),
       half = (ws.traverse * Math.PI) / 360,
-      e = { i, w, ws, off, half, inArc: Math.abs(off) <= half, gunTarget: facingOf(ws) + clamp(off, -half, half) };
+      e = { i, w, ws, off, half, inArc: Math.abs(off) <= half, gunTarget: fac + clamp(off, -half, half) };
     slots.push(e);
     if (!best || Math.abs(off) < Math.abs(best.off)) best = { ...e };
   });
@@ -9347,7 +10463,7 @@ function autoTarget(i, w) {
           g = D - z.r;
         if (g >= bd) continue;
         const rel = wrapPI(Math.atan2(zy - y, zx - x) - ship.th);
-        if (Math.abs(wrapPI(rel - facingOf(ws))) > half) continue;
+        if (Math.abs(wrapPI(rel - facingFor(ws, rel))) > half) continue;
         bd = g;
         best = { x: zx, y: zy, r: z.r, ux: (zx - x) / (D || 1), uy: (zy - y) / (D || 1), want: D, rel };
       }
@@ -9379,7 +10495,11 @@ function updateGuns(dt) {
     const wa = ship.def._wp[i],
       at = wa && wa.auto ? (cb.auto[i] = autoTarget(i, wa)) : null;
     if (wa && wa.melee) ownMap(ship.def, '_spot')[i] = at ? hullSpot(ship, at) : null;
-    const tgt = at ? at.rel : q && (q.inArc || Math.abs(q.off) - q.half < 0.5) ? q.gunTarget : facingOf(ws); // every gun whose lane covers the aim swings onto it
+    const tgt = at
+      ? at.rel
+      : q && (q.inArc || Math.abs(q.off) - q.half < 0.5)
+        ? q.gunTarget
+        : facingFor(ws, ship.gunAng[i]); // every gun whose lane covers the aim swings onto it
     const rt = (ship.def._wp[i] && ship.def._wp[i].turn) || rate;
     ship.gunAng[i] += clamp(wrapPI(tgt - ship.gunAng[i]), -rt * dt, rt * dt);
   });
@@ -9515,26 +10635,28 @@ function drawFilms(k) {
 }
 
 /* ═════ effects/gun-blast.js ═════ */
-/* MUZZLE BLASTS: a short flash, then soft powder smoke that drifts apart. A weapon gets one with `blast: 'small'` or `'large'` in data/weapons.js.
+/* MUZZLE BLASTS: a short flash, then soft powder smoke that drifts apart. A weapon gets one with `blast: 'small'`, `'large'` or `'huge'` in data/weapons.js.
    Each is a film (effects/film.js): one picture a frame. */
 const GUN_BLASTS = {
     small: { len: 24, wide: 6, puffs: 15, r: 5.5, life: 0.8 },
     large: { len: 38, wide: 8, puffs: 22, r: 7.5, life: 1.1 },
+    huge: { len: 56, wide: 13, puffs: 30, r: 10.5, life: 1.6, w: 108, h: 76 }, // w, h: its picture, if it needs a bigger one
   },
   BLAST_W = 76,
   BLAST_H = 52;
 for (const kind in GUN_BLASTS)
   FILMS[kind] = {
-    w: BLAST_W,
-    h: BLAST_H,
+    w: GUN_BLASTS[kind].w || BLAST_W,
+    h: GUN_BLASTS[kind].h || BLAST_H,
     ox: 4,
-    oy: BLAST_H / 2,
+    oy: (GUN_BLASTS[kind].h || BLAST_H) / 2,
     frames: 16,
     life: GUN_BLASTS[kind].life,
     paint: paintGunBlast,
   };
 function paintGunBlast(s, t, kind) {
   const B = GUN_BLASTS[kind],
+    { w: WIDE, h: HIGH } = FILMS[kind],
     out = 1 - (1 - Math.min(1, t * 1.2)) ** 3, // the cloud shoots out, then hangs
     R = rng(kind.length * 31),
     puffs = Array.from({ length: B.puffs }, (_, i) => {
@@ -9545,13 +10667,13 @@ function paintGunBlast(s, t, kind) {
         r: B.r * (0.7 + 0.6 * R()) * (0.4 + 0.9 * out),
       };
     }),
-    rough = Array.from({ length: (BLAST_W * BLAST_H) / 4 }, R), // the same specks in every frame, so the cloud thins out and doesn't flicker
+    rough = Array.from({ length: (WIDE * HIGH) / 4 }, R), // the same specks in every frame, so the cloud thins out and doesn't flicker
     hot = t / 0.16; // 0-1 while there is fire
-  for (let y = 0; y < BLAST_H; y += 2)
-    for (let x = 0; x < BLAST_W; x += 2) {
+  for (let y = 0; y < HIGH; y += 2)
+    for (let x = 0; x < WIDE; x += 2) {
       const dx = x - 3,
-        dy = y - BLAST_H / 2 + 1,
-        speck = rough[(y / 2) * (BLAST_W / 2) + x / 2];
+        dy = y - HIGH / 2 + 1,
+        speck = rough[(y / 2) * (WIDE / 2) + x / 2];
       let thick = 0, // of the smoke here: thin at the edges, denser where puffs overlap
         ink = null;
       for (const p of puffs) thick += Math.max(0, 1 - Math.hypot(dx - p.x, dy - p.y) / p.r);
@@ -9576,31 +10698,48 @@ function paintGunBlast(s, t, kind) {
 function gunBlast(kind, muzzles, a) {
   const R = Math.random,
     ang = Math.atan2(a.uy, a.ux),
-    big = kind === 'large';
+    size = { small: 0, large: 1, huge: 2 }[kind];
   muzzles.forEach(([x, y], n) => {
     playFilm(kind, x, y, ang, 1, n * 0.03); // the guns of a battery go off in a quick ripple
     if (n === muzzles.length >> 1) puff(x + a.ux * 5, y + a.uy * 5, 0, 0, 6, 3, 0.13, '#ffb040', true); // its light on the water
-    for (let i = 0; i < (big ? 2 : 1); i++) {
+    for (let i = 0; i < [1, 2, 6][size]; i++) {
       const v = 110 + R() * 120,
         w = (R() - 0.5) * 90;
       puff(x, y, a.ux * v - a.uy * w, a.uy * v + a.ux * w, 2.4, 0.6, 0.25 + R() * 0.25, i % 2 ? '#ffd060' : '#ff8a2a'); // sparks
     }
   });
   const [mx, my] = muzzles[muzzles.length >> 1];
-  addRing(mx + a.ux * 12, my + a.uy * 12, 3, big ? 26 : 16, 0.8, big ? 0.5 : 0.3); // the blast presses on the water
+  addRing(mx + a.ux * 12, my + a.uy * 12, 3, [16, 26, 44][size], 0.8, [0.3, 0.5, 0.7][size]); // the blast presses on the water
 }
 const KICK_BACK = 0.05, // s: the gun slams back on its carriage,
-  KICK_HOME = 0.7; // and is rolled out again
+  KICK_HOME = 0.7, // and is rolled out again
+  SLIDE_REST = 0.2; // a gun with `slide` (seconds) rests at the back this long, then creeps forward again
 function gunKick(w, since) {
   // px the gun stands back
-  if (!w.kick || !(since >= 0) || since > KICK_BACK + KICK_HOME) return 0;
-  return w.kick * (since < KICK_BACK ? since / KICK_BACK : (1 - (since - KICK_BACK) / KICK_HOME) ** 2);
+  if (!w.kick || !(since >= 0)) return 0;
+  if (since < KICK_BACK) return (w.kick * since) / KICK_BACK;
+  const u = w.slide ? (since - KICK_BACK - SLIDE_REST) / w.slide : (since - KICK_BACK) / KICK_HOME;
+  if (u >= 1) return 0;
+  return w.kick * (w.slide ? (1 + Math.cos(Math.PI * Math.max(0, u))) / 2 : (1 - u) ** 2);
+}
+function drawGun(G, w, def, i) {
+  // gun i at the origin, pointing along +x. If its picture has a separate `bed`, that stays put and only the `barrel` slides
+  const back = w && w.kick && def._shot ? gunKick(w, time - def._shot[i]) : 0;
+  if (G.bed) sc.drawImage(G.bed, -G.px, -G.py);
+  if (G.barrels)
+    G.barrels.forEach((pic, n) => {
+      const shot = def._barrel && def._barrel[i * 2 + n]; // only the barrel that fired kicks
+      sc.drawImage(pic, -G.px - (shot === undefined ? 0 : gunKick(w, time - shot)), -G.py);
+    });
+  else sc.drawImage(G.barrel || gunPicture(G, def, i), -G.px - back, -G.py);
+  if (G.cover) sc.drawImage(G.cover, -G.px, -G.py); // a gunhouse the barrel slides into
 }
 
 /* ═════ effects/impacts.js ═════ */
 /* IMPACTS: what a shot does to what it hits: a few bits and a tiny puff, different every time. They fly off the way the surface faces: splinters from wood,
    sparks from iron, earth from land, drops from the sea. Keep the numbers low: a Gatling gun lands dozens of these a second. */
 const BIG_SHOT = 15, // damage from which a hit counts as a cannonball's
+  HEAVY_SHOT = 75, // ... and as a heavy gun's
   WOOD_BITS = ['#f0d8a0', '#d9a867', '#b87a3c', '#8a5a2c'],
   IRON_BITS = ['#fff6c8', '#ffe08a', '#ffb45a'],
   EARTH_BITS = ['#e6d49a', '#9c8b5c'],
@@ -9637,6 +10776,7 @@ function shotHitsShip(e, dmg, x, y) {
     n = big ? clamp(Math.round(5 + dmg / 20), 6, 11) : 3,
     ux = Math.cos(ang) * 14,
     uy = Math.sin(ang) * 14;
+  if (dmg >= HEAVY_SHOT) heavyHit(x, y, ang, iron);
   if (iron) throwBits(x, y, ang, 2.6, n, big ? 190 : 130, big ? 4.2 : 3, 0.32, IRON_BITS);
   else throwBits(x, y, ang, 2.6, n, big ? 120 : 75, big ? 5 : 3.4, big ? 0.75 : 0.5, WOOD_BITS);
   puff(x, y, ux, uy, big ? 5 : 2.5, big ? 15 : 7, big ? 0.6 : 0.35, iron ? '#8e959d' : '#b9a98a');
@@ -9651,6 +10791,28 @@ function shotHitsShip(e, dmg, x, y) {
       0.5,
       iron ? '#b4bac1' : '#cdbf9f',
     );
+}
+function heavyHit(x, y, ang, iron) {
+  // a heavy ball smashes in: a flash, planks and long splinters thrown both ways, and a slow cloud of dust. On top of the usual bits
+  const R = Math.random;
+  puff(x, y, 0, 0, 7, 24, 0.12, '#fff0c0', true);
+  throwBits(x, y, ang, 3.2, 9, iron ? 260 : 170, iron ? 5 : 7, iron ? 0.4 : 1, iron ? IRON_BITS : WOOD_BITS);
+  throwBits(x, y, ang + 3.14, 2.2, 4, iron ? 150 : 100, 5, 0.6, iron ? IRON_BITS : WOOD_BITS);
+  for (let i = 0; i < 4; i++) {
+    const a = ang + (R() - 0.5) * 2.4,
+      v = 14 + R() * 26;
+    puff(
+      x,
+      y,
+      Math.cos(a) * v,
+      Math.sin(a) * v,
+      6,
+      20 + R() * 8,
+      0.8 + R() * 0.5,
+      iron ? '#7d848c' : i % 2 ? '#b9a98a' : '#8f7f66',
+    );
+  }
+  addRing(x, y, 8, 52, 1.2, 0.5);
 }
 function shotHitsSea(x, y, z) {
   // z = size, 1 = a cannonball. Bullets are too small to make waves
@@ -9757,7 +10919,8 @@ function newFire(e, L) {
       best = { lx, ly };
     }
   }
-  return { ...best, s: 0.05, big: 0.75 + Math.random() * 0.5 };
+  const up = Math.random() < 0.4 ? sailSpot(e.def) : null; // the sails catch too
+  return { ...(up || best), s: 0.05, big: 0.75 + Math.random() * 0.5 };
 }
 function newBlaze(def) {
   const half = Math.ceil((def.extent * 0.55 + 10) / FIRE_CELL), // reaches past the hull at any heading
@@ -9784,14 +10947,16 @@ function newBlaze(def) {
 }
 const FIRE_RND = Float32Array.from({ length: 8192 }, Math.random), // ready-made random numbers: a fire needs thousands every step
   FIRE_DRIFT = 3; // cells a flame can wander sideways in one step
+const FIRE_BRIGHT = 1.1; // how much hotter flames look than they are; their size stays the same
 let fireInks = null;
 function fireInk() {
   // heat 0-255 -> the pixel to put down
   if (fireInks) return fireInks;
   const bytes = new Uint8ClampedArray(256 * 4);
   for (let i = 0; i < 256; i++) {
-    const col = FIRE_COLS.find((q) => i / 255 > q[0]);
-    if (col) bytes.set(col.slice(1), i * 4);
+    const lit = FIRE_COLS.some((q) => i / 255 > q[0]),
+      col = FIRE_COLS.find((q) => (i / 255) * FIRE_BRIGHT > q[0]);
+    if (lit) bytes.set(col.slice(1), i * 4);
   }
   return (fireInks = new Uint32Array(bytes.buffer));
 }
@@ -9870,6 +11035,7 @@ function drawFires(e, x, y, k) {
   sc.save();
   sc.fillStyle = 'rgba(20,10,6,.45)'; // charred deck
   for (const q of e.fires) {
+    if (q.sail) continue;
     const X = x + (c * q.lx - s * q.ly) * k,
       Y = y + (s * q.lx + c * q.ly) * k,
       r = (2 + 4 * q.s) * k;
@@ -11309,7 +12475,7 @@ function tryFire() {
   for (const q of a.slots) {
     // each battery whose lane covers the aim fires on its own reload
     if (!q.inArc || cb.reload[q.i] > 0 || (q.w.regen && cb.ammo[q.i] <= 0)) continue;
-    if (Math.abs(wrapPI(ship.gunAng[q.i] - q.gunTarget)) > 0.14) continue; // wait until its barrels have swung onto the aim
+    if (Math.abs(wrapPI(ship.gunAng[q.i] - q.gunTarget)) > (q.w.cls === 'heavy' ? 0.05 : 0.14)) continue; // wait until its barrels have swung onto the aim
     fireSlot(q, a);
     fired = true;
   }
@@ -11326,7 +12492,7 @@ function fireSlot(q, a) {
   if (w.spin) {
     a = { ...a, h };
     cb.heat[i] = spinUp(w, h);
-  }
+  } else a = { ...a, h: barrelTurn(w, cb.ammo[i]) };
   if (w.regen) {
     // regenerating magazine: a gap between shots, and spent shots return one at a time
     if (cb.ammo[i] >= w.ammo) cb.regen[i] = w.regen;
@@ -11343,16 +12509,18 @@ const pierceBonus = () => {
   const ab = ABILITIES[ship.def.ability];
   return ab && ab.pierceBonus && cb.patch.t > 0 ? ab.pierceBonus : 0;
 };
-function muzzlesOf(i, w, S = ship) {
+const barrelTurn = (w, ammo) => (gunOf(w).twin ? ammo % 2 : 0); // a gun with two barrels (`twin` in GUNS) fires them in turn: 0 = port barrel, 1 = starboard. Travels with the shot as its `h`
+function muzzlesOf(i, w, S = ship, barrel) {
   const def = S.def,
     ws = def.weaponSlots[i],
     c = Math.cos(S.th),
     sn = Math.sin(S.th),
     G = gunOf(w),
-    ga = S.gunAng[i];
+    ga = S.gunAng[i],
+    off = G.twin && barrel !== undefined ? (barrel ? G.twin : -G.twin) : 0;
   return mountsOf(def, ws).map(([x, y]) => {
-    const px = x + Math.cos(ga) * (G.len + 1),
-      py = y + Math.sin(ga) * (G.len + 1);
+    const px = x + Math.cos(ga) * (G.len + 1) - Math.sin(ga) * off,
+      py = y + Math.sin(ga) * (G.len + 1) + Math.cos(ga) * off;
     return [S.x + c * px - sn * py, S.y + sn * px + c * py];
   });
 }
@@ -11454,6 +12622,7 @@ function arrowTrail(sh) {
 }
 function genShots(S, i, w, a, pr, rnd) {
   // the shells of one volley: pure, so every player's game rebuilds the same volley from its seed
+  w = boosted(w, S.boost);
   if (w.blastM) return siegeShots(S, w, a, rnd);
   const def = S.def,
     A = w.arc || w.direct,
@@ -11462,7 +12631,7 @@ function genShots(S, i, w, a, pr, rnd) {
     out = [],
     burning = () => !!w.burn && rnd() < (w.burn.chance === undefined ? 1 : w.burn.chance), // is this lobbed arrow a fire arrow?
     spr = w.spin ? w.spin.spread[0] + (w.spin.spread[1] - w.spin.spread[0]) * clamp(+a.h || 0, 0, 1) : A.spread;
-  for (const [sx, sy] of muzzlesOf(i, w, S)) {
+  for (const [sx, sy] of muzzlesOf(i, w, S, a.h)) {
     // every gun in the battery fires its own shell: separate scatter, separate damage
     const ang =
       (w.direct ? Math.atan2(a.y - sy, a.x - sx) : Math.atan2(a.uy, a.ux)) + ((rnd() - 0.5) * 2 * spr * Math.PI) / 180;
@@ -11599,8 +12768,10 @@ function fireFx(S, i, w, a) {
   } // a thrust at that spot: drawShipSprite plays it
   if (w.pot) ownMap(S.def, '_threw')[i] = time; // he swings his arm
   ownMap(S.def, '_shot')[i] = time; // the gun kicks back, a crossbow is wound up again
+  knock(S, Math.atan2(-a.uy, -a.ux), w.kick || (w.damage >= BIG_SHOT ? 2 : 0)); // recoil heels the ship over
   // muzzle flash and smoke
-  const mp = muzzlesOf(i, w, S);
+  if (gunOf(w).twin) ownMap(S.def, '_barrel')[i * 2 + (a.h ? 1 : 0)] = time;
+  const mp = muzzlesOf(i, w, S, a.h);
   if (w.blast) gunBlast(w.blast, mp, a);
   else if (w.smoke) {
     // heavy gun: muzzle flash, then a big billowing cloud that drifts downrange
@@ -11951,6 +13122,10 @@ function hitFx(e, dmg, x, y) {
   if (dmg > 0) noteHit(e, x, y);
   shotHitsShip(e, dmg, x, y);
   if (e.castle) wallHit(e, dmg, x, y);
+  else if (dmg >= BIG_SHOT) {
+    const port = (y - e.y) * Math.cos(e.th) - (x - e.x) * Math.sin(e.th) < 0;
+    knock(e, e.th + (port ? 1.57 : -1.57), Math.min(6, dmg / 18)); // it heels over, away from the side that was hit
+  }
   if (dmg >= BIG_SHOT) addRing(x, y, 4, 26, 1, 0.3);
 }
 const SEEN = 6,
@@ -12044,6 +13219,13 @@ function hullHit(dmg, x, y, by, armor = 0, quiet = false) {
 }
 
 /* ═════ combat/own-guns.js ═════ */
+// The same aim, but in the direction gun i really points: it may still be turning.
+function alongGun(i, a) {
+  const ang = ship.th + ship.gunAng[i],
+    ux = Math.cos(ang),
+    uy = Math.sin(ang);
+  return { ...a, ux, uy, x: ship.x + ux * a.d, y: ship.y + uy * a.d };
+}
 // Guns that fire in bursts: let the next shots of each volley go.
 function updateVolleys(dt) {
   for (let i = 0; i < cb.burst.length; i++) {
@@ -12056,8 +13238,8 @@ function updateVolleys(dt) {
         const a = aimSolve(true),
           q = a && a.slots && a.slots.find((z) => z.i === i);
         if (q && q.inArc) b.a = a;
-      } // the aim can be steered mid-volley; if it leaves the gun's arc, the volley keeps the last good aim
-      emitShots(i, w, b.a);
+      } // the aim can be steered mid-volley; if it leaves the gun's arc, the volley keeps the last good distance
+      emitShots(i, w, alongGun(i, b.a));
       if (--b.left <= 0) cb.burst[i] = null;
       else b.t += gapOf(w, b.k++);
     }
@@ -12219,7 +13401,7 @@ function missFx(sh) {
   if (sh.w.melee) return;
   if (sh.w.blastM) return siegeLands(sh);
   if (sh.w.pot) potBreaks(sh.x, sh.y, sh.w.pot, !islandAt(sh.x, sh.y));
-  shotHitsSea(sh.x, sh.y, sh.w.small || sh.w.pellets ? 0.35 : sh.w.damage >= 40 ? 1.25 : sh.w.direct ? 0.6 : 1);
+  shotHitsSea(sh.x, sh.y, sh.w.small || sh.w.pellets ? 0.35 : sh.w.cls === 'heavy' ? 1.9 : sh.w.damage >= 40 ? 1.25 : sh.w.direct ? 0.6 : 1);
 }
 
 // Your own shells: move them and see what they hit.
@@ -13348,10 +14530,14 @@ function drawShipHooks(k) {
   for (const e of [...cb.foes, ship]) {
     if (!e.hk || !e.def.hooks || !afloat(e)) continue;
     const [x, y] = S2(e.x, e.y),
-      lean = (e.heel || 0) * 3.2 * k;
+      { turn, side, fore } = swayOf(e),
+      c = Math.cos(e.th + turn),
+      sn = Math.sin(e.th + turn),
+      lean = (e.heel || 0) * 3.2 + side,
+      high = topHeight(e.def) * k;
     sc.save();
-    sc.translate(x - Math.sin(e.th) * lean, y + Math.cos(e.th) * lean);
-    sc.rotate(e.th + swayNow());
+    sc.translate(x + (c * fore - sn * lean) * high, y + (sn * fore + c * lean) * high);
+    sc.rotate(e.th + turn);
     sc.scale(k * RIG_RISE, k * RIG_RISE);
     drawHooks(e.def, e.hk);
     sc.restore();
@@ -13689,19 +14875,24 @@ const auraShips = () =>
     return ab && ab.kind === 'aura' && (e === ship ? cb.patch.t > 0 : e.alive && e.remote && e.ab);
   }); // every ship with a healing zone up right now
 function auraOn(e, team, dt) {
-  // heal one ship from the best zone it is in: its own or a teammate's (zones don't add up)
+  // heal one ship from the best zone it is in, its own or a teammate's, and give it the best damage boost (zones don't add up)
   let src = null,
-    hull = 0;
+    hull = 0,
+    boost = 1;
   for (const h of auraShips()) {
     if (h !== e && (match !== 'online' || (h === ship ? net.team : h.team) !== team)) continue;
     const ab = ABILITIES[h.def.ability];
     if (h !== e && Math.hypot(h.x - e.x, h.y - e.y) > auraR(h, ab)) continue;
-    const v = auraHull(ab, h.def);
+    boost = Math.max(boost, ab.damageMul || 1);
+    const v = auraHull(ab, h.def) + (e.def.hp * (ab.hullPct || 0)) / 100;
     if (v > hull) {
       hull = v;
       src = h;
     }
   }
+  if (e === ship && boost > 1 && !(e.boost > 1))
+    pop(e.x, e.y - 40, `+${Math.round((boost - 1) * 100)}% DAMAGE`, '#ffd37a', 1.3);
+  e.boost = boost;
   if (!src) return null;
   e.hp = Math.min(e.def.hp, e.hp + hull * dt);
   const k = (ABILITIES[src.def.ability].armorPct / 100) * dt;
@@ -13713,7 +14904,8 @@ function auraOn(e, team, dt) {
 function auraHeal(dt) {
   // Fire of Battle. Every game heals its own ship; the host also heals the bots
   if (mode !== 'game') return;
-  if (!cb.dead) {
+  if (cb.dead) ship.boost = 1;
+  else {
     const src = auraOn(ship, net.team, dt);
     if (src && src !== ship && Math.random() < dt * 10) {
       const a = Math.random() * 6.28,
@@ -14898,8 +16090,7 @@ function drawCastle(f, x, y, k) {
         sc.translate(x + (px + gx) * k, y + (py + gy) * k);
         sc.rotate(f.gunAng[i]);
         sc.scale(k, k);
-        if (w.kick && f.def._shot) sc.translate(-gunKick(w, time - f.def._shot[i]), 0);
-        sc.drawImage(gunPicture(G, f.def, i), -G.px, -G.py);
+        drawGun(G, w, f.def, i);
         sc.restore();
       }
     });
@@ -15399,7 +16590,8 @@ function castleGuns(f, dt) {
 }
 function castleTick(dt) {
   if (net.isH) {
-    if (!net.over && castlePick(net.guard)) for (const f of cb.foes) if (f.castle && f.alive) castleGuns(f, dt);
+    if (!net.over && castlePick(net.guard))
+      for (const f of cb.foes) if (f.castle && f.alive && (net.fortGuns || !f.castle.fort)) castleGuns(f, dt);
     return;
   }
   const h = hostPeer(); // everyone else follows the host
@@ -16008,7 +17200,16 @@ const lampsOf = (def) =>
       const x = def.hull.bow * 0.6;
       return [x, q * Math.max(1.5, def._hw(x) - 2.5)];
     }),
-  ]); // every ship carries a stern lantern and one on each bow; give a ship its own list with `lamps`
+    ...midLamps(def),
+  ]); // every ship carries a stern lantern and one on each bow, and bigger ones more amidships; give a ship its own list with `lamps`
+function midLamps(def) {
+  // so the middle of a long ship isn't left in the dark: one lantern from 110 px long, one on each side from 145
+  const H = def.hull,
+    long = H.stern + H.bow,
+    x = (H.bow * 0.6 - H.stern * 0.88) / 2;
+  if (long < 110) return [];
+  return long < 145 ? [[x, 0]] : [-1, 1].map((q) => [x, q * (def._hw(x) - 2.5)]);
+}
 function drawLamps(def) {
   for (const [lx, ly] of lampsOf(def)) {
     const x = Math.round(lx),
@@ -16023,12 +17224,18 @@ function drawLamps(def) {
     }
   }
 }
-const swayNow = () => Math.sin(time * 1.4) * 0.012 + Math.sin(time * 2.3 + 1) * 0.006; // ships rock a little, all the time
 const RIG_RISE = 1.06; // the rig is higher up, so it looks a bit bigger
 function drawShipSprite(def, x, y, th, k, heel, gunAng, spd, o) {
   const S = spriteOf(def);
-  const wob = swayNow();
-  const pitch = 1 + Math.sin(time * 1.1) * 0.006;
+  const { turn: wob, side: rock, fore, rise } = swayOf(o),
+    side = heel * 3.2 + rock,
+    c = Math.cos(th + wob),
+    sn = Math.sin(th + wob),
+    x0 = x,
+    y0 = y;
+  k *= 1 + rise * 0.007; // riding up on a wave: a touch nearer
+  x += (c * fore - sn * side) * HIGH.hull * k; // the hull gives way a little to the other side
+  y += (sn * fore + c * side) * HIGH.hull * k;
   sc.imageSmoothingEnabled = k * dpr < 1.9; // tiny thumbnails look better smoothed than aliased
   const put = (img, dx, dy, rot, sx, sy) => {
     sc.save();
@@ -16038,27 +17245,27 @@ function drawShipSprite(def, x, y, th, k, heel, gunAng, spd, o) {
     sc.drawImage(img, -S.ox, -S.oy);
     sc.restore();
   };
-  const beam = 1 - Math.min(0.07, Math.abs(heel) * 0.05),
+  const ky = k * (1 - Math.min(0.07, Math.abs(heel) * 0.05)),
     A0 = sc.globalAlpha; // A0: whoever draws the ship may fade it
   sc.globalAlpha = 0.3 * A0;
-  put(S.shadow, 3.5 * k, 5.5 * k, th + wob, k * pitch, k * beam);
+  put(S.shadow, x0 - x + (3.5 + rise) * k, y0 - y + (5.5 + rise * 1.5) * k, th + wob, k, ky);
   sc.globalAlpha = A0; // soft shadow on the water
   if (def.oars) {
     const sides = rowOars(def, clothOf(o || def, def, th, spd), o, th);
     sc.save();
     sc.translate(x, y);
     sc.rotate(th + wob);
-    sc.scale(k * pitch, k * beam);
+    sc.scale(k, ky);
     drawOars(def, def.oars, sides);
     sc.restore();
   }
   const pics = hurtSprite(o, def); // hull and rig with the damage of this ship on them
-  put(pics.hull, 0, 0, th + wob, k * pitch, k * beam);
+  put(pics.hull, 0, 0, th + wob, k, ky);
   if (o && o.gouges && o.gouges.length) {
     sc.save();
     sc.translate(x, y);
     sc.rotate(th + wob);
-    sc.scale(k * pitch, k * beam);
+    sc.scale(k, ky);
     drawGouges(o);
     sc.restore();
   }
@@ -16066,11 +17273,19 @@ function drawShipSprite(def, x, y, th, k, heel, gunAng, spd, o) {
     sc.save();
     sc.translate(x, y);
     sc.rotate(th + wob);
-    sc.scale(k * pitch, k * beam);
+    sc.scale(k, ky);
     drawEmber(def, o);
     sc.restore();
   }
-  drawHeals(o, 'hull', (img) => put(img, 0, 0, th + wob, k * pitch, k * beam));
+  drawHeals(o, 'hull', (img) => put(img, 0, 0, th + wob, k, ky));
+  if (S.standing.length) {
+    sc.save();
+    sc.translate(x, y);
+    sc.rotate(th + wob);
+    sc.scale(k, ky);
+    drawRaised(S, pics, fore, side);
+    sc.restore();
+  }
   const ga = gunAng || restAngles(def); // light weapons sit between hull and rig
   def.weaponSlots.forEach((ws, i) => {
     if (!def._wp[i]) return;
@@ -16079,7 +17294,7 @@ function drawShipSprite(def, x, y, th, k, heel, gunAng, spd, o) {
       sc.save();
       sc.translate(x, y);
       sc.rotate(th + wob);
-      sc.scale(k * pitch, k * beam);
+      sc.scale(k, ky);
       sc.translate(gx, gy);
       const wp = def._wp[i],
         L = wp && wp.melee && def._lunge && def._lunge[i],
@@ -16103,8 +17318,7 @@ function drawShipSprite(def, x, y, th, k, heel, gunAng, spd, o) {
           sc.translate(e * 2, 0);
         }
       }
-      if (wp.kick && def._shot) sc.translate(-gunKick(wp, time - def._shot[i]), 0);
-      sc.drawImage(gunPicture(G, def, i), -G.px, -G.py);
+      drawGun(G, wp, def, i);
       sc.restore();
     }
   });
@@ -16112,24 +17326,25 @@ function drawShipSprite(def, x, y, th, k, heel, gunAng, spd, o) {
     sc.save();
     sc.translate(x, y);
     sc.rotate(th + wob);
-    sc.scale(k * pitch, k * beam);
+    sc.scale(k, ky);
     drawTrebuchet(o, def);
     sc.restore();
   }
-  // rig is higher up: a bit bigger (perspective) and leans with the heel – no fixed sideways offset
-  const lean = heel * 3.2 * k,
-    c = Math.cos(th),
-    sn = Math.sin(th);
-  const rx = k * pitch * RIG_RISE,
-    ry = k * beam * RIG_RISE,
-    lay = (img) => put(img, -sn * lean, c * lean, th + wob, rx, ry);
+  // rig is higher up: a bit bigger (perspective), and it leans the most
+  const rx = k * RIG_RISE,
+    ry = ky * RIG_RISE,
+    high = topHeight(def),
+    up = (h) => [(c * fore - sn * side) * h * k, (sn * fore + c * side) * h * k],
+    [lx, ly] = up(high),
+    lay = (img, h = high) => put(img, ...up(h), th + wob, rx, ry);
   if (!S.sails.length && !def.flags) {
     lay(pics.top);
     drawHeals(o, 'top', lay);
     sc.save();
-    sc.translate(x - sn * lean, y + c * lean);
+    sc.translate(x + lx, y + ly);
     sc.rotate(th + wob);
     sc.scale(rx, ry);
+    sc.translate(-fore * high, -side * high); // lanterns stand on the rail, not up the mast
     drawLamps(def);
     sc.restore();
     return;
@@ -16137,18 +17352,20 @@ function drawShipSprite(def, x, y, th, k, heel, gunAng, spd, o) {
   const q = clothOf(o || def, def, th, spd),
     ph = (q.ph | 0) % 16,
     swing = Math.max(-0.2, Math.min(0.2, -q.w * 0.3));
-  if (def.viking) lay(S.low);
+  if (def.viking) lay(S.low, high * HIGH.sails);
   sc.save();
-  sc.translate(x - sn * lean, y + c * lean);
+  sc.translate(x + lx, y + ly);
   sc.rotate(th + wob);
   sc.scale(rx, ry);
   if (o && o.cloth !== undefined) sc.globalAlpha = A0 * o.cloth; // burning away
-  S.sails.forEach((m, i) => {
-    const p2 = (ph + i * 5) % 16,
+  const tear = tearOf(o);
+  S.sails.forEach((m0, i) => {
+    const m = tear.stage ? tornSail(S, m0, tear.stage, tear.hot) : m0,
+      p2 = ((ph + i * 5) % 16) & (tear.stage ? 14 : 15), // torn ones move in half as many steps: there are more pictures of them
       lv = m.kind === 'fa' ? Math.round(q.side * Math.max(2, q.lv)) : q.lv;
     sc.save();
     const at = sailPivot(m);
-    sc.translate(at, 0);
+    sc.translate(at + fore * high * (HIGH.sails - 1), side * high * (HIGH.sails - 1)); // sails hang lower than the mast tops
     if (m.yard) sc.rotate(-q.side * LATEEN_SLANT + swing);
     else sc.rotate(m.kind === 'fa' ? q.side * 0.16 * (1.3 - Math.min(1, q.fill)) : swing);
     sc.drawImage(sailFrame(S, m, lv, p2), -S.ox - at, -S.oy);
@@ -16159,12 +17376,14 @@ function drawShipSprite(def, x, y, th, k, heel, gunAng, spd, o) {
   drawHeals(o, 'top', (img) => sc.drawImage(img, -S.ox, -S.oy));
   (def.flags || []).forEach(([fx, fy, look], i) => {
     sc.save();
-    sc.translate(fx, fy);
+    sc.translate(fx + fore * high * (HIGH.flags - 1), fy + side * high * (HIGH.flags - 1));
     sc.rotate(q.fa - th - wob);
-    sc.drawImage(flagFrame(q.W < 22 ? 0 : q.W < 45 ? 1 : 2, ((((q.fp | 0) + i * 3) % 8) + 8) % 8, look), -1.5, -6);
+    const pic = flagFrame(q.W < 22 ? 0 : q.W < 45 ? 1 : 2, ((((q.fp | 0) + i * 3) % 8) + 8) % 8, look);
+    sc.drawImage(pic, -1.5, (1 - pic.height) / 2);
     sc.restore();
   });
   if (def.hooks && !(mode === 'game' && o && o.hk)) drawHooks(def); // in battle: drawShipHooks
+  sc.translate(-fore * high, -side * high); // lanterns stand on the rail, not up the mast
   drawLamps(def);
   sc.restore();
 }
@@ -16300,6 +17519,7 @@ function drawClouds(k) {
     oy = wrap(cam.y - vh / 2 / k - Math.sin(a) * v * sky.t - sky.seed * 3);
   sc.save();
   sc.imageSmoothingEnabled = false;
+  if (NIGHT && sky.w.night) sc.globalAlpha = 0.35; // the dark itself is deeper then, and lanterns should still light their ship
   for (let y = -oy; y < vh / k; y += size)
     for (let x = -ox; x < vw / k; x += size) sc.drawImage(cloudPic(sky.id), x * k, y * k, size * k, size * k);
   sc.restore();
@@ -16367,6 +17587,52 @@ function showWind() {
   $('wnd').textContent = lv;
   $('wdir').style.transform = `rotate(${deg}deg)`;
   $('windr').classList.toggle('gust', wind.gust > 0.15);
+}
+
+/* ═════ render/rain.js ═════ */
+/* RAIN: drops falling on the sea, each ending in a little splash. Nothing is stored: where drop i lands follows from its number and the clock, and all drops
+   go to the screen in two strokes. How many there are is `rain` in WEATHERS. */
+const RAIN_FALL = 0.62, // s from one drop to the next in the same place in the list
+  RAIN_LAND = 0.6; // the part of that it is in the air; then it splashes
+const rainSpot = (i, n) => {
+  const v = Math.sin(i * 127.1 + n * 311.7) * 43758.5453;
+  return v - Math.floor(v);
+};
+function drawRain(k) {
+  if (!sky || !sky.w.rain) return;
+  const w = vw + 80,
+    h = vh + 80,
+    count = Math.min(700, Math.round((sky.w.rain * w * h) / 1e6)), // the same thickness on every screen
+    wrap = (v, size) => (((v % size) + size) % size) - 40,
+    px = clamp(k * 0.8, 1, 3),
+    blow = 10 + (wind.lv + wind.gust * 4) * 4, // it comes in slanting with the wind
+    sx = Math.cos(wind.dir) * blow,
+    sy = Math.sin(wind.dir) * blow * 0.6 + 46,
+    hits = new Path2D();
+  sc.beginPath();
+  for (let i = 0; i < count; i++) {
+    const t = time / RAIN_FALL + i * 0.6180339,
+      n = Math.floor(t) % 997,
+      u = t - Math.floor(t),
+      x = wrap(rainSpot(i, n) * w - cam.x * k, w), // fixed to the sea while it falls
+      y = wrap(rainSpot(i + 0.5, n) * h - cam.y * k, h);
+    if (u < RAIN_LAND) {
+      const up = (1 - u / RAIN_LAND) * 2.2;
+      sc.moveTo(x - sx * up, y - sy * up);
+      sc.lineTo(x - sx * (up + 0.55), y - sy * (up + 0.55));
+    } else {
+      const r = (1 + ((u - RAIN_LAND) / (1 - RAIN_LAND)) * 2.4) * px;
+      hits.rect(x - r - px, y - px / 2, px, px);
+      hits.rect(x + r, y - px / 2, px, px);
+      hits.rect(x - px / 2, y - r * 0.7 - px / 2, px, px);
+    }
+  }
+  sc.lineCap = 'butt';
+  sc.lineWidth = px * 0.75;
+  sc.strokeStyle = 'rgba(190,212,238,.5)';
+  sc.stroke();
+  sc.fillStyle = 'rgba(205,226,248,.65)';
+  sc.fill(hits);
 }
 
 /* ═════ render/rifled-shell.js ═════ */
@@ -16692,7 +17958,7 @@ function drawGame() {
           ang = f.th + b.a,
           L = ((11 * k) / 3) * 1.6;
         sc.globalAlpha = Math.min(1, (14 - b.age) / 2);
-        drawBolt(tx, ty, ang, L, false, true);
+        drawBolt(tx, ty, ang, L * 0.8, L * 0.075, true);
         sc.fillStyle = '#3a3f46';
         sc.fillRect(tx - 1.5, ty - 1.5, 3, 3);
       }
@@ -16835,16 +18101,8 @@ function drawGame() {
     if (sh.w.stick) {
       const ang = Math.atan2(sh.y1 - sh.y0, sh.x1 - sh.x0),
         big = sh.w.cls !== 'light',
-        L = big ? pz(21, 9.5) : pz(18, 8);
-      sc.globalAlpha = 0.6; // a pale streak behind it
-      sc.strokeStyle = '#ffffff';
-      sc.lineWidth = pz(1.8, 0.8);
-      sc.beginPath();
-      sc.moveTo(x - Math.cos(ang) * L * 3, y0 - lift - Math.sin(ang) * L * 3);
-      sc.lineTo(x - Math.cos(ang) * L, y0 - lift - Math.sin(ang) * L);
-      sc.stroke();
-      sc.globalAlpha = 1;
-      drawBolt(x, y0 - lift, ang, L, big);
+        L = big ? pz(27, 11) : pz(21, 8.6);
+      drawFlyingBolt(x, y0 + 2 * U, lift + 2 * U, ang, L, big ? pz(2.1, 0.8) : pz(1.6, 0.62));
       continue;
     }
     if (sh.w.silent) {
@@ -16944,21 +18202,22 @@ function drawGame() {
       drawRifledShell(sh, x, y0, lift, k, U);
       continue;
     }
+    const ball = sh.w.ball || 1;
     sh.trail.forEach(([tx, ty, tz], n) => {
       const [a, b] = S2(tx, ty),
         l = tz * (sh.ppm || ship.def.pxPerM) * k * 0.35; // fading smoke trail
       sc.globalAlpha = (n / sh.trail.length) * 0.5;
       sc.fillStyle = '#e9edf2';
-      const r = pz(1.5, 0.5);
+      const r = pz(1.5, 0.5) * ball;
       sc.fillRect(a - r, b - l - r, r * 2, r * 2);
     });
     sc.globalAlpha = 1;
     sc.fillStyle = 'rgba(2,19,64,.55)';
     sc.beginPath();
-    sc.ellipse(x, y, pz(4, 1.3), pz(3, 1), 0, 0, 6.283);
+    sc.ellipse(x, y, pz(4, 1.3) * ball, pz(3, 1) * ball, 0, 0, 6.283);
     sc.fill(); // shadow on the water
     const hot = sh.u >= sh.zs,
-      R0 = pz(5, 1.7);
+      R0 = pz(5, 1.7) * ball;
     sc.fillStyle = '#1a1208';
     sc.beginPath();
     sc.arc(x, y - lift, R0 + 1.5 * U, 0, 6.283);
@@ -16986,6 +18245,7 @@ function drawGame() {
   }
   sc.globalAlpha = 1;
   drawSiegeBlasts(k);
+  drawRain(k);
   drawLight();
   onTop(() => {
     drawPops();
@@ -17011,8 +18271,7 @@ function drawArcs(px, py) {
   ship.def.weaponSlots.forEach((ws) => {
     const wp = weaponOfSlot(ship.def.weaponSlots.indexOf(ws));
     if (!wp) return;
-    const n = ship.th + facingOf(ws),
-      h = (ws.traverse * Math.PI) / 360,
+    const h = (ws.traverse * Math.PI) / 360,
       Rr = reachPx(wp, ship.def, ship.def.weaponSlots.indexOf(ws)) * k;
     sc.fillStyle = 'rgba(255,255,255,.045)';
     sc.strokeStyle = 'rgba(255,255,255,.22)';
@@ -17020,16 +18279,17 @@ function drawArcs(px, py) {
     sc.setLineDash([3, 6]);
     const c = Math.cos(ship.th),
       sn = Math.sin(ship.th);
-    for (const [mx, my] of wp.auto ? mountsOf(ship.def, ws) : [[0, 0]]) {
-      const x = px + (c * mx - sn * my) * k,
-        y = py + (sn * mx + c * my) * k; // a pole's reach is measured from the man holding it
-      sc.beginPath();
-      sc.moveTo(x, y);
-      sc.arc(x, y, Rr, n - h, n + h);
-      sc.closePath();
-      sc.fill();
-      sc.stroke();
-    }
+    for (const n of facingsOf(ws).map((f) => ship.th + f))
+      for (const [mx, my] of wp.auto ? mountsOf(ship.def, ws) : [[0, 0]]) {
+        const x = px + (c * mx - sn * my) * k,
+          y = py + (sn * mx + c * my) * k; // a pole's reach is measured from the man holding it
+        sc.beginPath();
+        sc.moveTo(x, y);
+        sc.arc(x, y, Rr, n - h, n + h);
+        sc.closePath();
+        sc.fill();
+        sc.stroke();
+      }
   });
   sc.restore();
 }
@@ -17241,9 +18501,9 @@ function lightList() {
       add(
         e.x + c * b.lx - n * b.ly,
         e.y + n * b.lx + c * b.ly,
-        (50 + 75 * b.s) * fl(i * 3),
+        (54 + 80 * b.s) * fl(i * 3),
         FLAME,
-        0.8 * Math.min(1, b.s * 1.6),
+        0.9 * Math.min(1, b.s * 1.6),
       );
     }
   } // ships on fire
@@ -17284,7 +18544,7 @@ function shareLight(L) {
 function drawLight() {
   const L = lightList();
   const hot = L.reduce((n, l) => n + (l[3] === WARM ? 0 : l[4]), 0),
-    tint = Math.min(NIGHT ? 0.2 : 0.12, (NIGHT ? 0.9 : 0.5) / Math.max(1, hot)); // many flames share one glow, so a big fire never whites out the ship under it
+    tint = Math.min(NIGHT ? 0.23 : 0.14, (NIGHT ? 1 : 0.58) / Math.max(1, hot)); // many flames share one glow, so a big fire never whites out the ship under it
   sc.save();
   sc.imageSmoothingEnabled = false;
   sc.globalCompositeOperation = 'lighter';
@@ -17310,7 +18570,7 @@ function drawLight() {
   dkc.style.transform = `translate3d(${vw / 2 + (x0 * B - cam.x) * scale}px,${vh / 2 + (y0 * B - cam.y) * scale}px,0)`;
   dk.globalCompositeOperation = 'source-over';
   dk.globalAlpha = 1;
-  dk.fillStyle = '#35457a';
+  dk.fillStyle = (sky && sky.w.night) || '#35457a';
   dk.fillRect(0, 0, nx, ny);
   dk.globalCompositeOperation = 'lighter';
   dk.imageSmoothingEnabled = false;
@@ -17636,7 +18896,9 @@ Object.assign(net, {
   cv: 3,
   guard: 3, // the castle level of the match being played
   ft: 1,
+  fg: 1, // do their guns shoot? 0 or 1
   forts: true, // are there forts and towers in the match being played?
+  fortGuns: true, // and do they shoot?
   len: 1, // the length of the match being played
   clock: 0,
   timeUp: null,
@@ -17818,7 +19080,7 @@ function packShots(p, shots, e) {
     p.int(s.ax - Math.round(e.x)).int(s.ay - Math.round(e.y));
     p.angle(s.dir, FINE);
     p.num(s.want).int(s.pierce).num(s.seed);
-    p.num(s.heat * 100);
+    p.num(s.heat * 100).num((s.boost - 1) * 100);
   });
 }
 function unpackShip(p) {
@@ -17857,6 +19119,7 @@ function readShots(p, x, y) {
     s.pierce = p.int();
     s.seed = p.num();
     s.heat = p.num() / 100;
+    s.boost = 1 + p.num() / 100;
     return s;
   });
 }
@@ -17879,6 +19142,7 @@ const volley = (seq, slot, w, e, a, pierce, seed) => ({
   pierce,
   seed,
   heat: a.h || 0,
+  boost: e.boost || 1,
   sends: 0,
 });
 
@@ -18076,6 +19340,7 @@ function netSend(force) {
       nt: host ? net.nt : null, // night?
       ml: host ? net.ml : null, // how long matches last, as a place in MATCH_MINUTES
       ft: host ? net.ft : null, // forts and towers on the islands? 0 or 1
+      fg: host ? net.fg : null, // do the forts and towers shoot? 0 or 1
       cv: host ? net.cv : null, // how strong the weapons of castles and forts are
       mc: host && net.inMatch ? Math.round(matchTime()) : null, // the match clock
       tu: host && net.inMatch ? net.timeUp : null, // who won when time ran out
@@ -18212,7 +19477,7 @@ function remoteFire(f, s) {
   // rebuild another player's volley from its seed
   const w = weaponAt(s.id, f.def.lv || LV_MAX);
   if (!w || !f.def.weaponSlots[s.slot]) return;
-  const S = { def: f.def, x: s.x, y: s.y, th: s.th, gunAng: [] };
+  const S = { def: f.def, x: s.x, y: s.y, th: s.th, gunAng: [], boost: s.boost };
   S.gunAng[s.slot] = s.gun;
   const a = { x: s.ax, y: s.ay, ux: Math.cos(s.dir), uy: Math.sin(s.dir), want: s.want, h: s.heat };
   for (const sh of genShots(S, s.slot, w, a, s.pierce, mulberry(s.seed))) {
@@ -18534,7 +19799,11 @@ function botPick() {
   if (window.__botShip) return shipById(window.__botShip);
   const L = SHIPS.filter((d) => !d.codeOnly || d.botWeight).map((d) => ({
     d,
-    w: 100 * (24 / d.lengthM) * (d.rarity === 'rare' ? 0.5 : d.rarity === 'uncommon' ? 0.75 : 1) * (d.botWeight || 1),
+    w:
+      100 *
+      (24 / d.lengthM) *
+      (d.rarity === 'legendary' ? 0.4 : d.rarity === 'rare' ? 0.5 : d.rarity === 'uncommon' ? 0.75 : 1) *
+      (d.botWeight || 1),
   }));
   let r = Math.random() * L.reduce((a, x) => a + x.w, 0);
   for (const x of L) {
@@ -18584,7 +19853,7 @@ function botGear(f) {
     heel: 0,
     burns: null,
     fireAcc: null,
-    style: bs > 0 ? 'broadside' : 'bow',
+    style: def.botStyle || (bs > 0 ? 'broadside' : 'bow'),
     gs: def.weaponSlots.map((ws, i) => ({ ammo: (def._wp[i] || {}).ammo || 1, cd: 2 + Math.random() * 2 })),
     rng: Math.max(40, ...def._wp.filter(Boolean).map(bestRange)) * def.pxPerM,
   });
@@ -19173,7 +20442,7 @@ function botThink(f, dt) {
       g = f.gs[i];
     if (!w || !g) continue;
     g.cd -= dt;
-    const fac = facingOf(ws),
+    const fac = facingFor(ws, T ? Math.atan2(T.y - f.y, T.x - f.x) - f.th : f.gunAng[i]),
       half = (ws.traverse * Math.PI) / 360;
     if (!T) {
       f.gunAng[i] += clamp(wrapPI(fac - f.gunAng[i]), -2 * dt, 2 * dt);
@@ -19201,7 +20470,8 @@ function botThink(f, dt) {
       d0 <= reachPx(w, def, i) * 0.97 &&
       d0 > Math.max(24, (w.minRange || 0) * pxm)
     ) {
-      const a = { x: ax, y: ay, ux: Math.cos(bearing), uy: Math.sin(bearing), want: d0, h: g.h || 0 },
+      // prettier-ignore
+      const a = { x: ax, y: ay, ux: Math.cos(bearing), uy: Math.sin(bearing), want: d0, h: g.h || barrelTurn(w, g.ammo) },
         pr =
           (w.pierce || 0) +
           ((ABILITIES[def.ability] || {}).pierceBonus && f.abT > 0 ? ABILITIES[def.ability].pierceBonus : 0),
@@ -19357,7 +20627,8 @@ function botAbility(f, dt) {
     else if (ab.kind === 'aura')
       go =
         near &&
-        (hf < 0.85 ||
+        (ab.damageMul ||
+          hf < 0.85 ||
           pf < 0.6 ||
           cb.foes.some(
             (g) =>
@@ -19948,6 +21219,7 @@ function enterMatch(hm) {
   net.castleNews = null;
   net.guard = set.cv;
   net.forts = set.ft !== 0;
+  net.fortGuns = set.fg !== 0;
   setMap(net.mp, net.nt, net.gm === 2 ? castleKinds() : null, net.forts);
   setSky(isHost() ? net.wx : hp0 && hp0.presence.wx);
   net.fl = [
@@ -20157,8 +21429,8 @@ function lobRender(force) {
           net.code,
           net.team,
           lobbyPeers().map(({ peer, presence: q }) => [peer, q.n, q.tm, q.lf, q.hs, q.t0, q.ho]),
-          [host.gm, host.mp, host.nt, host.bn, host.bd, host.we, host.ml, host.cv, host.ft],
-          [net.hs, net.gm, net.mp, net.nt, net.bn, net.bd, net.we, net.ml, net.cv, net.ft],
+          [host.gm, host.mp, host.nt, host.bn, host.bd, host.we, host.ml, host.cv, host.ft, host.fg],
+          [net.hs, net.gm, net.mp, net.nt, net.bn, net.bd, net.we, net.ml, net.cv, net.ft, net.fg],
         ])
       : JSON.stringify([net.status, !!net.main, lobbyList()]);
   if (!force && sig === net.lobSig && P.firstChild) return;
@@ -20322,6 +21594,19 @@ function drawLobby(P) {
           of.ft === 0 ? 0 : 1,
           set('ft'),
         ),
+        ...(of.ft === 0
+          ? []
+          : [
+              lobPick(
+                'FORT AND TOWER GUNS',
+                [
+                  ['OFF', 'THEY STAND THERE BUT NEVER SHOOT · CASTLES STILL DO'],
+                  ['ON', 'THEY SHOOT AT ENEMIES'],
+                ],
+                of.fg === 0 ? 0 : 1,
+                set('fg'),
+              ),
+            ]),
       );
   }
   P.append(
