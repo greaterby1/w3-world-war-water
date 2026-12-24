@@ -314,6 +314,9 @@
   #tscore .note{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:4px;padding:3px 8px;font-size:7px;color:#ffd37a;background:rgba(8,16,32,.7)}#tscore .note:empty{display:none}
   #tscore em{font-style:normal}@media (max-width:860px){#tscore em{display:none}#tscore .side{width:150px;padding:5px 7px}}
   @media (max-width:640px){#tscore{left:14px;top:168px;transform:none;flex-direction:column}#tscore .note{position:static;transform:none;margin:0;white-space:normal;width:150px;box-sizing:border-box}}
+  #feed{position:absolute;left:14px;top:122px;display:flex;flex-direction:column;align-items:flex-start;gap:3px;font-size:8px;pointer-events:none;max-width:44vw}
+  #feed div{display:flex;gap:7px;align-items:center;padding:4px 7px;background:rgba(8,16,32,.62);white-space:nowrap}#feed div.me{outline:1px solid #ffd37a;background:rgba(40,34,20,.75)}
+  #feed .how{color:#ffe7b0;font-size:7px;padding:2px 4px;background:rgba(255,255,255,.1)}#feed .t0{color:var(--soft0)}#feed .t1{color:var(--soft1)}
   #alert{position:absolute;top:78px;left:50%;transform:translateX(-50%);opacity:0;padding:8px 14px;font-size:10px;letter-spacing:.06em;white-space:nowrap;color:#ffe7b0;background:rgba(8,16,32,.85);border-left:4px solid #ffd37a;border-right:4px solid #ffd37a;pointer-events:none;transition:opacity .4s}
   #alert.on{opacity:1;animation:alertin .3s ease-out}#alert.t0{border-color:var(--team0)}#alert.t1{border-color:var(--team1)}
   @keyframes alertin{from{transform:translate(-50%,-14px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
@@ -383,7 +386,7 @@
   <div id="bbar"><div id="rls0"></div><div id="bmid"><div id="rlsM"></div><button id="patch" class="ready"><b id="pname">PATCH</b><span id="pst">READY</span><u>E</u></button></div><div id="rls1"></div></div>
   <canvas id="map" width="360" height="360" title="Map [M]"></canvas>
   <div id="readout">SPEED <span id="spd">0.0</span> KN<br>HDG <span id="hdg">000</span>°<div id="windr" style="display:none">WIND <span id="wnd"></span><i id="wdir"></i></div></div>
-  <div id="hpd" class="hpd"></div><div id="tgt" class="hpd"></div><div id="tscore"></div><div id="alert"></div><div id="elim"></div>
+  <div id="hpd" class="hpd"></div><div id="tgt" class="hpd"></div><div id="tscore"></div><div id="alert"></div><div id="feed"></div><div id="elim"></div>
   <div id="gmenu"><button id="gmleave">RETURN TO MENU</button><button id="boxes">SEE HITBOXES</button><button id="scuttle">SCUTTLE SHIP</button></div>
   <div id="help"><span class="kb">W/S sails · A/D rudder · mouse aim + click to fire · E ability<br></span>touch: left stick steers · right stick aims (held ~3s) · press its centre to fire</div>
 </div>
@@ -1743,7 +1746,7 @@ const SHIP_SPECS = [
   {
     id: 'galleon',
     stock: ['carronade', 'carronade'],
-    price: 33000,
+    price: 38000,
     rarity: 'rare',
     name: 'Galleon',
     cls: 'Spanish Galleon',
@@ -1927,7 +1930,7 @@ const SHIP_SPECS = [
   {
     id: 'dromon',
     stock: ['casemate', 'casemate'],
-    price: 18000,
+    price: 23000,
     rarity: 'rare',
     name: 'Dromon',
     cls: 'Byzantine Galley',
@@ -2015,7 +2018,7 @@ const SHIP_SPECS = [
   {
     id: 'atakebune',
     stock: ['carronade', 'carronade', 'flecher_m'],
-    price: 25000,
+    price: 30000,
     rarity: 'rare',
     name: 'Atakebune',
     cls: 'Armoured Warship',
@@ -2075,7 +2078,7 @@ const SHIP_SPECS = [
   {
     id: 'virginia',
     stock: ['casemate', 'casemate', 'carronade', 'carronade'],
-    price: 30000,
+    price: 35000,
     rarity: 'rare',
     material: 'metal',
     name: 'Virginia Ironclad',
@@ -2137,7 +2140,7 @@ const SHIP_SPECS = [
   {
     id: 'trireme',
     stock: ['casemate', 'carronade'],
-    price: 21000,
+    price: 26000,
     rarity: 'rare',
     name: 'Trireme',
     cls: 'Greek War Galley',
@@ -2454,7 +2457,7 @@ const SHIP_SPECS = [
     id: 'tudor',
     botWeight: 0.7,
     stock: ['carronade', 'carronade'],
-    price: 27000,
+    price: 32000,
     rarity: 'rare',
     name: 'Tudor Carrack',
     cls: 'English Carrack',
@@ -2566,7 +2569,7 @@ const SHIP_SPECS = [
   {
     id: 'tarida', // its first name: saved games know it by this
     stock: ['carronade', 'carronade'],
-    price: 25000,
+    price: 30000,
     rarity: 'rare',
     name: 'Lou Chuan',
     cls: 'Tower Ship',
@@ -7441,7 +7444,7 @@ function shipThumb(def) {
 }
 
 /* ═════ menu/shop.js ═════ */
-const START_GOLD = 1500000;
+const START_GOLD = 100000;
 let gold = START_GOLD,
   invTab = 'inv';
 const fmtG = (n) => n.toLocaleString('en-US');
@@ -7545,6 +7548,65 @@ function sellShip(d) {
   return true;
 }
 
+/* ═════ menu/codes.js ═════ */
+/* CODES typed into the settings. Each works `uses` times per save (menu/save.js keeps the count). give() returns what to say */
+const CODES = {
+  aoe2: {
+    uses: 1,
+    give() {
+      gold += 100000;
+      setGold();
+      return '+100,000 G';
+    },
+  },
+  ironsides: {
+    uses: 2,
+    give() {
+      const d = shipById('predreadnought');
+      fleet.push(mkInst(d.id, noGuns(d)));
+      if (invCtx) buildInv();
+      return 'PRE-DREADNOUGHT ADDED';
+    },
+  },
+};
+let codesUsed = {}, // code → how many times
+  codesFree = false; // no limits, for the people who made the game
+const FREE_KEYS = [694803815, 2374569143]; // scrambled, because anyone can read this file: the code and the player's name together
+function scramble(text) {
+  let n = 5381;
+  for (let turn = 0; turn < 3; turn++) for (const c of text) n = (Math.imul(n, 33) ^ c.charCodeAt(0)) >>> 0;
+  return n;
+}
+function useCode(text) {
+  if (FREE_KEYS.includes(scramble(text + '|' + net.name.trim().toLowerCase()))) {
+    codesFree = true;
+    return 'NO MORE LIMITS ON CODES';
+  }
+  const code = Object.keys(CODES).find((c) => c === text);
+  if (!code) return 'INVALID CODE';
+  if (codesFree) return CODES[code].give();
+  const left = CODES[code].uses - (codesUsed[code] || 0);
+  if (left <= 0) return 'CODE ALREADY USED';
+  codesUsed[code] = (codesUsed[code] || 0) + 1;
+  return CODES[code].give() + (left > 1 ? ' · CODE WORKS ' + (left - 1) + ' MORE TIME' + (left > 2 ? 'S' : '') : '');
+}
+function goodCodes(o) {
+  // from a save
+  const out = {};
+  for (const c in CODES) if (o && o[c] > 0) out[c] = Math.round(o[c]);
+  return out;
+}
+$('codein').addEventListener('keydown', (e) => {
+  e.stopPropagation();
+  if (e.key === 'Enter') $('codego').click();
+});
+$('codein').addEventListener('keyup', (e) => e.stopPropagation());
+$('codego').onclick = () => {
+  const text = $('codein').value.trim().toLowerCase();
+  $('codein').value = '';
+  if (text) toast(useCode(text));
+};
+
 /* ═════ menu/save.js ═════ */
 /* SAVING: your gold, ships, guns, their levels, what is fitted where and which ships are in the hangar are kept in this browser under 'w3save', so they are still
    there after an update. Everything is written by its id, never by its place in a list, so new ships and weapons can be added freely.
@@ -7564,6 +7626,8 @@ function packSave() {
     ships: fleet.map((d) => [d.id, d.lv, d.lo.map((uid) => spot(place, uid))]), // each slot: which of the guns above
     hangar: garage.map((d) => spot(ships, d)),
     lost: saveLost,
+    codes: codesUsed,
+    free: codesFree,
   });
 }
 const goodLevel = (n) => clamp(Math.round(n) || 1, 1, LV_MAX);
@@ -7602,11 +7666,15 @@ function unpackSave(text) {
     found: back.ships.map(([id, lv]) => ({ id, lv: goodLevel(lv), lo: noGuns(shipById(id)) })),
     hangar: s.hangar,
     lost,
+    codes: goodCodes(s.codes),
+    free: s.free === true,
   };
 }
 function useSave(s) {
   gold = s.gold;
   saveLost = s.lost;
+  codesUsed = s.codes;
+  codesFree = s.free;
   inventory.splice(0, inventory.length, ...s.guns);
   const make = (q) => q && mkInst(q.id, q.lo, q.lv),
     ships = s.ships.map(make);
@@ -7710,8 +7778,8 @@ function paintCrate(kind, P) {
    A spec with crateChance (percent) always gets exactly that chance, special editions included; the other ships share the rest. */
 // A ship crate costs a little more than its ships sell for on average (sell.js), so opening and selling never makes gold in the long run. The self-test checks it.
 const CRATES = [
-  { id: 'wooden', name: 'Wooden Ship Crate', price: 5500, material: 'wood', blurb: 'ANY WOODEN SHIP' },
-  { id: 'ironclads', name: 'Ancient Ironclads', price: 5800, material: 'metal', blurb: 'ONE OF THE METAL SHIPS' },
+  { id: 'wooden', name: 'Wooden Ship Crate', price: 6400, material: 'wood', blurb: 'ANY WOODEN SHIP' },
+  { id: 'ironclads', name: 'Ancient Ironclads', price: 6000, material: 'metal', blurb: 'ONE OF THE METAL SHIPS' },
   {
     id: 'lights',
     name: 'Light Weapons Crate',
@@ -8243,27 +8311,6 @@ $('settx').onclick = () => $('sett').classList.remove('on');
 $('sett').addEventListener('pointerdown', (e) => {
   if (e.target === $('sett')) $('sett').classList.remove('on');
 });
-$('codein').addEventListener('keydown', (e) => {
-  e.stopPropagation();
-  if (e.key === 'Enter') $('codego').click();
-});
-$('codein').addEventListener('keyup', (e) => e.stopPropagation());
-$('codego').onclick = () => {
-  const v = $('codein').value.trim().toLowerCase();
-  $('codein').value = '';
-  if (v === 'aoe2') {
-    gold += 100000;
-    setGold();
-    toast('+100,000 G');
-  } else if (v === 'ironsides') {
-    const d = shipById('predreadnought');
-    if (d) {
-      fleet.push(mkInst(d.id, noGuns(d)));
-      toast('PRE-DREADNOUGHT ADDED');
-    }
-    if (invCtx) buildInv();
-  } else if (v) toast('INVALID CODE');
-};
 function setView(d) {
   // d = +1 sees farther, −1 comes closer, 0 just refreshes the label
   viewM = VIEWS[clamp(VIEWS.indexOf(viewM) + d, 0, VIEWS.length - 1)];
@@ -9397,7 +9444,7 @@ function blastStep(dt) {
     };
     if (!b.mine && !cb.dead && (!online || b.team !== net.team)) {
       const p = reached(ship);
-      if (p) hullHit(b.dmg, p.bx, p.by, b.by);
+      if (p) dealtBy('blast', () => hullHit(b.dmg, p.bx, p.by, b.by));
     } // every game judges its own ship; the host also judges the bots
     for (const f of cb.foes.slice()) {
       if (!f.alive || f.rig !== undefined || (online ? f.team === b.team || !(b.mine || (f.bot && net.isH)) : !b.mine))
@@ -9405,7 +9452,7 @@ function blastStep(dt) {
       const p = reached(f);
       if (p) {
         if (b.mine) f.myHitT = performance.now();
-        hurtFoe(f, b.dmg, p.bx, p.by, b.by);
+        dealtBy('blast', () => hurtFoe(f, b.dmg, p.bx, p.by, b.by));
       }
     }
   }
@@ -11616,6 +11663,36 @@ function emitShots(i, w, a) {
   ship.w += Math.sign(Math.sin(ga)) * (w.direct ? 0.004 : 0.01); // recoil
 }
 
+/* ═════ combat/causes.js ═════ */
+/* What damage comes from. Whatever deals damage says so: dealtBy(what, () => ...the damage...), with a weapon's id or one of HOWS. combat/stats.js writes it down for the
+   kill feed. A new weapon needs nothing; a new kind of attack is one more entry at the END of HOWS (its place in the list is what is sent). */
+const HOWS = {
+  crash: 'CRASH',
+  ram: 'RAM',
+  fire: 'FIRE',
+  hooks: 'HOOKS',
+  raid: 'RAID',
+  blast: 'EXPLOSION',
+};
+let dealing = ''; // what the damage being dealt right now comes from
+function dealtBy(how, deal) {
+  const was = dealing;
+  dealing = how;
+  try {
+    return deal();
+  } finally {
+    dealing = was;
+  }
+}
+const HOW_SPARE = 20; // numbers below this are for HOWS, weapons come after
+const howCode = (how) =>
+  HOWS[how] ? Object.keys(HOWS).indexOf(how) + 1 : WEAPONS[how] ? HOW_SPARE + weaponIds().indexOf(how) : 0;
+const howOf = (code) => (code >= HOW_SPARE ? weaponIds()[code - HOW_SPARE] : Object.keys(HOWS)[code - 1]) || '';
+const howName = (code) => {
+  const how = howOf(code);
+  return HOWS[how] || (WEAPONS[how] ? WEAPONS[how].name.toUpperCase() : '');
+};
+
 /* ═════ combat/stats.js ═════ */
 /* Who did what in this match. Each game writes down the damage it takes off the ships it is in charge of (its own; the host also has the bots and
    flag rigs), under the id of whoever dealt it, and shares that list. Adding up everybody's lists gives the totals (see online/match-stats.js). */
@@ -11627,17 +11704,25 @@ const tallyOf = (id) => tally[id] || (tally[id] = { armor: 0, hull: 0, kills: 0,
 const counting = () => net.inMatch && !net.over;
 const isBase = (id) => String(id).startsWith('rig'); // a castle's own guns score for nobody
 function creditDamage(by, e, armor, hull) {
-  if (!by || !counting() || isBase(by) || !(armor > 0 || hull > 0)) return;
-  e.lastHit = { by, t: performance.now() };
+  if (!by || !counting() || !(armor > 0 || hull > 0)) return;
+  e.lastBy = { by, how: dealing };
+  if (isBase(by)) return;
+  e.lastHit = { by, t: performance.now(), how: dealing };
   const s = tallyOf(by);
   s.armor += Math.max(0, armor);
   s.hull += Math.max(0, hull);
 }
 function creditKill(by, e) {
-  const last = e.lastHit;
-  e.lastHit = null;
+  const last = e.lastHit,
+    now = e.lastBy;
+  e.lastHit = e.lastBy = null;
   if (!counting()) return;
-  if (!by && last && performance.now() - last.t < ASSIST_TIME) by = last.by;
+  let how = now && now.by === by ? now.how : dealing;
+  if (!by && last && performance.now() - last.t < ASSIST_TIME) {
+    by = last.by;
+    how = last.how;
+  }
+  noteKill(e, by, how);
   if (by && !isBase(by)) tallyOf(by).kills++;
 }
 function creditFlag(id) {
@@ -11849,7 +11934,7 @@ function damageFoe(f, z, w, x, y, pr) {
   // one of your own shots lands. The flag rig has no armor: the whole hit lands
   const [hull, armor] =
     f.rig !== undefined ? [w.damage, 0] : armorHit(f, w.damage, pr !== undefined ? pr : w.pierce || 0, x, y);
-  hurtFoe(f, hull, x, y, myId(), armor);
+  dealtBy(w.id, () => hurtFoe(f, hull, x, y, myId(), armor));
 }
 function stickBolt(f, x, y, ang) {
   // remember where a bolt went in, in the target's own frame so it rides along
@@ -11946,7 +12031,7 @@ function probeMe(sh, x, y, rad, arc) {
 }
 function hitMe(sh, x, y) {
   const [hull, armor] = armorHit(ship, sh.w.damage, sh.pierce, x, y, armorBonus());
-  hullHit(hull, x, y, sh.by, armor);
+  dealtBy(sh.w.id, () => hullHit(hull, x, y, sh.by, armor));
 }
 function hullHit(dmg, x, y, by, armor = 0, quiet = false) {
   // damage that reached your own hull
@@ -12601,7 +12686,7 @@ function boardStep(E, B, ab, dt, on) {
     B.acc -= ab.tick;
     if (B.men.length) {
       if (E === ship) markFoe(T);
-      const h = raidHit(T, B.men.length, ab, idOf(E)) * (ab.healMul || 1);
+      const h = dealtBy('raid', () => raidHit(T, B.men.length, ab, idOf(E))) * (ab.healMul || 1);
       if (T === ship ? !cb.dead : T.alive) igniteAt(T, ...deckSpot(T), ab, idOf(E), inCharge(T) ? 'own' : 'claim'); // only the raider's game knows about these fires
       if (h > 0) {
         const max = E.def.hp,
@@ -12971,7 +13056,8 @@ function scrape(e, grips) {
     const n = e.def.hooks.armorPerSec * SCRAPE_TICK * Math.min(SCRAPE_MOST, Math.hypot(...g.slide) / SCRAPE_FULL);
     wear.get(g.T)[key] = (wear.get(g.T)[key] || 0) + n;
   }
-  for (const [T, keys] of wear) for (const key in keys) hookHit(e, T, hookPower(keys[key], e.def), key, true);
+  for (const [T, keys] of wear)
+    for (const key in keys) dealtBy('hooks', () => hookHit(e, T, hookPower(keys[key], e.def), key, true));
 }
 function firstCut(e, arm, g, mine) {
   // the moment a hook starts scraping an enemy it cuts in for `firstCut` damage: into the armor, or the hull where there is none left
@@ -12979,7 +13065,8 @@ function firstCut(e, arm, g, mine) {
   if (c && c.T === g.T && time - c.t < CUT_AGAIN) return;
   arm.cut = { T: g.T, t: time };
   cutFx(g);
-  if (mine) hookHit(e, g.T, hookPower(e.def.hooks.firstCut, e.def), plateAt(g.T, g.x, g.y), true);
+  if (mine)
+    dealtBy('hooks', () => hookHit(e, g.T, hookPower(e.def.hooks.firstCut, e.def), plateAt(g.T, g.x, g.y), true));
 }
 function bite(e, { T, x, y }) {
   const c = Math.cos(T.th),
@@ -13013,7 +13100,10 @@ function holdBites(e, H, dt, mine) {
     arm.bite = null;
     arm.stowed = STOWED_TIME;
     ripFx(e, b.T, arm, x, y);
-    if (mine) hookHit(e, b.T, hookPower(ABILITIES[e.def.ability].hookDamage, e.def), plateAt(b.T, x, y), false);
+    if (mine)
+      dealtBy('hooks', () =>
+        hookHit(e, b.T, hookPower(ABILITIES[e.def.ability].hookDamage, e.def), plateAt(b.T, x, y), false),
+      );
   });
 }
 function dragTogether(e, T, x, y, dt) {
@@ -13372,16 +13462,19 @@ function shipCollisions(dt) {
           const bump = crash ? bumpDamage(-vn) : 0; // same rule as hitting a wall: hard impacts hurt both ships
           if (!(ram > 0) && bump > 0 && f.bumpCD <= 0) {
             f.bumpCD = 0.6;
-            if (!f.remote) hurtFoe(f, Math.max(1, Math.round(bump)), (bx + bqx) / 2, (by + bqy) / 2, myId());
+            if (!f.remote)
+              dealtBy('crash', () => hurtFoe(f, Math.max(1, Math.round(bump)), (bx + bqx) / 2, (by + bqy) / 2, myId()));
           }
           if (bump > 0 && cb.hurtCD <= 0) {
             cb.hurtCD = 0.6;
-            damagePlayer(bump, true, f.team !== net.team ? f.pid : undefined);
+            dealtBy('crash', () => damagePlayer(bump, true, f.team !== net.team ? f.pid : undefined));
           }
           if (ram > 0 && f.ramCD <= 0 && -vn > 8) {
             f.ramCD = 0.6;
             const dmg = Math.round(ram * ramPerKn(cab, ship.def)); // damagePerKn at max level, half at level 1
-            ramHit(f, dmg, (bx + bqx) / 2, (by + bqy) / 2, !!ABILITIES[ship.def.ability].armorDamage);
+            dealtBy('ram', () =>
+              ramHit(f, dmg, (bx + bqx) / 2, (by + bqy) / 2, !!ABILITIES[ship.def.ability].armorDamage),
+            );
             pop(f.x, f.y - 26, 'RAM!', '#ff8a5a', 1);
             cb.patch.t = 0;
           } // the charge is spent on the first hit: the ability ends at once (its cooldown keeps running)
@@ -13573,7 +13666,7 @@ function burnStep(f, dt) {
     if (k === '_t' || !(e.dmg > 0) || (e.count === 'claim' && !post)) continue;
     const dmg = e.count !== 'claim' ? e.dmg : bl.length ? Math.floor(e.dmg) : Math.round(e.dmg);
     e.dmg = e.count === 'claim' && bl.length ? e.dmg - dmg : 0;
-    if (dmg > 0) fireDamage(f, dmg, e);
+    if (dmg > 0) dealtBy('fire', () => fireDamage(f, dmg, e));
   }
   if (!bl.length) endFlow(f);
 }
@@ -14038,8 +14131,7 @@ function siegeLands(sh) {
       }
     } else if (ours || mine) {
       const [hull, armor] = blastArmor(e, dmg, platesUnder(e, sh.x, sh.y, w.ballM * sh.ppm), [x, y]);
-      if (e === ship) hullHit(hull, x, y, by, armor);
-      else hurtFoe(e, hull, x, y, by, armor);
+      dealtBy(w.id, () => (e === ship ? hullHit(hull, x, y, by, armor) : hurtFoe(e, hull, x, y, by, armor)));
     } else {
       e.hitT = 0.18;
       hitFx(e, dmg, x, y);
@@ -17808,7 +17900,7 @@ const readBot = (text) =>
     return d;
   });
 
-/* Hits on ships another game is in charge of: { target id: string }. A claim is { seq, to, dmg, key (which plate), only (nothing reached the hull), by (a bot's id, or '' for the player), fire } */
+/* Hits on ships another game is in charge of: { target id: string }. A claim is { seq, to, dmg, key (which plate), only (nothing reached the hull), by (a bot's id, or '' for the player), fire, how (what did it: combat/causes.js) } */
 const botNo = (id) => (typeof id === 'string' && id.slice(0, 3) === 'bot' ? +id.slice(3) + 1 : 0);
 function packClaims(list) {
   const to = {};
@@ -17817,7 +17909,8 @@ function packClaims(list) {
     p.num(c.seq)
       .num(c.dmg)
       .num((PLATE_KEYS.findIndex((q) => q[0] === c.key) + 1) * 4 + (c.only ? 2 : 0) + (c.fire ? 1 : 0))
-      .num(botNo(c.by));
+      .num(botNo(c.by))
+      .num(howCode(c.how));
   }
   return list.length ? Object.fromEntries(Object.entries(to).map(([id, p]) => [id, p.end()])) : null;
 }
@@ -17830,7 +17923,8 @@ function readClaims(o) {
         const seq = p.num(),
           dmg = Math.min(400, p.num()),
           f = p.num(),
-          bot = p.num();
+          bot = p.num(),
+          how = howOf(p.num());
         out.push({
           seq,
           to,
@@ -17839,6 +17933,7 @@ function readClaims(o) {
           only: (f & 2) > 0,
           fire: (f & 1) > 0,
           by: bot ? 'bot' + (bot - 1) : '',
+          how,
         });
       }
     });
@@ -17993,6 +18088,7 @@ function netSend(force) {
     };
   // null takes a field away again
   o.ch = o.cs = null;
+  o.kf = net.inMatch ? killsToSend() : null; // ships that just went down
   o.s = o.bo = o.rb = o.rg = o.bt = o.br = o.bl = o.cl = o.st = null;
   o.fk = inG && cb.dead ? fateCode(ship) : null; // how our ship went down
   if (inG && !cb.dead) {
@@ -18076,6 +18172,7 @@ net.claim = function (f, dmg, key, po, by = myId(), fire = false) {
     dmg: Math.round(dmg),
     key,
     only: po,
+    how: dealing,
     by: by === myId() ? '' : by,
     fire,
   });
@@ -18161,12 +18258,14 @@ function takeClaims(peer, team, list) {
     if (c.to === myPeer()) {
       if (cb.dead) continue;
       const plate = wearPlate(ship, c.key, c.dmg);
-      hullHit((c.only && plate.armor > 0 ? 0 : c.dmg) + plate.extra, ship.x, ship.y, by, plate.armor, c.fire);
+      dealtBy(c.how, () =>
+        hullHit((c.only && plate.armor > 0 ? 0 : c.dmg) + plate.extra, ship.x, ship.y, by, plate.armor, c.fire),
+      );
     } else if (net.isH) {
       const f = cb.foes.find((x) => x.pid === c.to);
       if (!f || f.team === team) continue;
       if (f.rig !== undefined) rigDmg(f, c.dmg, by);
-      else if (f.bot) botClaim(f, c.dmg, c.key, c.only, by, c.fire);
+      else if (f.bot) dealtBy(c.how, () => botClaim(f, c.dmg, c.key, c.only, by, c.fire));
     }
   }
 }
@@ -18365,6 +18464,7 @@ function netSync(dt) {
     if (net.news.get(peer) === d) continue; // nothing new from them
     net.news.set(peer, d);
     hearShip(peer, { n: d.n, tm: d.tm, bo: d.bo, rb: d.rb, ship: readShip(d.s), fate: fateOf(d.fk) }, false);
+    hearKills(peer, d.kf);
     takeClaims(peer, d.tm === 1 ? 1 : 0, readClaims(d.cl));
     if (h && h.peer === peer) hearBots(h);
   }
@@ -18586,7 +18686,7 @@ function showHit(f, sh, x, y) {
 function botShellHit(f, sh, x, y) {
   if (glance(f, sh, x, y)) return;
   const [hull, armor] = armorHit(f, sh.w.damage, sh.pierce, x, y);
-  hurtFoe(f, hull, x, y, sh.by, armor);
+  dealtBy(sh.w.id, () => hurtFoe(f, hull, x, y, sh.by, armor));
   if (sh.fire) {
     igniteAt(f, x, y, sh.w, sh.by);
   }
@@ -19349,9 +19449,11 @@ function botAbility(f, dt) {
       const dm = Math.round(ramPerKn(ab, def) * sp),
         key = ab.armorDamage ? plateAt(T, f.x, f.y) : undefined;
       pop(T.x, T.y - 26, 'RAM!', '#ffb04a', 1);
-      if (T === ship) damagePlayer(dm, false, f.pid);
-      else if (T.bot) botClaim(T, dm, key, false, f.pid);
-      else net.claim(T, dm, key, false, f.pid);
+      dealtBy('ram', () => {
+        if (T === ship) damagePlayer(dm, false, f.pid);
+        else if (T.bot) botClaim(T, dm, key, false, f.pid);
+        else net.claim(T, dm, key, false, f.pid);
+      });
       f.vx *= 0.5;
       f.vy *= 0.5;
       f.abT = 0;
@@ -19433,7 +19535,9 @@ function botCollide() {
               for (const f of [a, b])
                 if (!(f.bumpCD > 0) && !(f.abT > 0 && /charge|raid/.test((ABILITIES[f.def.ability] || {}).kind))) {
                   f.bumpCD = 0.6;
-                  hurtFoe(f, dm, (px + qx) / 2, (py + qy) / 2, a.team !== b.team ? (f === a ? b : a).pid : undefined);
+                  dealtBy('crash', () =>
+                    hurtFoe(f, dm, (px + qx) / 2, (py + qy) / 2, a.team !== b.team ? (f === a ? b : a).pid : undefined),
+                  );
                 }
             }
           }
@@ -19700,6 +19804,70 @@ function clearAlerts() {
   $('alert').className = '';
 }
 
+/* ═════ online/kill-feed.js ═════ */
+/* THE KILL FEED: who sank whom, and with what. The game in charge of a ship knows what sank it (combat/stats.js calls noteKill), shows it, and repeats it to the
+   others for a few seconds as `kf`: [[number, sunk id, killer id, what], ...]. */
+const FEED_T = 7, // s a line stays
+  FEED_MAX = 4, // lines on show
+  KILL_SENDS = 4000, // ms a kill is repeated for, because messages can get lost
+  feed = { rows: [], sent: [], n: 0, heard: new Map() }; // heard: the last number shown from each player
+function whoIs(id) {
+  // { name, team } of a player, a bot, or a castle or fort
+  if (id === myId()) return { name: net.name, team: net.team };
+  const f = cb.foes.find((x) => x.pid === id);
+  if (f) return { name: isBase(id) ? TEAMS[f.team].n + ' ' + f.def.name : safeName(f.name), team: f.team };
+  const p = lobbyPeers().find((q) => q.peer === id);
+  if (p) return { name: safeName(p.presence.n), team: p.presence.tm === 1 ? 1 : 0 };
+  const old = stats.names.get(id); // they have left
+  return old || null;
+}
+function noteKill(e, by, how) {
+  // a ship we are in charge of went down. by = nothing: its own fault
+  if (e.rig !== undefined) return;
+  const row = [++feed.n, idOf(e), by || '', howCode(how)];
+  feed.sent.push({ t: performance.now(), row });
+  showKill(row);
+}
+function killsToSend() {
+  const now = performance.now();
+  feed.sent = feed.sent.filter((q) => now - q.t < KILL_SENDS).slice(-6);
+  return feed.sent.length ? feed.sent.map((q) => q.row) : null;
+}
+function hearKills(peer, list) {
+  if (!Array.isArray(list)) return;
+  for (const row of list.slice(0, 6)) {
+    if (!Array.isArray(row) || !(row[0] > (feed.heard.get(peer) || 0))) continue;
+    feed.heard.set(peer, +row[0]);
+    showKill(row);
+  }
+}
+function showKill([, to, by, code]) {
+  const dead = whoIs(to),
+    killer = by && by !== to ? whoIs(by) : null,
+    how = howName(code);
+  if (!dead) return;
+  const line = lobEl('div', to === myId() || by === myId() ? 'me' : ''),
+    add = (cls, text) => line.append(lobEl('span', cls, text));
+  if (killer) add('t' + killer.team, killer.name);
+  add('how', killer ? how || 'SANK' : 'SANK');
+  if (killer) add('t' + dead.team, dead.name);
+  else line.prepend(lobEl('span', 't' + dead.team, dead.name));
+  $('feed').append(line);
+  feed.rows.push({ line, left: FEED_T });
+  while (feed.rows.length > FEED_MAX) feed.rows.shift().line.remove();
+}
+function feedTick(dt) {
+  for (const q of feed.rows) {
+    q.left -= dt;
+    if (q.left < 0.5) q.line.style.opacity = Math.max(0, q.left * 2);
+  }
+  while (feed.rows.length && feed.rows[0].left <= 0) feed.rows.shift().line.remove();
+}
+function clearFeed() {
+  feed.rows.length = feed.sent.length = 0;
+  $('feed').textContent = '';
+}
+
 /* ═════ online/match.js ═════ */
 function netTick(dt) {
   showTeamColors();
@@ -19725,6 +19893,7 @@ function netTick(dt) {
   }
   castleTick(dt);
   alertTick(dt);
+  feedTick(dt);
   clockTick(dt);
   net.scoreT -= dt;
   if (net.scoreT > 0) return;
@@ -19792,6 +19961,7 @@ function enterMatch(hm) {
   net.timeUp = null;
   net.lastFlag = null;
   clearAlerts();
+  clearFeed();
   resetStats();
   net.entering = true;
   net.matchNo = hm;
@@ -19814,6 +19984,7 @@ function enterMatch(hm) {
 }
 function leaveMatch() {
   clearAlerts();
+  clearFeed();
   if (isHost()) net.hs = 'open';
   net.inMatch = false;
   net.over = null;
