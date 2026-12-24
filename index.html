@@ -171,7 +171,8 @@
   .hint{font-size:clamp(7px,1.3vw,10px);color:#6f8db8;margin-top:20px;line-height:1.9;letter-spacing:.08em}
   @media (min-width:761px) and (min-height:481px){#ilist:has(.crate){grid-template-columns:repeat(3,1fr)}}
 
-  /* hud */
+  /* hud: made for a 1140 x 640 screen and enlarged by --ui (hud/hud-size.js) */
+  #hud,#toast{zoom:var(--ui,1)}
   #hud .back{position:absolute;left:14px;top:14px;pointer-events:auto;font-size:11px;padding:10px 14px;letter-spacing:.1em;
     color:#dcecff;background:rgba(8,16,32,.7);border:3px solid #2b3d5c;cursor:pointer;font-family:inherit}
   #hud .back:hover{background:rgba(30,50,90,.8)}
@@ -182,7 +183,7 @@
   #windr.gust,#windr.gust span{color:#fff}#windr.gust #wdir{background:#fff}
   .hpd{position:absolute;background:rgba(8,16,32,.6);border-left:3px solid #4aa3ff;padding:5px 8px 6px;font-size:8px;color:#9db8dd;line-height:1.3;width:150px}
   #hpd{left:14px;top:62px}
-  #tgt{left:50%;top:46px;transform:translateX(-50%);display:none;border-left:0;border-top:3px solid #ff8a4a;width:170px;text-align:center}#tgt.on{display:block}
+  #tgt{left:50%;top:46px;transform:translateX(-50%);display:none;border-left:0;border-top:3px solid #ff8a4a;width:170px;text-align:center}#tgt.on{display:block}#hud:has(#tscore.on) #tgt{top:82px}#hud:has(#tscore.on) #alert{top:142px}
   .hpd .hh{display:flex;justify-content:space-between;gap:6px;color:#fff;font-size:8px;margin-bottom:3px}.hpd .hh span{color:#ffd37a}
   #tgt .hh{justify-content:center}#tgt .hh span{display:none}
   .hpd .hb{background:#0b1424;height:7px}.hpd .hb i{display:block;height:100%;width:100%}
@@ -212,7 +213,7 @@
   .odds{flex:1;align-self:stretch;align-content:start;display:grid;grid-template-columns:1fr auto;gap:0 8px;text-align:left;margin:4px 0 12px}.odds .r-unc{color:#7be495}.odds .r-rare{color:#7fb4ff}.odds .r-leg{color:#c58bff}
   .icard.crate .buy{align-self:stretch;margin:0;padding:9px 0;color:#3a1e08;background:#f0b94f;box-shadow:inset -3px -3px 0 #bf7e20,inset 3px 3px 0 #ffe0a0}.icard.crate .buy.no{background:#555;color:#bbb;box-shadow:none}
   #map{position:absolute;right:14px;top:104px;width:136px;height:136px;border:3px solid #2b3d5c;background:rgba(8,16,32,.55);pointer-events:auto;cursor:pointer;z-index:3}
-  #map.big{right:50%;top:50%;transform:translate(50%,-50%);width:min(78vmin,620px);height:min(78vmin,620px);background:rgba(8,16,32,.88)}
+  #map.big{right:50%;top:50%;transform:translate(50%,-50%);width:calc(min(78vmin,900px)/var(--ui,1));height:calc(min(78vmin,900px)/var(--ui,1));background:rgba(8,16,32,.88)}
   #help{position:absolute;left:0;right:0;bottom:140px;text-align:center;font-size:9px;color:rgba(220,236,255,.7);
     transition:opacity 1.5s}
 
@@ -234,12 +235,7 @@
   #patch u{position:absolute;right:3px;top:2px;font-size:7px;color:#6f8db8;text-decoration:none}
   #patch.ready{border-color:#6fe27a}#patch.active{border-color:#6fe27a;animation:pl .5s infinite alternate}
   @keyframes pl{to{filter:brightness(1.5)}}
-  @media (pointer:coarse){#bbar{bottom:150px}#patch{position:absolute;right:14px;top:248px;width:142px;min-width:0;z-index:3;padding:14px 10px;touch-action:none}}
-  @media (pointer:coarse) and (max-height:480px){#hud #readout{font-size:8px;line-height:1.7;top:10px}#map{top:84px;width:104px;height:104px}#patch{top:194px;width:104px;padding:7px 6px;font-size:8px;line-height:1.5}#patch u{display:none}}
-  @media (pointer:coarse) and (max-height:480px){#hud #bbar{bottom:12px;left:176px;right:176px;transform:none;width:auto;max-width:none;justify-content:center}#hud #help{bottom:auto;top:20px;padding:0 190px 0 270px}#hud .rl{min-width:84px}}      /* phone held sideways: gun bars between the two sticks, not under your ship */
-  @media (pointer:coarse) and (max-width:480px){#hud #help{bottom:264px;padding:0 20px}}
-  @media (pointer:coarse){#help .kb{display:none}}
-  #joy2 .k,#joy2{}
+  #help .tp{display:none}#readout em{font-style:normal}
   #joy{position:fixed;width:128px;height:128px;margin:-64px 0 0 -64px;border-radius:50%;pointer-events:none;
     background:radial-gradient(circle,rgba(255,255,255,.06) 0,rgba(255,255,255,.14) 100%);
     border:4px solid rgba(255,255,255,.38);opacity:0;transition:opacity .2s}
@@ -302,7 +298,7 @@
   .pl{font-size:8px;line-height:2.1;color:#dbe8ff}.pl em{color:#ffd37a;font-style:normal}
   #tscore{position:absolute;top:8px;left:50%;transform:translateX(-50%);display:none;gap:4px;font-size:8px;line-height:1.3;letter-spacing:.04em;white-space:nowrap}
   #tscore.on{display:flex}
-  #tscore .side{display:flex;flex-direction:column;gap:5px;width:190px;box-sizing:border-box;padding:6px 10px;background:rgba(8,16,32,.8);border:3px solid #2b3d5c}
+  #tscore .side{display:flex;flex-direction:column;gap:5px;width:212px;box-sizing:border-box;padding:6px 10px;background:rgba(8,16,32,.8);border:3px solid #2b3d5c}
   #tscore .t0{border-color:var(--dark0)}#tscore .t1{border-color:var(--dark1);text-align:right}
   #tscore .t0 b{color:var(--soft0)}#tscore .t1 b{color:var(--soft1)}#tscore b{font-weight:normal;font-size:9px}
   #tscore .row{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#9db8dd}#tscore .t1 .row{flex-direction:row-reverse}
@@ -314,14 +310,12 @@
   #tscore .t0 .pips i.on{background:var(--team0)}#tscore .t1 .pips i.on{background:var(--team1)}
   #tscore .note{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:4px;padding:3px 8px;font-size:7px;color:#ffd37a;background:rgba(8,16,32,.7)}#tscore .note:empty{display:none}
   #tscore em{font-style:normal}@media (max-width:860px){#tscore em{display:none}#tscore .side{width:150px;padding:5px 7px}}
-  @media (max-width:640px){#tscore{left:14px;top:168px;transform:none;flex-direction:column}#tscore .note{position:static;transform:none;margin:0;white-space:normal;width:150px;box-sizing:border-box}}
   #feed{position:absolute;left:14px;top:122px;display:flex;flex-direction:column;align-items:flex-start;gap:3px;font-size:8px;pointer-events:none;max-width:44vw}
   #feed div{display:flex;gap:7px;align-items:center;padding:4px 7px;background:rgba(8,16,32,.62);white-space:nowrap}#feed div.me{outline:1px solid #ffd37a;background:rgba(40,34,20,.75)}
   #feed .how{color:#ffe7b0;font-size:7px;padding:2px 4px;background:rgba(255,255,255,.1)}#feed .t0{color:var(--soft0)}#feed .t1{color:var(--soft1)}
   #alert{position:absolute;top:78px;left:50%;transform:translateX(-50%);opacity:0;padding:8px 14px;font-size:10px;letter-spacing:.06em;white-space:nowrap;color:#ffe7b0;background:rgba(8,16,32,.85);border-left:4px solid #ffd37a;border-right:4px solid #ffd37a;pointer-events:none;transition:opacity .4s}
   #alert.on{opacity:1;animation:alertin .3s ease-out}#alert.t0{border-color:var(--team0)}#alert.t1{border-color:var(--team1)}
   @keyframes alertin{from{transform:translate(-50%,-14px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
-  @media (max-width:640px){#alert{top:46%;font-size:8px;white-space:normal;text-align:center;width:70%}}
   #mres{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(4,8,18,.78);z-index:31;pointer-events:auto}
   #mres.on{display:flex}
   #mres .mp{background:#0a1426;border:4px solid #2b3d5c;padding:22px 30px;text-align:center}
@@ -335,6 +329,36 @@
   #mres p{font-size:9px;color:#9db8dd;margin:0 0 16px;line-height:1.9}
   #elim{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);display:none;background:rgba(8,16,32,.85);border:3px solid #ff5a5a;padding:8px 14px;font-size:8px;color:#ffb0b0;text-align:center;line-height:1.9;pointer-events:auto}
   #elim.on{display:block}
+
+  /* touch screens: the middle stays free for aiming. Everything to read is small and up in the corners, everything to press is near the thumbs */
+  @media (pointer:coarse){
+    #bbar{display:none}
+    #hud .back{left:8px;top:8px;width:44px;height:40px;padding:0;font-size:14px;letter-spacing:0;background:rgba(8,16,32,.45)}#hud .back span{display:none}
+    #hud #gmenu{left:8px;top:54px}
+    #hpd{left:58px;top:8px;width:108px;padding:4px 7px 5px;background:rgba(8,16,32,.42)}#hpd .hh{font-size:6px;gap:3px;white-space:nowrap}#hpd .hh b{overflow:hidden;font-weight:normal}
+    #map{right:8px;top:8px;width:88px;height:88px;border-width:2px;opacity:.85}#map.big{opacity:1}
+    #readout{right:104px;top:8px;min-width:0;padding:2px 0;border:0;background:none;font-size:8px;line-height:1.9;text-shadow:0 1px 0 #000,0 0 4px #000}
+    #readout em,#readout .rhdg{display:none}#wdir{margin-left:5px;width:14px;height:12px}
+    #patch{position:absolute;right:14px;bottom:176px;width:78px;min-width:0;height:78px;padding:0 4px;border-radius:50%;z-index:3;touch-action:none;font-size:7px;line-height:1.5;opacity:.85}
+    #patch span{font-size:7px}#patch u,#help .kb{display:none}
+    #help{top:auto;bottom:20px;padding:0 186px;font-size:8px;line-height:1.7}#help .tp{display:inline}
+    #tscore,#hud:has(#tscore.on) #tscore{font-size:7px}#tscore em{display:none}#tscore .side{width:128px;padding:4px 6px;gap:3px;border-width:2px;background:rgba(8,16,32,.5)}
+    #tscore b{font-size:7px}#tscore .num{font-size:11px}#tscore .clock{padding:5px 6px;font-size:10px;border-width:2px;background:rgba(8,16,32,.5)}
+    #feed{left:8px;top:62px;font-size:7px}#feed div{padding:3px 5px;gap:5px;background:rgba(8,16,32,.42)}#feed div:nth-last-child(n+3){display:none}
+    #tgt,#hud:has(#tscore.on) #tgt{left:auto;right:104px;top:62px;transform:none;width:120px;background:rgba(8,16,32,.42)}#alert,#hud:has(#tscore.on) #alert{top:112px;font-size:8px;padding:6px 10px}
+    #map,#readout,#hpd,#feed,#tscore,#hud .back{transition:opacity .2s}
+    .aiming #map:not(.big),.aiming #readout,.aiming #feed,.aiming #tscore,.aiming #hud .back{opacity:.3}.aiming #hpd{opacity:.6}
+    #joy.idle,#joy2.idle{opacity:.32}
+    #joy2{border-color:rgba(255,150,90,.18)}
+    #joy2::before{content:'';position:absolute;inset:-5px;border-radius:50%;background:conic-gradient(#ffb04a var(--r,100%),transparent 0);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 6px),#000 calc(100% - 5px));mask:radial-gradient(closest-side,transparent calc(100% - 6px),#000 calc(100% - 5px))}
+    #joy2.loaded::before{background:#6fe27a}#joy2.idle:not(.loaded){opacity:.6}
+  }
+  /* ... and held upright: the score goes on a line of its own */
+  @media (pointer:coarse) and (max-width:560px){
+    #tscore{top:108px}#feed{top:172px}#tgt,#hud:has(#tscore.on) #tgt{top:57px;left:8px;right:auto}
+    #alert,#hud:has(#tscore.on) #alert{top:216px;white-space:normal;text-align:center;width:70%}
+    #help{bottom:270px;padding:0 24px}
+  }
 </style>
 </head>
 <body>
@@ -384,13 +408,13 @@
 <div id="mres"><div class="mp"><h2 id="mrt"></h2><p id="mrs"></p><div id="mstats"></div><button class="btn" id="mrb">RETURN TO LOBBY</button></div></div>
 
 <div id="hud" class="ui hidden">
-  <button class="back" id="back">☰ MENU</button>
+  <button class="back" id="back">☰<span> MENU</span></button>
   <div id="bbar"><div id="rls0"></div><div id="bmid"><div id="rlsM"></div><button id="patch" class="ready"><b id="pname">PATCH</b><span id="pst">READY</span><u>E</u></button></div><div id="rls1"></div></div>
   <canvas id="map" width="360" height="360" title="Map [M]"></canvas>
-  <div id="readout">SPEED <span id="spd">0.0</span> KN<br>HDG <span id="hdg">000</span>°<div id="windr" style="display:none">WIND <span id="wnd"></span><i id="wdir"></i></div></div>
+  <div id="readout"><div><em>SPEED </em><span id="spd">0.0</span> KN</div><div class="rhdg">HDG <span id="hdg">000</span>°</div><div id="windr" style="display:none"><em>WIND </em><span id="wnd"></span><i id="wdir"></i></div></div>
   <div id="hpd" class="hpd"></div><div id="tgt" class="hpd"></div><div id="tscore"></div><div id="alert"></div><div id="feed"></div><div id="elim"></div>
   <div id="gmenu"><button id="gmleave">RETURN TO MENU</button><div id="gzoom"><button id="gzout" aria-label="Zoom out">−</button><span id="gzlab"></span><button id="gzin" aria-label="Zoom in">+</button></div><button id="boxes">SEE HITBOXES</button><button id="scuttle">SCUTTLE SHIP</button></div>
-  <div id="help"><span class="kb">W/S sails · A/D rudder · mouse aim + click to fire · E ability<br></span>touch: left stick steers · right stick aims (held ~3s) · press its centre to fire</div>
+  <div id="help"><span class="kb">W/S sails · A/D rudder · mouse aim + click to fire · E ability</span><span class="tp">left stick steers · right stick aims · press its centre to fire</span></div>
 </div>
 <div id="dock"><div class="dp"><h2>YOUR SHIP WAS SUNK</h2><p>CHOOSE ANOTHER SHIP FROM YOUR DOCK</p><div class="dl" id="dl"></div></div></div>
 <div id="joy"><div id="knob"></div></div>
@@ -3180,6 +3204,7 @@ const WEAPONS = {
     minRange: 40,
     pierce: 0,
     blastM: 20, // m around the landing spot in which every enemy is hit: full damage on the spot, half at the rim
+    burnM: 5, // m around the landing spot in which it also sets ships on fire
     ballM: 2, // m, half the width of the fireball: every plate it touches takes the full damage
     flight: { base: 1.3, perM: 0.011 }, // s in the air: base, plus perM for every metre it flies
     windup: 0.7, // s the arm swings before the shot leaves it
@@ -3423,7 +3448,7 @@ const ABILITY_TEXT = {
     `BOARD WITHIN ${ab.rangeM} M · EACH MAN DRAINS ${ab.pctPerMan}% HP/S (MAX ${ab.maxMen}) · HEALS YOU ${Math.round(ab.healMul * 100)}% OF IT`,
   siege: (ab, d) => {
     const w = weaponAt(ab.weapon, d.lv || LV_MAX);
-    return `FIREBALL, ${w.minRange}-${w.range} M · ${w.damage} DMG + ${w.burn.dmg} BURN IN A ${w.blastM} M BLAST`;
+    return `SET AIM AND LAUNCH A FIERY TREBUCHET BOMB DEALING ${w.damage} DAMAGE AND SETTING THE ENEMY ABLAZE`;
   },
   boost: (ab) => `+${ab.boostKn} KN BURST OF SPEED`,
 };
@@ -8209,6 +8234,30 @@ const QUAD = [
   ],
   islArr = new Float32Array(40);
 
+/* ═════ hud/hud-size.js ═════ */
+/* HOW BIG THE HUD IS. It grows with the screen, so it looks the same on a laptop and on a large monitor. A phone keeps the small sizes, with a layout of its own
+   (`pointer:coarse` in style.css). hudScale is also for text drawn over ships: use hudFont and multiply distances by it. */
+const TOUCH = matchMedia('(pointer:coarse)').matches; // the same question style.css asks
+let hudScale = 1;
+const hudFont = (px) => Math.round(px * hudScale) + 'px "Press Start 2P",monospace';
+function sizeHud() {
+  hudScale = TOUCH ? clamp(Math.min(vw, vh) / 560, 1, 1.4) : clamp(Math.min(vw / 1140, vh / 640), 1, 3);
+  document.documentElement.style.setProperty('--ui', hudScale);
+}
+/* On touch screens there are no bars for the guns: the ring around the aim stick fills up as the gun you aim reloads. The rest of the HUD fades while you aim. */
+let ringShown = -1;
+function reloadRing(loaded) {
+  // loaded: for every gun slot 0-1, or undefined if it is empty
+  if (!TOUCH) return;
+  document.body.classList.toggle('aiming', aimJ.on || tapId !== null);
+  const aimed = cb.aimSlot >= 0 ? loaded[cb.aimSlot] : undefined,
+    now = Math.round((aimed === undefined ? Math.max(0, ...loaded.filter((p) => p !== undefined)) : aimed) * 50) / 50;
+  if (now === ringShown) return;
+  ringShown = now;
+  joy2El.style.setProperty('--r', now * 100 + '%');
+  joy2El.classList.toggle('loaded', now >= 1);
+}
+
 /* ═════ core/resize.js ═════ */
 /* ───────────────────────── RESIZE ───────────────────────── */
 function resize() {
@@ -8241,6 +8290,7 @@ function resize() {
   if (gl) gl.viewport(0, 0, W / WQ, H / WQ);
   stonePat = o.createPattern(stoneTile, 'repeat');
   floorPat = o.createPattern(floorTile, 'repeat');
+  sizeHud();
   setJoyIdle();
 }
 addEventListener('resize', resize);
@@ -9879,7 +9929,7 @@ $('patch').addEventListener('click', () => {
   if (performance.now() - patchTouchT < 700) return;
   usePatch();
 });
-if (matchMedia('(pointer:coarse)').matches) $('hud').appendChild($('patch')); // touch screens: the ability button lives under the minimap
+if (TOUCH) $('hud').appendChild($('patch')); // the ability button sits above the aim stick, next to the thumb
 
 /* ═════ hud/weapon-bars.js ═════ */
 function buildBars() {
@@ -9905,8 +9955,7 @@ function buildBars() {
 const COMBO_TIME = 1.6,
   COMBO_FADE = 0.6,
   COMBO_KICK = 0.14, // seconds a number jumps after a hit
-  NUM_COL = { foe: '#ffb04a', own: '#ff6a6a', armor: '#5cb8ff' },
-  NUM_FONT = '"Press Start 2P",monospace';
+  NUM_COL = { foe: '#ffb04a', own: '#ff6a6a', armor: '#5cb8ff' };
 let comboOn = true;
 try {
   comboOn = localStorage.getItem('w3num') !== 'normal';
@@ -9977,9 +10026,9 @@ function drawPops() {
     }
     const a = p.age / p.life,
       [x, y] = S2(p.x, p.y);
-    sc.font = '11px ' + NUM_FONT;
+    sc.font = hudFont(11);
     sc.globalAlpha = 1 - a * a;
-    drawText(p.text, x, y - a * 34, p.col);
+    drawText(p.text, x, y - a * 34 * hudScale, p.col);
   }
   sc.globalAlpha = 1;
 }
@@ -9992,12 +10041,14 @@ function drawCombo(p, rows) {
   if (!e.castle && (e === ship ? !cb.dead : e.alive)) [p.x, p.y] = [e.x, e.y]; // rides along with the ship
   const [x, y] = S2(p.x, p.y),
     size = p.mine || e === ship ? Math.round(12 + Math.min(6, p.hits * 0.3) + kick * 4) : 9; // other people's hits stay small
-  sc.font = size + 'px ' + NUM_FONT;
+  sc.font = hudFont(size);
   sc.globalAlpha = (p.mine || e === ship ? 1 : 0.75) * (1 - fade);
   drawText(
     p.drain ? '-' + Math.max(1, Math.round(p.n)) : hitText(p.n),
     x,
-    y - (e.castle ? 14 : e.def.extent * scale * 0.5 + (e.remote ? 26 : 6)) - row * 19 - fade * 16,
+    y -
+      (e.castle ? 14 : e.def.extent * scale * 0.5 + (e.remote ? 26 : 6) * hudScale) -
+      (row * 19 + fade * 16) * hudScale,
     p.col,
   );
 }
@@ -10694,6 +10745,7 @@ const HEAVY_TURN = 0.9; // radians a second: big guns are slow to train, whoever
 const turnOf = (w, rate) => (w && w.turn) || (w && w.cls === 'heavy' ? HEAVY_TURN : rate);
 function updateGuns(dt) {
   const a = aimSolve(); // (fresh solve once per frame; tryFire reuses it)
+  cb.aimSlot = a && a.inArc ? a.slot : -1;
   ship.def.weaponSlots.forEach((ws, i) => {
     const q = a && a.slots && a.slots.find((z) => z.i === i);
     const wa = ship.def._wp[i],
@@ -13164,7 +13216,7 @@ function drawSiegeAim() {
   siegeCircle(x, y, w.blastM * m, '255,170,60', cb.siege.lock || cb.siege.pressed ? 1 : 0);
   if (cb.siege.lock) {
     sc.fillStyle = '#ffd37a';
-    sc.font = '8px "Press Start 2P",monospace';
+    sc.font = hudFont(8);
     sc.textAlign = 'center';
     sc.fillText('DRAG TO RE-AIM', x, y - w.blastM * m - 8);
   }
@@ -16066,7 +16118,7 @@ function siegeLands(sh) {
       e.hitT = 0.18;
       hitFx(e, dmg, x, y);
     }
-    igniteAt(e, x, y, w, by);
+    if (gap <= w.burnM * sh.ppm) igniteAt(e, x, y, w, by);
   }
 }
 
@@ -16124,6 +16176,7 @@ function updateHud() {
       cb.tgt = null;
     }
   }
+  const loaded = [];
   def.weaponSlots.forEach((ws, i) => {
     const w = weaponOfSlot(i),
       el = $('rl' + i);
@@ -16138,6 +16191,8 @@ function updateHud() {
       p = cb.reload[i] > 0 ? 1 - cb.reload[i] / rt : 1;
       ok = p >= 1;
     }
+    if (!w.auto) loaded[i] = p;
+    if (TOUCH) return;
     el.style.width = p * 100 + '%';
     el.style.background = ok ? '#5fd36a' : '#ff9a4a';
     if ((w.ammo || 1) > 1) {
@@ -16146,6 +16201,7 @@ function updateHud() {
       if (am && am.textContent !== t) am.textContent = t;
     }
   });
+  reloadRing(loaded);
   const pa = cb.patch,
     ab = ABILITIES[def.ability],
     b = $('patch');
@@ -16842,14 +16898,14 @@ function drawCastle(f, x, y, k) {
       X = Math.round(x - w / 2),
       Y = Math.round(y - (f.def.extent / 2 + 31) * k),
       p = clamp(shownHp(f) / f.def.hp, 0, 1);
-    sc.font = '8px "Press Start 2P",monospace';
+    sc.font = hudFont(8);
     sc.textAlign = 'center';
     sc.textBaseline = 'middle';
     const name = f.alive ? T.n + ' ' + f.def.name : 'RUINS';
     sc.fillStyle = '#000';
-    sc.fillText(name, x + 1, Y - 9);
+    sc.fillText(name, x + 1, Y - 9 * hudScale);
     sc.fillStyle = T.c;
-    sc.fillText(name, x, Y - 10);
+    sc.fillText(name, x, Y - 10 * hudScale);
     if (!f.alive) return;
     sc.fillStyle = '#0b1424';
     sc.fillRect(X - 2, Y - 2, w + 4, 10);
@@ -18666,26 +18722,27 @@ function drawGame() {
         sc.ellipse(x, y, R * 1.1, R * 0.55, f.th, 0, 6.283);
         sc.stroke();
         sc.globalAlpha = 1;
-        sc.font = '8px "Press Start 2P",monospace';
+        sc.font = hudFont(8);
         sc.textAlign = 'center';
         sc.textBaseline = 'middle';
         sc.fillStyle = '#000';
-        sc.fillText(f.name, x + 1, y - R - 9);
+        sc.fillText(f.name, x + 1, y - R - 9 * hudScale);
         sc.fillStyle = T.c;
-        sc.fillText(f.name, x, y - R - 10);
+        sc.fillText(f.name, x, y - R - 10 * hudScale);
       });
     if (f.seen && performance.now() - f.seen < SEEN * 1000)
       onTop(() => {
-        const W = 46,
+        const W = Math.round(46 * hudScale),
+          T4 = Math.round(4 * hudScale),
           X = Math.round(x - W / 2),
           Y = Math.round(y + f.def.extent * k * 0.2 + 12),
           p = clamp(shownHp(f) / f.def.hp, 0, 1); // a small hull bar under every enemy you hit in the last 6 s
         sc.fillStyle = '#0b1424';
-        sc.fillRect(X - 2, Y - 2, W + 4, 8);
+        sc.fillRect(X - 2, Y - 2, W + 4, T4 + 4);
         sc.fillStyle = '#2b3d5c';
-        sc.fillRect(X, Y, W, 4);
+        sc.fillRect(X, Y, W, T4);
         sc.fillStyle = p > 0.5 ? '#5fd36a' : p > 0.25 ? '#ffb04a' : '#ff5a4a';
-        sc.fillRect(X, Y, W * p, 4);
+        sc.fillRect(X, Y, W * p, T4);
       });
     if (f.stuck.length) {
       const c = Math.cos(f.th),
@@ -19159,7 +19216,7 @@ function drawBoxes() {
   const k = scale;
   sc.save();
   sc.lineWidth = 2;
-  sc.font = '8px "Press Start 2P",monospace';
+  sc.font = hudFont(8);
   sc.textAlign = 'center';
   sc.textBaseline = 'middle';
   const all = [{ e: ship, own: true }, ...cb.foes.filter((f) => f.alive).map((e) => ({ e }))];
