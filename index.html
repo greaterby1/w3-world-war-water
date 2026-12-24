@@ -1882,7 +1882,7 @@ const SHIP_SPECS = [
     speedKn: 7,
     heightM: 3,
     material: 'metal',
-    ability: 'reinforce',
+    ability: 'shellreinforce',
     hull: {
       bow: 58,
       stern: 54,
@@ -3065,6 +3065,17 @@ const ABILITIES = {
     duration: 5,
     cooldown: 12,
   },
+  shellreinforce: {
+    id: 'shellreinforce',
+    kind: 'heal',
+    name: 'Reinforce',
+    healPlates: ['front', 'back', 'left', 'right', 'center'],
+    healPct: 10,
+    hullHealPct: 2,
+    armorBonus: 5,
+    duration: 5,
+    cooldown: 15,
+  }, // the Turtle Ship's: like reinforce, but its armor is so thick that it has to wait longer
   dragoncharge: {
     id: 'dragoncharge',
     kind: 'charge',
@@ -3082,7 +3093,7 @@ const ABILITIES = {
     pierceBonus: 10,
     armorBonus: 5,
     shareArmor: true, // damage to any plate is spread over all of them
-    duration: 10,
+    duration: 12,
     cooldown: 25,
   },
   turtleflame: {
@@ -3168,7 +3179,8 @@ const ABILITIES = {
     botRangeM: [130, 180], // how far bots like to stay from what they shoot at
     duration: 10,
     cooldown: 25,
-  }, // slows the ship to a crawl and shows viewM metres to each side; its player has `duration` s to pick a spot for one shot of `weapon`. Not fired: half the cooldown back (combat/siege.js)
+    cancelCd: 10, // s to wait if nothing was thrown: used again to call it off, or out of time
+  }, // slows the ship to a crawl and shows viewM metres to each side; its player has `duration` s to pick a spot for one shot of `weapon`. (combat/siege.js)
 };
 
 /* ═════ data/checks.js ═════ */
@@ -6923,7 +6935,7 @@ addEventListener('keydown', (e) => {
   if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code))
     e.preventDefault();
   keys[e.code] = true;
-  if ((e.code === 'KeyE' || e.code === 'Space') && mode === 'game') usePatch();
+  if ((e.code === 'KeyE' || e.code === 'Space') && mode === 'game' && !e.repeat) usePatch();
   if (mode === 'game' && (e.code === 'Minus' || e.code === 'Equal')) setView(e.code === 'Minus' ? 1 : -1);
   if (e.code === 'KeyB' && mode === 'game') toggleBoxes();
   if (e.code === 'KeyM' && mode === 'game') $('map').classList.toggle('big');
@@ -12086,7 +12098,7 @@ function updateOwnAbility(dt) {
         puff(ship.x + Math.cos(a) * r, ship.y + Math.sin(a) * r, 0, -10, 2, 3, 0.6, '#ffb04a');
       }
     } else if (ab.kind === 'siege') {
-      if (pa.t <= 0) siegeRanOut(ab);
+      if (pa.t <= 0) siegeNotFired(ab);
     } else if (ab.kind !== 'hooks') {
       // boost: churn and wind streaks while the burst lasts
       const c = Math.cos(ship.th),
@@ -13637,6 +13649,7 @@ function usePatch() {
   if (mode !== 'game' || cb.dead || spawning(ship)) return;
   const pa = cb.patch,
     ab = ABILITIES[ship.def.ability];
+  if (ab && canCallOff(ab)) return siegeNotFired(ab);
   if (!ab || pa.t > 0 || pa.cd > 0) return;
   if (ab.kind === 'mend') {
     // Atakebune: rebuild every plate, and the hull heals for what the plates regained
@@ -13939,13 +13952,15 @@ function endSiege() {
   cb.siege = null;
   cb.patch.t = 0;
 }
-function siegeRanOut(ab) {
-  // the time is up and nothing was thrown: half the cooldown back
+function siegeNotFired(ab) {
+  // called off, or out of time, with nothing thrown: a shorter wait
   if (!cb.siege) return;
-  cb.siege = null;
-  cb.patch.cd = Math.max(0, cb.patch.cd - ab.cooldown / 2);
+  endSiege();
+  cb.patch.cd = Math.min(cb.patch.cd, ab.cancelCd);
   pop(ship.x, ship.y - 30, 'NOT FIRED', '#9db8dd', 1);
 }
+const SIEGE_STAY = 0.4; // s before a second press calls it off, so a double tap doesn't
+const canCallOff = (ab) => ab.kind === 'siege' && siegeOn() && ab.duration - cb.patch.t > SIEGE_STAY;
 
 /* ── Landing ── */
 function blastReach(e, x, y) {
@@ -14118,7 +14133,7 @@ function updateHud() {
       st = 'SUNK';
       pr = 0;
     } else if (pa.t > 0) {
-      st = 'ACTIVE ' + pa.t.toFixed(1) + 's';
+      st = (ab.kind === 'siege' ? 'CANCEL ' : 'ACTIVE ') + pa.t.toFixed(1) + 's';
       pr = pa.t / ab.duration;
     } else if (pa.cd > 0) {
       st = Math.ceil(pa.cd) + 's';
