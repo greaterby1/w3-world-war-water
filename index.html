@@ -221,6 +221,7 @@
   #gmenu{position:absolute;left:14px;top:62px;z-index:5;display:none;flex-direction:column;gap:6px;padding:8px;background:rgba(8,16,32,.94);border:3px solid #2b3d5c;pointer-events:auto}
   #gmenu.on{display:flex}
   #gmenu button{font-family:inherit;font-size:9px;letter-spacing:.06em;text-align:left;color:#dcecff;background:#13233f;border:2px solid #2b3d5c;padding:12px;min-width:190px;cursor:pointer}
+  #gmenu #gzoom{display:flex;gap:6px;align-items:center}#gmenu #gzoom button{min-width:44px;text-align:center}#gmenu #gzoom span{flex:1;text-align:center;font-size:9px;color:#dcecff}
   #gmenu button:hover{background:#1e325a}#gmenu #boxes.on{border-color:#6fe27a;color:#c9f5cf}#gmenu #scuttle{color:#ffb0b0}#gmenu #scuttle.on{border-color:#ff7a7a;background:#4a1a20}
   #bbar{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:10px;align-items:flex-end}
   #rls0,#rls1,#rlsM{display:flex;flex-direction:column;gap:6px}
@@ -387,7 +388,7 @@
   <canvas id="map" width="360" height="360" title="Map [M]"></canvas>
   <div id="readout">SPEED <span id="spd">0.0</span> KN<br>HDG <span id="hdg">000</span>°<div id="windr" style="display:none">WIND <span id="wnd"></span><i id="wdir"></i></div></div>
   <div id="hpd" class="hpd"></div><div id="tgt" class="hpd"></div><div id="tscore"></div><div id="alert"></div><div id="feed"></div><div id="elim"></div>
-  <div id="gmenu"><button id="gmleave">RETURN TO MENU</button><button id="boxes">SEE HITBOXES</button><button id="scuttle">SCUTTLE SHIP</button></div>
+  <div id="gmenu"><button id="gmleave">RETURN TO MENU</button><div id="gzoom"><button id="gzout" aria-label="Zoom out">−</button><span id="gzlab"></span><button id="gzin" aria-label="Zoom in">+</button></div><button id="boxes">SEE HITBOXES</button><button id="scuttle">SCUTTLE SHIP</button></div>
   <div id="help"><span class="kb">W/S sails · A/D rudder · mouse aim + click to fire · E ability<br></span>touch: left stick steers · right stick aims (held ~3s) · press its centre to fire</div>
 </div>
 <div id="dock"><div class="dp"><h2>YOUR SHIP WAS SUNK</h2><p>CHOOSE ANOTHER SHIP FROM YOUR DOCK</p><div class="dl" id="dl"></div></div></div>
@@ -9432,10 +9433,13 @@ function setView(d) {
     try {
       localStorage.setItem('w3view', viewM);
     } catch (e) {}
-  $('zlab').textContent = 'SEE ' + viewM + ' M';
-  $('zout').disabled = viewM === VIEWS[VIEWS.length - 1];
-  $('zin').disabled = viewM === VIEWS[0];
-  for (const i of ['zin', 'zout']) $(i).style.opacity = $(i).disabled ? 0.4 : 1;
+  for (const g of ['', 'g']) {
+    // the same buttons are in the settings and in the battle's menu (g…)
+    $(g + 'zlab').textContent = 'SEE ' + viewM + ' M';
+    $(g + 'zout').disabled = viewM === VIEWS[VIEWS.length - 1];
+    $(g + 'zin').disabled = viewM === VIEWS[0];
+    for (const i of ['zin', 'zout']) $(g + i).style.opacity = $(g + i).disabled ? 0.4 : 1;
+  }
   if (d && mode === 'game') resize();
 }
 let rangeMap = 0, // the Test Range's map and time of day; online the host picks them in the lobby
@@ -9479,8 +9483,8 @@ $('skyopt').onclick = () => {
   } catch (e) {}
   skyOptSync();
 };
-$('zout').onclick = () => setView(1);
-$('zin').onclick = () => setView(-1);
+$('zout').onclick = $('gzout').onclick = () => setView(1);
+$('zin').onclick = $('gzin').onclick = () => setView(-1);
 setView(0);
 $('aimopt').onclick = () => {
   tapAim = !tapAim;
@@ -9535,7 +9539,7 @@ function dockPick(first, title = 'YOUR SHIP WAS SUNK') {
 $('dback').addEventListener('click', closeDetail);
 
 /* ═════ menu/game-menu.js ═════ */
-/* The MENU button during a battle: a small menu to leave, to show the hitboxes, or to scuttle your ship. */
+/* The MENU button during a battle: a small menu to leave, to zoom, to show the hitboxes, or to scuttle your ship. */
 function gameMenu(on = !$('gmenu').classList.contains('on')) {
   $('gmenu').classList.toggle('on', on);
   if (!on) armScuttle(false);
