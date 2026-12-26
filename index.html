@@ -270,7 +270,7 @@
   #knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;
     background:rgba(255,255,255,.5);border:4px solid rgba(255,255,255,.85);box-shadow:0 4px 0 rgba(0,0,0,.25)}
 
-  #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .35s}
+  #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .35s}#fade.on{pointer-events:auto;z-index:40}
   #nogl{position:fixed;inset:0;display:none;align-items:center;justify-content:center;font-size:12px;text-align:center;line-height:2;padding:30px}
   .nogl #nogl{display:flex}
   #insp{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(4,8,18,.88);z-index:28;pointer-events:auto}
@@ -9868,7 +9868,8 @@ addEventListener('keydown', (e) => {
     else if (invCtx) closeInv();
     else if (view === 'detail') closeDetail();
   }
-  if ((e.code === 'Enter' || e.code === 'Space') && mode === 'menu' && view === 'grid' && !invCtx) startMatch(match);
+  if ((e.code === 'Enter' || e.code === 'Space') && mode === 'menu' && view === 'grid' && !invCtx && !windowOpen())
+    startMatch(match);
 });
 addEventListener('keyup', (e) => {
   keys[e.code] = false;
@@ -11170,11 +11171,17 @@ function hintText() {
     ? 'TAP YOUR SHIP TO INSPECT IT  ·  TAP + TO ADD ONE  ·  ' + touchHint()
     : 'TAP A WEAPON TO CHANGE IT  ·  ' + touchHint();
 }
+let going = false; // is the screen fading over to somewhere else? Nothing in the menu can be pressed meanwhile
+const windowOpen = () => ['lob', 'sett', 'namep', 'news', 'insp'].some((id) => $(id).classList.contains('on'));
 function go(m) {
   const f = $('fade');
+  going = true;
+  f.classList.add('on');
   f.style.opacity = 1;
   setTimeout(() => {
     mode = m;
+    going = false;
+    f.classList.remove('on');
     wk.length = wv.length = 0;
     resize();
     $('menu').classList.toggle('hidden', m !== 'menu');
@@ -11251,6 +11258,7 @@ function spawnShip(def, keepFoes) {
   cb.dead = false;
 }
 function startMatch(m) {
+  if (going || net.inMatch) return; // on the way into a match already
   if (m === 'online') {
     openLobby();
     return;
@@ -11260,6 +11268,7 @@ function startMatch(m) {
 }
 $('play').addEventListener('click', () => startMatch('online'));
 $('range').addEventListener('click', () => {
+  if (going || net.inMatch) return;
   setMap(rangeMap, rangeNight);
   setSky(rollSky(rangeSky, MAPS[rangeMap]));
   startMatch('range');
