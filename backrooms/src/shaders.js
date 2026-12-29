@@ -27,7 +27,7 @@ uniform int uFk; uniform vec4 uLi[48]; uniform vec2 uLh; uniform vec3 uLc;
 float lamps(vec3 p){if(uFk<1)return 1.;float a=0.,b=0.;for(int i=0;i<uNL;i++){vec2 r=uLi[i].xy-p.xz;float h=uCeil.x+dot(uCeil.yz,uLi[i].xy)-p.y,m=h*h+.6,w=uLi[i].w*m/((m+dot(r,r))*(m+dot(r,r)));a+=w*uLi[i].z;b+=w;}return mix(.05,1.,a/max(b,1e-6));}
 float LK=1.;
 float lampAt(vec2 p){if(uFk<1)return 1.;float d=1e9,g=1.;for(int i=0;i<uNL;i++){vec2 r=uLi[i].xy-p;float k=dot(r,r);if(k<d){d=k;g=uLi[i].z;}}return g;}
-uniform vec4 uFl,uLk; uniform float uPud,uFlA; uniform vec4 uSh[4];
+uniform vec4 uFl,uLk,uMs; uniform float uPud,uFlA,uMk; uniform vec4 uSh[4];
 const vec3 RED=vec3(.30,.010,.008);
 vec3 lm(vec2 uv){return texture(uLM,uv).rgb;}
 vec3 env(vec3 p,vec3 d,float ro){ // reflections: solve the ray against this convex room and read its baked light
@@ -90,6 +90,9 @@ void main(){
   {float h=dot(alb,vec3(.33))/max(dot(vC,vec3(.33)),.03);vec3 X=dFdx(vP),Y=dFdy(vP),a=cross(Y,N),b=cross(N,X);float dt=dot(X,a);vec3 g=sign(dt)*(dFdx(h)*a+dFdy(h)*b)*((id==1||id==21)?.0045:id==22||id==12||id==19||id>=100?0.:spec>.3?.0007:.0022)*smoothstep(9.,2.,vD);float m=length(g),A=abs(dt);if(m>1e-12&&A>1e-12){g*=min(1.,.75*A/m);vec3 n=normalize(A*N-g);E*=1.+clamp(n.y-N.y,-.5,.5)*.8;N=n;}}
   // the backrooms' idea of the rain: thick, silent, climbing
   if(uFl.w>0.){vec3 r=vP-uFl.xyz;float n=n3(vP*3.2+vec3(0.,uT*.02,0.))*.55+n3(vP*8.)*.2;float d=length(r*vec3(1.,.55,1.))/(uFl.w*uFlA)+n*1.0-.36;float k=smoothstep(1.,.985,d);float rim=smoothstep(.86,1.,d)*k;if(k>0.){alb=mix(alb,vec3(.20,.006,.007)*(1.-.5*rim),k);spec=mix(spec,.9,k);ro=mix(ro,.012,k);vec3 g=vec3(n3(vP*7.+vec3(uT*.05)),n3(vP*7.+31.),n3(vP*7.+71.))-.5;N=normalize(mix(N,N+g*(.35+rim*1.4),k));}}
+  // the mass, coming: blood that runs ahead of it along the walls
+  if(uMk>0.){float d=distance(vP,uMs.xyz),w=abs(N.y)<.6?1.:0.;float r1=1.-abs(n3(vP*1.5+3.)*2.-1.),r2=1.-abs(n3(vP*4.1+7.)*2.-1.);float a=min((uMs.w-d+w*1.1)/2.2,1.25)-(1.-uMk)*1.9;float h=a+r1*r1*.75+r2*r2*r2*.30+(n3(vP*13.)-.5)*.10-1.12;float k=smoothstep(0.,.05,h)*step(.02,a);alb=mix(alb,alb*vec3(.55,.20,.17),smoothstep(-.35,.02,h)*step(-.3,a)*.8);
+    if(k>0.){float th=smoothstep(.0,.5,h);alb=mix(alb,mix(vec3(.24,.010,.009),vec3(.085,.005,.005),th),k);spec=mix(spec,.85,k);ro=mix(ro,.02,k);em*=1.-.93*k*mix(.6,1.,th);em+=k*em*vec3(.9,.0,.0);vec3 q=vP*5.+vec3(0.,uT*.12*w,0.);vec3 g=vec3(n3(q),n3(q+31.),n3(q+71.))-.5;N=normalize(N+g*.55*k);}}
   if(uLk.w>0.){vec2 r=vP.xz-uLk.xy;float d=length(r);
     E+=vec3(1.5,.13,.09)*uLk.w*uLk.z*uLk.z*max(0.,N.y>-.5?.35+.65*N.y:.1)/(2.+d*d*.8);
     if(N.y<-.7){float e=d/uLk.z+(fbm(vP.xz*2.)-.5)*.9;float k=smoothstep(1.02,.98,e)*step(.01,uLk.w);float st=smoothstep(1.7,1.,e);alb=mix(alb,alb*vec3(.5,.12,.1),st);em+=k*uLk.w*vec3(.60,.035,.022)*(.12+1.7*pow(fbm(vP.xz*1.2+uT*.10)*.6+fbm(vP.xz*.5-uT*.05)*.55,2.4));alb*=1.-k;}
@@ -197,3 +200,27 @@ export const castFS = `precision mediump float; out vec4 o; void main(){o=vec4(1
 // dust. It is everywhere; you only ever see it in the beam
 export const moteVS = COMMON.replace('precision highp sampler2D;','precision highp sampler2D;').replace(/float shade[^\n]*\n/, m => m.replace('gl_FragCoord.xy', 'p.xz')) + `uniform float uPx; out float vB; void main(){vec3 dr=vec3(sin(uT*.21+position.y*40.),-.35+.5*sin(uT*.13+position.x*50.),cos(uT*.17+position.z*45.))*.09;vec3 p=cameraPosition+mod(position*5.+dr+vec3(uT*.012,-uT*.010,0.)-cameraPosition,5.)-2.5;vec4 e=viewMatrix*vec4(p,1.);vec3 l=p-uFp.xyz;float d=length(l),k=0.;if(uFp.w>0.&&uFg>-.5&&e.z<-.15)k=cone(dot(l/d,uFd))*shade(p,1)/(.35+.5*d*d);float z=max(.15,-e.z);vB=k*smoothstep(.15,.5,z)*(.4+.6*fract(position.x*91.));gl_PointSize=clamp(uPx*.0022/z*(.6+fract(position.z*77.)),1.,uPx*.006);gl_Position=vB>.004?projectionMatrix*e:vec4(2.,2.,2.,1.);}`;
 export const moteFS = `precision highp float; in float vB; out vec4 o; void main(){float r=length(gl_PointCoord*2.-1.);o=vec4(vec3(1.,.95,.85)*vB*.55*smoothstep(1.,.2,r),1.);}`;
+
+// ---- the mass
+const SURF = /* glsl */`
+uniform vec4 uPl[8]; uniform int uPn; uniform vec4 uPc; uniform float uPf; uniform vec4 uMc;
+float ns(vec3 p){vec2 i=floor(p.xz-.5),f=fract(p.xz-.5);p.xz=i+.5+f*f*f*(f*(f*6.-15.)+10.);return n3(p);}
+float reach(vec3 d){float R=uMc.w,s=min(1.,R*.6);vec3 k=d*min(R,4.);float n=ns(k*.75+vec3(4.,uT*.11,uMc.x)),m=ns(k*2.1+vec3(uT*.17,9.,0.)),b=pow(ns(k*1.35+vec3(20.-uT*.08,uT*.06,3.)),3.);
+  float r=R*(.86+.24*n)*mix(1.16,.80,smoothstep(-.15,.9,d.y))+s*((m-.5)*.34+b*.95),t=1e4;
+  for(int i=0;i<uPn;i++){float dn=dot(d.xz,uPl[i].xy);if(dn<-1e-5)t=min(t,-(dot(uMc.xz,uPl[i].xy)+uPl[i].z)/dn);}
+  float cd=d.y-dot(d.xz,uPc.yz);if(cd>1e-5)t=min(t,(uPc.x+dot(uPc.yz,uMc.xz)-uMc.y)/cd);if(d.y<-1e-5)t=min(t,(uPf-uMc.y)/d.y);
+  t=max(t*.985-.02-.09*m*s,.01);float q=.55*s,h=clamp(.5+.5*(t-r)/q,0.,1.);return max(.01,mix(t,r,h)-q*h*(1.-h));} // never further than the wall
+`;
+export const massVS = COMMON.slice(0, COMMON.indexOf('uniform vec4 uFp')) + SURF + /* glsl */`
+out vec3 vP; out vec3 vN; out vec4 vL; flat out float vId; out vec3 vC; out vec2 vS; out float vD;
+void main(){vec3 d=normalize(position),a=normalize(cross(d,abs(d.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))),b=cross(d,a);float e=.035;vec3 p=d*reach(d),d1=normalize(d+a*e),d2=normalize(d+b*e);vN=normalize(cross(d1*reach(d1)-p,d2*reach(d2)-p));if(dot(vN,d)<0.)vN=-vN;
+  vP=uMc.xyz+p;vL=vec4(0.);vId=0.;vC=vec3(0.);vS=vec2(0.);vec4 w=viewMatrix*vec4(vP,1.);vD=-w.z;gl_Position=projectionMatrix*w;}`;
+export const massFS = roomFS.slice(0, roomFS.indexOf('// Instrument displays')) + /* glsl */`
+void main(){vec3 V=normalize(cameraPosition-vP),N=normalize(vN);float far=smoothstep(16.,3.,vD);LK=lamps(vP);
+  vec3 q=vP*2.6+vec3(0.,-uT*.10,0.);float w=1.-abs(n3(q)*2.-1.),v=1.-abs(n3(vP*7.+vec3(uT*.05,0.,2.))*2.-1.);vec3 g=vec3(n3(q*1.9),n3(q*1.9+31.),n3(q*1.9+71.))-.5,g2=vec3(n3(vP*17.),n3(vP*17.+31.),n3(vP*17.+71.))-.5;N=normalize(N+g*.85+g2*.30*far);if(dot(N,V)<0.)N=normalize(N-V*dot(N,V)*1.05);
+  vec3 L=lm(uFr.xy+uFr.zw*clamp((vP.xz-uBox.xy)*uBox.zw,0.,1.))*uGain*LK;float up=.32+.5*max(N.y,0.)+.18*N.y;
+  float vein=pow(w,7.)*.8+pow(v,9.)*.5;vec3 alb=mix(vec3(.17,.010,.010),vec3(.46,.050,.040),smoothstep(.3,.8,n3(vP*1.1+5.)));alb=mix(alb,vec3(.045,.002,.006),clamp(vein,0.,.8));
+  float f=pow(1.-max(dot(N,V),0.),4.);vec3 To=torch(vP,N,0.),Th=torch(vP,N,.75);
+  vec3 c=alb*(L*(up*1.9+.35)+To)+vec3(.34,.014,.008)*(Th*.6+L*.6)*(1.-vein)*(.35+.65*(1.-abs(dot(N,V)))); // light goes in a little way and comes back red
+  vec3 R=reflect(-V,N);float F=.055+.60*f;c=c*(1.-F)+F*env(vP,R,.03)+(.06+.5*f)*glint(vP,R,90.)*vec3(1.,.9,.85);
+  o=vec4(c,1.);}`;
