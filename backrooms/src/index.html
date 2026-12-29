@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>The Last Dry Place</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#000;touch-action:none;user-select:none;-webkit-user-select:none}
+body{font:15px/1.6 "Helvetica Neue",Helvetica,Arial,sans-serif;color:#e4e3dc}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#ui{position:fixed;inset:0;display:flex;flex-direction:column;align-items:flex-start;overflow-y:auto;touch-action:pan-y;z-index:2;padding:max(28px,7vh) max(24px,6vw);background:linear-gradient(90deg,rgba(8,9,9,.82),rgba(8,9,9,.35) 60%,rgba(8,9,9,.1));transition:opacity .9s}
+#ui.off{opacity:0;pointer-events:none}
+h1{font-weight:500;font-size:clamp(32px,5.4vw,68px);letter-spacing:-.025em;line-height:1;margin:auto 0 18px;max-width:9em}
+p{margin:0 0 8px;max-width:35em;color:#c3c3bb}
+#go{margin:22px 0 26px;padding:13px 30px;font:inherit;font-size:17px;color:#111;background:#e4e3dc;border:0;border-radius:2px;cursor:pointer}
+#go:hover{background:#fff}button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.set{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:center;font-size:13px;color:#a9a9a1}.set label{display:flex;align-items:center;gap:10px}
+input[type=range]{width:110px;accent-color:#d5d4cc}
+#new{background:none;border:0;padding:4px 0;color:#a9a9a1;font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+#n{position:fixed;left:0;right:0;top:48%;text-align:center;opacity:0;transition:opacity 1.6s;pointer-events:none;color:#b9b8b0}#n.show{opacity:1}
+#dot{position:fixed;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:#fff;opacity:0;transition:opacity .2s;pointer-events:none}
+#duck{display:none;position:fixed;right:22px;bottom:max(26px,env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;border:1px solid rgba(255,255,255,.35);color:rgba(255,255,255,.6);font-size:12px;line-height:56px;text-align:center}#duck.on{background:rgba(255,255,255,.16)}
+.touch #ui.off~#duck{display:block}
+@media(max-height:430px){#ui{padding-top:16px;padding-bottom:16px}h1{font-size:28px;margin-bottom:8px}body{font-size:13px}p{margin-bottom:3px}#go{margin:10px 0;padding:9px 24px}}
+@media(max-width:600px){#ui{background:rgba(8,9,9,.68)}}
+.touch .keys{display:none}body:not(.touch) .tch{display:none}
+</style>
+</head>
+<body>
+<div id="dot"></div><div id="n"></div>
+<div id="ui">
+<h1>The Last Dry Place</h1>
+<p>It is raining outside, everywhere, and it will not stop. You were sent in first, to see if there is room.</p>
+<p class="keys">WASD to walk, Shift to run, C to duck, E or click for doors, Esc to rest.</p>
+<p class="tch">Left thumb to walk, right thumb to look. Tap a door to open or shut it.</p>
+<p>Wear headphones. There are sudden loud sounds and flickering lights.</p>
+<button id="go">Go in</button>
+<div class="set"><label>Look <input id="sens" type="range" min=".3" max="2.5" step=".05"></label><label>Volume <input id="vol" type="range" min="0" max="1" step=".01"></label><label>Brightness <input id="bri" type="range" min=".6" max="1.8" step=".02"></label><button id="new">Somewhere else</button></div>
+</div>
+<div id="duck">duck</div>
+<script>/*__BUNDLE__*/</script>
+</body>
+</html>

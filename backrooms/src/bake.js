@@ -1,0 +1,180 @@
+// Builds a room's mesh and path-traces its lightmap.
+import { H, T, S, floorY, ceilY, inside, RISE } from './gen.js';
+import { trace, hit, partsOf, occluders } from './trace.js';
+import { M } from './props.js';
+import { hash } from './rng.js';
+
+const lum = c => c[0] * .3 + c[1] * .59 + c[2] * .11;
+function ambient(R) { // energy balance estimate, for surfaces we have not baked
+  if (R.amb) return R.amb; let p = [0, 0, 0]; for (const l of R.lights) for (let k = 0; k < 3; k++) p[k] += l.L[k] * 4 * l.hl * l.hw * Math.PI;
+  const A = R.area * 2 + (R.wid + R.len) * 2 * R.h; return R.amb = p.map(v => v / A / .42);
+}
+const albedo = (R, s) => s === 0 ? R.fc : s === 1 ? R.cc : s === 2 ? R.wall : [.35, .34, .31];
+
+function layout(R) {
+  const ts = R.area > 500 ? .5 : R.area > 160 ? .38 : R.area > 60 ? .28 : .2, W = 256, surf = []; let x = 0, y = 0, rh = 0;
+  const put = (w, h) => { w = Math.min(w, W - 2); if (x + w + 2 > W) { x = 0; y += rh; rh = 0; } const r = { x: x + 1, y: y + 1, w, h }; x += w + 2; rh = Math.max(rh, h + 2); return r; };
+  const n = (d, t = ts) => Math.max(3, Math.ceil(d / t) + 1);
+  let yt = -1e9; for (const v of R.inner) yt = Math.max(yt, ceilY(R, v.x, v.z)); R.yt = yt;
+  surf.push(put(n(R.x1 - R.x0), n(R.z1 - R.z0)), put(n(R.x1 - R.x0), n(R.z1 - R.z0)));
+  for (const e of R.edges) surf.push(put(n(e.len), n(yt - R.lo, Math.max(ts, (yt - R.lo) / 60))));
+  R.surf = surf; R.aw = W; R.ah = y + rh; R.dir = new Float32Array(R.aw * R.ah * 3);
+}
+function clampIn(R, p, m) { for (let k = 0; k < 3; k++) for (const e of R.edges) { const d = (p[0] - e.ax) * e.nx + (p[2] - e.az) * e.nz; if (d < m) { p[0] += e.nx * (m - d); p[2] += e.nz * (m - d); } } }
+function texel(R, k, i, j, p, n) { // world position + normal of a texel; false if far outside
+  const r = R.surf[k], u = i / (r.w - 1), v = j / (r.h - 1);
+  if (k < 2) {
+    p[0] = R.x0 + (R.x1 - R.x0) * u; p[2] = R.z0 + (R.z1 - R.z0) * v; const m = 1.6 * Math.max((R.x1 - R.x0) / (r.w - 1), (R.z1 - R.z0) / (r.h - 1)); if (!inside(R, p[0], p[2], -m)) return false;
+    clampIn(R, p, .04); if (k === 0) { p[1] = H(p[0], p[2]) + .03; n[0] = 0; n[1] = 1; n[2] = 0; if (!R.flat) { const a = H(p[0] + .1, p[2]) - p[1] + .03, b = H(p[0], p[2] + .1) - p[1] + .03; const l = Math.hypot(a, .1, b); if (!R.step) { n[0] = -a / l; n[1] = .1 / l; n[2] = -b / l; } } }
+    else { p[1] = ceilY(R, p[0], p[2]) - .05; n[0] = 0; n[1] = -1; n[2] = 0; }
+  } else {
+    const e = R.edges[k - 2], s = Math.min(e.len - .04, Math.max(.04, u * e.len)); p[0] = e.ax + e.ux * s + e.nx * .02; p[2] = e.az + e.uz * s + e.nz * .02;
+    p[1] = Math.min(ceilY(R, p[0], p[2]) - .04, Math.max(H(p[0], p[2]) + .04, R.lo + (R.yt - R.lo) * v)); n[0] = e.nx; n[1] = 0; n[2] = e.nz;
+  }
+  return true;
+}
+function gatherLights(W, R) { // own lights, then those that could shine in through an opening or two
+  if (R.gl) return R.gl; const out = R.lights.filter(l => l.L[1] > 0).map(l => [l, R]), seen = new Set([R.id]);
+  const rec = (Q, d, ox, oz) => { for (const o of Q.opens) { const N = W.other(Q, o); if (!N || seen.has(N.id)) continue; seen.add(N.id); const c = []; for (const l of N.lights) if (l.L[1] > 0) { const q = Math.hypot(l.x - o.x, l.z - o.z); if (q < 11) c.push([q, l]); } c.sort((a, b) => a[0] - b[0]); for (const [, l] of c.slice(0, d ? 3 : 7)) out.push([l, N]); if (d < 1 && o.hw > .7) rec(N, d + 1); } };
+  rec(R, 0); return R.gl = out;
+}
+const E3 = [0, 0, 0];
+function direct(W, R, p, n, sd, ns) {
+  E3[0] = E3[1] = E3[2] = 0; const ls = gatherLights(W, R);
+  for (let q = 0; q < ls.length; q++) {
+    const l = ls[q][0], cx = l.x - p[0], cy = l.y - p[1], cz = l.z - p[2], d2 = cx * cx + cy * cy + cz * cz, A = 4 * l.hl * l.hw; if (cy <= 0.01 || l.L[1] * A * 3 / (d2 + .2) < .012) continue;
+    const m = d2 < 30 ? ns : 1;
+    for (let k = 0; k < m; k++) {
+      const h = m === 1 ? .5 : m === 2 ? .25 + k * .5 : [.375, .875, .125, .625][k], g = m === 1 ? .5 : m === 2 ? .3 + k * .4 : [.125, .375, .625, .875][k], a = (h * 2 - 1) * l.hl, b = (g * 2 - 1) * l.hw;
+      let x = cx + l.ux * a - l.uz * b, y = cy, z = cz + l.uz * a + l.ux * b; const r2 = x * x + y * y + z * z, r = Math.sqrt(r2); x /= r; y /= r; z /= r;
+      const c = x * n[0] + y * n[1] + z * n[2]; if (c <= 0) continue; const w = c * y * A / (r2 + A * .15) / m; if (w * l.L[1] < .001) continue;
+      if (trace(W, R, p[0], p[1], p[2], x, y, z, r - .06)) continue; E3[0] += w * l.L[0]; E3[1] += w * l.L[1]; E3[2] += w * l.L[2];
+    }
+  }
+}
+const NS = 32, DIRS = Array.from({ length: 64 }, (_, i) => { const u = (i % 32 + .5) / 32, a = i * 2.399963, r = Math.sqrt(u); return [Math.cos(a) * r, Math.sin(a) * r, Math.sqrt(1 - u)]; });
+const G3 = [0, 0, 0];
+function gather(W, R, p, n, rot, ns) {
+  let tx = 1, ty = 0, tz = 0; if (Math.abs(n[0]) > .7) { tx = 0; tz = 1; } let bx = n[1] * tz - n[2] * ty, by = n[2] * tx - n[0] * tz, bz = n[0] * ty - n[1] * tx; const bl = Math.hypot(bx, by, bz); bx /= bl; by /= bl; bz /= bl; tx = by * n[2] - bz * n[1]; ty = bz * n[0] - bx * n[2]; tz = bx * n[1] - by * n[0];
+  const cr = Math.cos(rot), sr = Math.sin(rot); G3[0] = G3[1] = G3[2] = 0; const st = NS / ns;
+  for (let k = 0; k < ns; k++) {
+    const d = DIRS[Math.floor(k * st)], a = d[0] * cr - d[1] * sr, b = d[0] * sr + d[1] * cr, c = d[2];
+    trace(W, R, p[0], p[1], p[2], tx * a + bx * b + n[0] * c, ty * a + by * b + n[1] * c, tz * a + bz * b + n[2] * c, 60);
+    const Q = hit.R, A = ambient(Q), al = albedo(Q, hit.s); let r = null, i = 0;
+    if (hit.s < 3 && Q.dir) { let u, v, sf; if (hit.s < 2) { sf = Q.surf[hit.s]; u = (hit.x - Q.x0) / (Q.x1 - Q.x0); v = (hit.z - Q.z0) / (Q.z1 - Q.z0); } else { sf = Q.surf[2 + hit.e]; const e = Q.edges[hit.e]; u = ((hit.x - e.ax) * e.ux + (hit.z - e.az) * e.uz) / e.len; v = (hit.y - Q.lo) / (Q.yt - Q.lo); } i = (sf.y + Math.max(0, Math.min(sf.h - 1, Math.round(v * (sf.h - 1))))) * Q.aw + sf.x + Math.max(0, Math.min(sf.w - 1, Math.round(u * (sf.w - 1)))); r = Q.dir; }
+    if (hit.s === 3) for (let q = 0; q < 3; q++) G3[q] += A[q] * .3;
+    else for (let q = 0; q < 3; q++) G3[q] += (r ? r[i * 3 + q] + A[q] * .3 : A[q]) * al[q];
+  }
+  for (let q = 0; q < 3; q++) G3[q] /= ns;
+}
+const P = [0, 0, 0], N = [0, 0, 0];
+function bakeDirect(W, R) {
+  layout(R); if (!gatherLights(W, R).length) return; const ns = R.area > 160 ? 1 : 4;
+  R.surf.forEach((r, k) => { for (let j = 0; j < r.h; j++) for (let i = 0; i < r.w; i++) { if (!texel(R, k, i, j, P, N)) continue; direct(W, R, P, N, (i * 7 + j * 13 + k * 5) % 64, ns); const o = ((r.y + j) * R.aw + r.x + i) * 3; R.dir[o] = E3[0]; R.dir[o + 1] = E3[1]; R.dir[o + 2] = E3[2]; } });
+}
+function bakeIndirect(W, R) {
+  const N1 = R.aw * R.ah, ind = new Float32Array(N1 * 3), ok = new Uint8Array(N1);
+  R.surf.forEach((r, k) => {
+    for (let j = 0; j < r.h; j++) for (let i = 0; i < r.w; i++) { if (!texel(R, k, i, j, P, N)) continue; const q = (r.y + j) * R.aw + r.x + i; ok[q] = 1; gather(W, R, P, N, ((i % 3) + (j % 3) * 3) / 9 * .7854 * 8, R.area > 160 ? 16 : 24); ind[q * 3] = G3[0]; ind[q * 3 + 1] = G3[1]; ind[q * 3 + 2] = G3[2]; }
+  });
+  const out = new Float32Array(N1 * 4);
+  R.surf.forEach(r => {
+    const f = (j, i, src, rad, c) => { let s = 0, w = 0; for (let b = -rad; b <= rad; b++) for (let a = -rad; a <= rad; a++) { const x = i + a, y = j + b; if (x < 0 || y < 0 || x >= r.w || y >= r.h) continue; const q = (r.y + y) * R.aw + r.x + x; if (!ok[q]) continue; s += src[q * 3 + c]; w++; } return w ? s / w : 0; };
+    for (let j = 0; j < r.h; j++) for (let i = 0; i < r.w; i++) { const q = (r.y + j) * R.aw + r.x + i; for (let c = 0; c < 3; c++) out[q * 4 + c] = f(j, i, ind, 2, c) + (ok[q] ? R.dir[q * 3 + c] * .5 + f(j, i, R.dir, 1, c) * .5 : f(j, i, R.dir, 1, c)); }
+    for (let j = -1; j <= r.h; j++) for (let i = -1; i <= r.w; i++) if (i < 0 || j < 0 || i === r.w || j === r.h) { const a = Math.max(0, Math.min(r.w - 1, i)), b = Math.max(0, Math.min(r.h - 1, j)), s = ((r.y + b) * R.aw + r.x + a) * 4, d = ((r.y + j) * R.aw + r.x + i) * 4; for (let c = 0; c < 3; c++) out[d + c] = out[s + c]; }
+  });
+  return out;
+}
+const f32 = new Float32Array(1), i32 = new Int32Array(f32.buffer);
+function half(v) { f32[0] = Math.min(v, 60000); const x = i32[0], e = ((x >> 23) & 255) - 112; if (e <= 0) return 0; return (e << 10) | ((x >> 13) & 1023); }
+
+// ---- mesh -----------------------------------------------------------------------------
+// vertex: pos3 nrm3 light4(uv or rgb, w=1 for rgb) mat4(id, tint) st2
+class Mesh {
+  constructor() { this.v = []; this.i = []; this.n = 0; }
+  vert(x, y, z, nx, ny, nz, l, m, c, s, t) { this.v.push(x, y, z, nx, ny, nz, l[0], l[1], l[2], l[3], m, c[0], c[1], c[2], s, t); return this.n++; }
+  quad(a, b, c, d) { this.i.push(a, b, c, a, c, d); }
+}
+function clipCell(poly, x0, x1, z0, z1) { let p = poly; const cl = (ax, k, v) => { const o = []; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length], da = k * (a[ax] - v), db = k * (b[ax] - v); if (da >= 0) o.push(a); if ((da >= 0) !== (db >= 0)) { const t = da / (da - db); o.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); } } p = o; }; cl(0, 1, x0); if (p.length) cl(0, -1, x1); if (p.length) cl(1, 1, z0); if (p.length) cl(1, -1, z1); return p; }
+
+export function buildRoom(W, R) {
+  const ms = new Mesh(), gl = new Mesh(), uvS = (k, u, v) => { const r = R.surf[k]; return [(r.x + .5 + u * (r.w - 1)) / R.aw, (r.y + .5 + v * (r.h - 1)) / R.ah, 0, 0]; };
+  const fuv = (k, x, z) => uvS(k, (x - R.x0) / (R.x1 - R.x0), (z - R.z0) / (R.z1 - R.z0)), poly = R.inner.map(p => [p.x, p.z]);
+  // floor
+  if (R.flat) { const b = poly.map(p => ms.vert(p[0], R.lo, p[1], 0, 1, 0, fuv(0, p[0], p[1]), R.fm, R.fc, 0, 0)); for (let i = 1; i < b.length - 1; i++) ms.i.push(b[0], b[i + 1], b[i]); }
+  else {
+    const g = R.area > 300 ? .9 : .5, nrm = (x, z) => { const a = (H(x + .1, z) - H(x - .1, z)) / .2, b = (H(x, z + .1) - H(x, z - .1)) / .2, l = Math.hypot(a, 1, b); return [-a / l, 1 / l, -b / l]; };
+    for (let x = Math.floor(R.x0 / g) * g; x < R.x1; x += g) for (let z = Math.floor(R.z0 / g) * g; z < R.z1; z += g) {
+      const c = clipCell(poly, x, x + g, z, z + g); if (c.length < 3) continue;
+      if (!R.step) { const b = c.map(p => { const n = nrm(p[0], p[1]); return ms.vert(p[0], H(p[0], p[1]), p[1], n[0], n[1], n[2], fuv(0, p[0], p[1]), R.fm, R.fc, 0, 0); }); for (let i = 1; i < b.length - 1; i++) ms.i.push(b[0], b[i + 1], b[i]); continue; }
+      for (let i = 1; i < c.length - 1; i++) { // slice by contour: the slope becomes stairs that follow the hill
+        const tri = [c[0], c[i], c[i + 1]].map(p => [p[0], p[1], H(p[0], p[1])]), lo = Math.floor(Math.min(...tri.map(p => p[2])) / RISE + .001), hi = Math.floor(Math.max(...tri.map(p => p[2])) / RISE + .001);
+        for (let k = lo; k <= hi; k++) {
+          let p = tri; const cl = (s, v) => { const o = []; for (let q = 0; q < p.length; q++) { const a = p[q], b = p[(q + 1) % p.length], da = s * (a[2] - v), db = s * (b[2] - v); if (da >= 0) o.push(a); if ((da >= 0) !== (db >= 0)) { const t = da / (da - db); o.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, v]); } } p = o; };
+          if (k > lo) cl(1, k * RISE); if (k < hi && p.length) cl(-1, (k + 1) * RISE); if (p.length < 3) continue; const y = k * RISE;
+          const b = p.map(q => ms.vert(q[0], y, q[1], 0, 1, 0, fuv(0, q[0], q[1]), R.fm, R.fc, 0, 0)); for (let q = 1; q < b.length - 1; q++) ms.i.push(b[0], b[q + 1], b[q]);
+          if (k < hi) { const e = p.filter(q => Math.abs(q[2] - (k + 1) * RISE) < 1e-6); if (e.length >= 2) { const [A, B] = e, n = nrm(A[0], A[1]), l = Math.hypot(n[0], n[2]) || 1, nx = n[0] / l, nz = n[2] / l, c2 = R.fc.map(q => q * .78); const q = [[A, y], [B, y], [B, y + RISE], [A, y + RISE]].map(([o, yy]) => ms.vert(o[0], yy, o[1], nx, 0, nz, fuv(0, o[0], o[1]), R.fm, c2, 0, 0)); ms.quad(...q); } }
+        }
+      }
+    }
+  }
+  { const b = poly.map(p => ms.vert(p[0], ceilY(R, p[0], p[1]), p[1], 0, -1, 0, fuv(1, p[0], p[1]), R.cm, R.cc, 0, 0)); for (let i = 1; i < b.length - 1; i++) ms.i.push(b[0], b[i], b[i + 1]); }
+  // light at a free point, for anything that isn't a lightmapped surface
+  const pt = [0, 0, 0], nn = [0, 0, 0], vl = (x, y, z, nx, ny, nz) => { pt[0] = x + nx * .025; pt[1] = y + ny * .025; pt[2] = z + nz * .025; nn[0] = nx; nn[1] = ny; nn[2] = nz; const Q = R; clampIn(R, pt, .015); pt[1] = Math.max(pt[1], H(pt[0], pt[2]) + .02); direct(W, Q, pt, nn, 5, R.lights.length > 6 ? 1 : 2); const a = E3[0], b = E3[1], c = E3[2]; gather(W, Q, pt, nn, 0, 8); return [a + G3[0], b + G3[1], c + G3[2], 1]; };
+  // walls
+  R.edges.forEach((e, k) => {
+    const cu = [0, e.len], vs = []; for (const o of e.opens) cu.push(Math.max(0, o.s0), Math.min(e.len, o.s1)); if (!R.flat) for (let s = 1; s < e.len; s++) cu.push(s); cu.sort((a, b) => a - b);
+    const pos = s => [e.ax + e.ux * s, e.az + e.uz * s], V = (s, y) => { const [x, z] = pos(s); return ms.vert(x, y, z, e.nx, 0, e.nz, uvS(2 + k, s / e.len, Math.max(0, (y - R.lo) / (R.yt - R.lo))), R.wm, R.wall, s, y - H(x, z)); };
+    for (let i = 0; i < cu.length - 1; i++) {
+      const a = cu[i], b = cu[i + 1]; if (b - a < 1e-4) continue; const m = (a + b) / 2, hs = e.opens.filter(o => m > o.s0 && m < o.s1).map(o => [o.o.y0, o.o.y1]).sort((p, q) => p[0] - q[0]), [ax, az] = pos(a), [bx, bz] = pos(b), ca = ceilY(R, ax, az), cb = ceilY(R, bx, bz); let y = R.lo - .4;
+      for (const [y0, y1] of hs) { if (y0 > y) ms.quad(V(a, y), V(a, y0), V(b, y0), V(b, y)); y = Math.max(y, y1); }
+      ms.quad(V(a, y), V(a, ca), V(b, cb), V(b, y));
+    }
+    for (const { o, s0, s1 } of e.opens) { // our half of the wall's thickness
+      const [x0, z0] = pos(s0), [x1, z1] = pos(s1), ox = -e.nx * T, oz = -e.nz * T, c = R.wall.map(v => v * .97), y0 = o.pass ? o.yf - .3 : o.y0, y1 = o.y1;
+      const q = (p, n, mat, col, st) => { const mx = (p[0][0] + p[2][0]) / 2, my = o.pass ? Math.max((p[0][1] + p[2][1]) / 2, o.yf + .3) : (p[0][1] + p[2][1]) / 2, mz = (p[0][2] + p[2][2]) / 2; const l = p.map(v => vl((v[0] * .8 + mx * .2) - ox * .5, Math.max(o.yf + .05, v[1] * .85 + my * .15), (v[2] * .8 + mz * .2) - oz * .5, ...n)); ms.quad(...p.map((v, i) => ms.vert(v[0], v[1], v[2], ...n, l[i], mat, col, st ? v[0] : 0, v[1] - o.yf))); };
+      q([[x0, y0, z0], [x0 + ox, y0, z0 + oz], [x0 + ox, y1, z0 + oz], [x0, y1, z0]], [e.ux, 0, e.uz], M.paint, c); q([[x1, y0, z1], [x1, y1, z1], [x1 + ox, y1, z1 + oz], [x1 + ox, y0, z1 + oz]], [-e.ux, 0, -e.uz], M.paint, c);
+      q([[x0, y1, z0], [x0 + ox, y1, z0 + oz], [x1 + ox, y1, z1 + oz], [x1, y1, z1]], [0, -1, 0], M.paint, c);
+      if (o.pass) { const h = (x, z) => floorY(R, x, z), g = (o.kind === 'normal' ? [.33, .32, .3] : R.fc); const n = Math.max(1, Math.ceil(o.hw * 2 / .5)); for (let i = 0; i < n; i++) { const a = i / n, b = (i + 1) / n, xa = x0 + (x1 - x0) * a, za = z0 + (z1 - z0) * a, xb = x0 + (x1 - x0) * b, zb = z0 + (z1 - z0) * b, lf = (x, z) => fuv(0, x + e.nx * .05, z + e.nz * .05), v = (x, y, z) => ms.vert(x, y, z, 0, 1, 0, lf(x, z), R.fm, g, 0, 0), HA = H(xa, za), HB = H(xb, zb), ga = Math.max(HA, h(xa, za)), gb = Math.max(HB, h(xb, zb)); ms.quad(v(xa, ga, za), v(xb, gb, zb), v(xb + ox, H(xb + ox, zb + oz), zb + oz), v(xa + ox, H(xa + ox, za + oz), za + oz)); ms.quad(v(xa, ga, za), v(xb, gb, zb), v(xb, gb - .4, zb), v(xa, ga - .4, za)); ms.quad(v(xa + ox, HA + .02, za + oz), v(xb + ox, HB + .02, zb + oz), v(xb + ox, HB - .4, zb + oz), v(xa + ox, HA - .4, za + oz)); } }
+      else q([[x0, y0, z0], [x1, y0, z1], [x1 + ox, y0, z1 + oz], [x0 + ox, y0, z0 + oz]], [0, 1, 0], M.paint, c);
+      if (o.kind === 'normal') { const fy = o.yf, col = [.7, .7, .67]; for (const [sx, w] of [[s0 - .035, .07], [s1 + .035, .07]]) bx(e.ax + e.ux * sx + e.nx * .012, fy - .2, e.az + e.uz * sx + e.nz * .012, w, o.h + .2, .024, Math.atan2(e.nx, e.nz), M.metal, col); bx(o.x + e.nx * (T + .012), o.y1, o.z + e.nz * (T + .012), o.hw * 2 + .14, .07, .024, Math.atan2(e.nx, e.nz), M.metal, col); }
+      if (o.glass && o.a === R.id) {
+        const n = Math.max(1, Math.round(o.hw * 2 / 1.15)), yaw = Math.atan2(e.nx, e.nz), col = [.09, .09, .095]; for (let i = 0; i <= n; i++) { const s = -o.hw + o.hw * 2 * i / n; bx(o.x + o.ux * s, o.y0, o.z + o.uz * s, .04, o.y1 - o.y0, .06, yaw, M.metal, col); } bx(o.x, o.y0, o.z, o.hw * 2, .05, .06, yaw, M.metal, col); bx(o.x, o.y1 - .05, o.z, o.hw * 2, .05, .06, yaw, M.metal, col);
+        const g = (sx, y) => gl.vert(o.x + o.ux * sx * o.hw, y, o.z + o.uz * sx * o.hw, e.nx, 0, e.nz, [0, 0, 0, 0], 0, [0, 0, 0], sx * o.hw, y - o.yf); gl.quad(g(-1, o.y0), g(1, o.y0), g(1, o.y1), g(-1, o.y1));
+      }
+    }
+  });
+  function bx(x, y, z, w, h, d, yaw, m, c) { part({ x: 0, y: 0, z: 0, w, h, d, m, c }, { x, y, z, yaw, s: 1 }); }
+  // props
+  function part(q, p) {
+    const pc = Math.cos(p.yaw), ps = Math.sin(p.yaw), yw = p.yaw + (q.yaw || 0), c = Math.cos(yw), s = Math.sin(yw), k = p.s, col = q.c || (q.m === 2 ? [.55, .55, .53] : R.wall), up = p.up ? -1 : 1;
+    const bxx = p.x + (q.x * pc + q.z * ps) * k, bz = p.z + (-q.x * ps + q.z * pc) * k, y0 = up > 0 ? p.y + q.y * k : p.y - (q.y + q.h) * k, hh = q.h * k, a = q.w * k / 2, b = q.d * k / 2, tall = Math.max(1, Math.min(8, Math.round(hh / 1.1)));
+    const id = q.sign !== undefined ? 100 + q.sign : q.m;
+    if (q.cyl) { const n = a > .1 ? 18 : 8; for (let j = 0; j < tall; j++) { const ring = []; for (let i = 0; i <= n; i++) { const t = i / n * 6.28319, nx = Math.cos(t), nz = Math.sin(t), r = []; for (const f of [j / tall, (j + 1) / tall]) { const y = y0 + hh * f; r.push(ms.vert(bxx + nx * a, y, bz + nz * a, nx, 0, nz, i === n ? ring[0].l[r.length] : null || (r.l || (r.l = []), r.l[r.length] = vl(bxx + nx * a, Math.min(y0 + hh - .03, Math.max(y0 + .05, y)), bz + nz * a, nx, 0, nz)), id, col, t * a, y - y0)); } if (i === n) r.l = ring[0].l; ring.push(r); } for (let i = 0; i < n; i++) ms.quad(ring[i][0], ring[i][1], ring[i + 1][1], ring[i + 1][0]); }
+      if (p.k !== 'column') for (const f of [0, 1]) { const l = vl(bxx, y0 + hh * f, bz, 0, f ? 1 : -1, 0), b0 = []; for (let i = 0; i < n; i++) { const t = i / n * 6.28319; b0.push(ms.vert(bxx + Math.cos(t) * a, y0 + hh * f, bz + Math.sin(t) * a, 0, f ? 1 : -1, 0, l, id, col, Math.cos(t) * a, Math.sin(t) * a)); } for (let i = 1; i < n - 1; i++) f ? ms.i.push(b0[0], b0[i + 1], b0[i]) : ms.i.push(b0[0], b0[i], b0[i + 1]); } return; }
+    const w = (lx, y, lz) => [bxx + lx * c + lz * s, y, bz - lx * s + lz * c], thin = Math.max(q.w, q.d, q.h) * k < .12 || q.n;
+    const face = (nx, ny, nz, f, W2, H2) => { // f(u,v) -> local point
+      const Nw = [nx * c + nz * s, ny, -nx * s + nz * c], cs = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([u, v]) => f(u, v)); let L; if (thin || Math.min(W2, H2) < .03) { const m = f(.5, .5), l = vl(...w(...m), ...Nw); L = [l, l, l, l]; } else L = [[.08, .08], [.92, .08], [.92, .92], [.08, .92]].map(([u, v]) => vl(...w(...f(u, v)), ...Nw));
+      const st = [[0, 0], [W2, 0], [W2, H2], [0, H2]]; ms.quad(...cs.map((q1, i) => { const g = w(...q1); return ms.vert(g[0], g[1], g[2], ...Nw, L[i], id, col, q.sign !== undefined ? st[i][0] / W2 : st[i][0], q.sign !== undefined ? st[i][1] / H2 : st[i][1]); }));
+    };
+    const Y = v => y0 + hh * v, X = u => -a + 2 * a * u, Z = u => -b + 2 * b * u;
+    if (a * hh > .0004) { face(0, 0, 1, (u, v) => [X(u), Y(v), b], 2 * a, hh); if (!p.hang) face(0, 0, -1, (u, v) => [X(1 - u), Y(v), -b], 2 * a, hh); }
+    if (b * hh > .0004) { for (let j = 0; j < 1; j++) { face(1, 0, 0, (u, v) => [a, Y(v), Z(1 - u)], 2 * b, hh); face(-1, 0, 0, (u, v) => [-a, Y(v), Z(u)], 2 * b, hh); } }
+    if (a * b > .0002) { face(0, 1, 0, (u, v) => [X(u), y0 + hh, Z(1 - v)], 2 * a, 2 * b); if (y0 > R.lo + .1) face(0, -1, 0, (u, v) => [X(u), y0, Z(v)], 2 * a, 2 * b); }
+  }
+  for (const p of R.props) for (const q of partsOf(p)) {
+    if (p.k === 'column' && !q.cyl) { const n = Math.max(1, Math.round(q.h / 1.5)); for (let i = 0; i < n; i++) part({ ...q, y: q.h / n * i, h: q.h / n }, p); } else part(q, p);
+  }
+  for (const l of R.lights) { // fittings: a thin dark frame and the diffuser
+    const y = (a, b) => ceilY(R, a, b), on = l.L[1] > 0, f = (hl, hw, dy, m, c) => { const v = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => { const x = l.x + l.ux * a * hl - l.uz * b * hw, z = l.z + l.uz * a * hl + l.ux * b * hw; return ms.vert(x, y(x, z) - dy, z, 0, -1, 0, [...c, 1], m, m === M.light ? c : [.5, .5, .5], a * hl, b * hw); }); ms.quad(...v); };
+    f(l.hl + .025, l.hw + .025, .006, M.metal, [.1, .1, .1]); f(l.hl, l.hw, .014, M.light, on ? l.L.map(v => v / Math.max(...l.L) * Math.min(9, 2.4 + Math.max(...l.L) * .35)) : [.0, .0, .0]);
+  }
+  const pack = m => ({ v: new Float32Array(m.v), i: new Uint32Array(m.i) });
+  return { mesh: pack(ms), glass: gl.n ? pack(gl) : null };
+}
+export function bakeRoom(W, id) {
+  const R = W.room(id); if (!R.dir) bakeDirect(W, R);
+  const lm = bakeIndirect(W, R), n = R.aw * R.ah, h = new Uint16Array(n * 4); let av = 0, m = 0; for (let i = 0; i < n * 4; i++) h[i] = half(lm[i]);
+  const r = R.surf[0]; for (let j = 0; j < r.h; j += 2) for (let i = 0; i < r.w; i += 2) { av += lm[((r.y + j) * R.aw + r.x + i) * 4 + 1]; m++; }
+  const g = buildRoom(W, R); return { id, aw: R.aw, ah: R.ah, surf: R.surf, yt: R.yt, lm: h, avg: av / m, ...g };
+}
