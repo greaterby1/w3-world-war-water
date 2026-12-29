@@ -21,8 +21,10 @@ input[type=range]{width:110px;accent-color:#d5d4cc}
 #n{position:fixed;left:0;right:0;top:48%;text-align:center;opacity:0;transition:opacity 1.6s;pointer-events:none;color:#b9b8b0}#n.show{opacity:1}
 #dot{position:fixed;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:#fff;opacity:0;transition:opacity .2s;pointer-events:none}
 #map{position:fixed;left:50%;top:50%;width:min(78vmin,92vw);height:min(78vmin,92vw);transform:translate(-50%,130%) rotate(4deg);transition:transform .38s cubic-bezier(.2,.8,.25,1);pointer-events:none;box-shadow:0 10px 50px rgba(0,0,0,.7)}#map.on{transform:translate(-50%,-50%) rotate(-.6deg)}#ui:not(.off)~#map{display:none}
-#duck,#lamp,#mapb{display:none;position:fixed;right:22px;bottom:max(26px,env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;border:1px solid rgba(255,255,255,.35);color:rgba(255,255,255,.6);font-size:12px;line-height:56px;text-align:center}#lamp{right:92px}#mapb{right:162px}#duck.on,#lamp.on,#mapb.on{background:rgba(255,255,255,.16)}
-.touch #ui.off~#duck,.touch #ui.off~#lamp,.touch #ui.off~#mapb{display:block}
+#cap{position:fixed;left:50%;bottom:11vh;transform:translateX(-50%);width:min(34em,84vw);text-align:center;font-size:17px;line-height:1.5;color:#e4e3dc;text-shadow:0 1px 8px #000,0 0 2px #000;opacity:0;transition:opacity .7s;pointer-events:none}#cap.show{opacity:1}.touch #cap{bottom:170px}#ui:not(.off)~#cap{display:none}
+#rec{position:fixed;left:50%;top:50%;width:34px;height:34px;margin:-17px;border-radius:50%;opacity:0;pointer-events:none;-webkit-mask:radial-gradient(closest-side,transparent 78%,#000 82%);mask:radial-gradient(closest-side,transparent 78%,#000 82%)}
+#duck,#lamp,#mapb,#note{display:none;position:fixed;right:22px;bottom:max(26px,env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;border:1px solid rgba(255,255,255,.35);color:rgba(255,255,255,.6);font-size:12px;line-height:56px;text-align:center}#lamp{right:92px}#mapb{right:162px}#note{bottom:max(96px,calc(70px + env(safe-area-inset-bottom)))}#duck.on,#lamp.on,#mapb.on{background:rgba(255,255,255,.16)}
+.touch #ui.off~#duck,.touch #ui.off~#lamp,.touch #ui.off~#mapb,.touch #ui.off~#note{display:block}
 @media(max-height:430px){#ui{padding-top:16px;padding-bottom:16px}h1{font-size:28px;margin-bottom:8px}body{font-size:13px}p{margin-bottom:3px}#go{margin:10px 0;padding:9px 24px}}
 @media(max-width:600px){#ui{background:rgba(8,9,9,.68)}}
 .touch .keys{display:none}body:not(.touch) .tch{display:none}
@@ -32,14 +34,15 @@ input[type=range]{width:110px;accent-color:#d5d4cc}
 <div id="dot"></div><div id="n"></div>
 <div id="ui">
 <h1>The Last Dry Place</h1>
-<p>It is raining outside, everywhere, and it will not stop. You were sent in first, to see if there is room.</p>
-<p class="keys">WASD to walk, Shift to run, C to duck, F for the flashlight, M for the map (scroll to zoom), E or click for doors and to hide in lockers, Esc to rest.</p>
-<p class="tch">Left thumb to walk, right thumb to look. Tap a door to open or shut it, or a locker to hide in it. There are buttons for the flashlight and the map.</p>
+<p>It started raining red, everywhere, and it has not stopped. It hurts, and whoever it soaks does not stay a person.</p>
+<p>This is the only dry place anyone has found: rooms, going on for ever, that seem to be trying to remember the world. A few people hold the door. You are a pioneer. Go out, map it, write down what lives there, and find rooms that are safe enough for the rest of us to move into.</p>
+<p class="keys">WASD to walk, Shift to run, C to duck, F for the flashlight, R (hold) to record a creature or a room, M for the map, N for your notes, E or click for doors and to hide in lockers, Esc to rest.</p>
+<p class="tch">Left thumb to walk, right thumb to look. Tap a door to open or shut it, or a locker to hide in it. Hold note to record a creature or a room. Map turns to your notes.</p>
 <p>Wear headphones. There are sudden loud sounds and flickering lights.</p>
 <button id="go">Go in</button>
 <div class="set"><label>Look <input id="sens" type="range" min=".3" max="2.5" step=".05"></label><label>Volume <input id="vol" type="range" min="0" max="1" step=".01"></label><label>Brightness <input id="bri" type="range" min=".6" max="1.8" step=".02"></label><button id="new">Somewhere else</button></div>
 </div>
-<canvas id="map" aria-label="Your map"></canvas><div id="mapb">map</div><div id="duck">duck</div><div id="lamp">light</div>
+<canvas id="map" aria-label="Your map"></canvas><div id="cap" role="status"></div><div id="rec"></div><div id="mapb">map</div><div id="note">note</div><div id="duck">duck</div><div id="lamp">light</div>
 <script>/*__BUNDLE__*/</script>
 </body>
 </html>

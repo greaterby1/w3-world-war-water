@@ -6,8 +6,8 @@ export const S = 36, T = .11, RISE = .165, LV = 3.8; // LV: storey height
 
 export function H(x, z) { // one continuous ground, shared by every room, so doors always line up
   const L = noise(x / 62 + 9.3, z / 62 - 4.1, 1) * 5 + noise(x / 24, z / 24, 2) * .55;
-  const i = Math.floor(L), f = L - i, t = Math.min(1, Math.max(0, (f - .27) / .5));
-  return (i + t * t * (3 - 2 * t)) * 1.7;
+  const i = Math.floor(L), f = L - i, t = Math.min(1, Math.max(0, (f - .27) / .5)), q = Math.min(1, Math.max(0, (Math.hypot(x - 18, z - 18) - 17) / 16)); // they put the door in the one flat place
+  return (i + t * t * (3 - 2 * t)) * 1.7 * q * q * (3 - 2 * q);
 }
 const H1 = H;
 const corner = (i, j) => [i * S + (hash01(i, j, 11) - .5) * 9, j * S + (hash01(i, j, 12) - .5) * 9];
@@ -126,7 +126,7 @@ export function genChunk(ci, cj) {
     R.flat = hi - lo < .004; R.lo = lo + R.base; R.hi = hi + R.base; R.step = !R.flat && rng(R.rs + 5).p(R.kind === 'corridor' ? .7 : .45); return R;
   };
   leaves.forEach((p, n) => rooms.push(mkRoom(p, n, 0, D.type)));
-  const ground = rooms.slice(), home = start ? ground.filter(R => R.kind !== 'corridor').sort((a, b) => b.area - a.area)[0] : null;
+  const ground = rooms.slice(), home = start ? ground.filter(R => R.kind !== 'corridor').sort((a, b) => b.area - Math.max(0, Math.hypot(b.x - 18, b.z - 18) - 5) * 9 - a.area + Math.max(0, Math.hypot(a.x - 18, a.z - 18) - 5) * 9)[0] : null; if (home) home.camp = true;
 
   const attach = (R, o) => {
     let best = null, bd = 1; for (const e of R.edges) { const d = Math.abs((o.x - e.ax) * e.nx + (o.z - e.az) * e.nz); const s = (o.x - e.ax) * e.ux + (o.z - e.az) * e.uz; if (d < bd && s > 0 && s < e.len && Math.abs(e.ux * o.uz - e.uz * o.ux) < .02) { bd = d; best = e; } }
@@ -274,6 +274,20 @@ const PAL = {
   blank: { w: [[.78, .765, .72], [.70, .72, .73]], f: [[M.concrete, [.44, .435, .41]], [M.lino, [.62, .61, .57]]], c: [[M.plaster, [.82, .81, .79]]] },
 };
 function clearStairs(R) { if (!R.foot.length) return; const big = p => (({ table: .95, desk: .75, sofa: .9, bed: .95, boxes: .6 })[p.k] || .33) * (p.s || 1), under = p => !p.hang && p.k !== 'column' && R.foot.some(f => f.y0 < p.y + .8 && f.y1 > p.y + .3 && Math.abs((p.x - f.x) * f.ux + (p.z - f.z) * f.uz) < f.hx + big(p) && Math.abs(-(p.x - f.x) * f.uz + (p.z - f.z) * f.ux) < f.hz + big(p)), out = R.props.filter(p => under(p) && p.y < floorY(R, p.x, p.z) + .3); if (out.length) R.props = R.props.filter(p => !out.includes(p) && !out.some(o => p.y > o.y + .2 && p.y < o.y + 1.3 && p.k !== 'struct' && p.k !== 'column' && Math.hypot(p.x - o.x, p.z - o.z) < .8)); } // nothing stands on a staircase
+// Where you come in. The only room in the building that people brought anything to
+function camp(R, r, { add, wall, hang }) {
+  const H = (x, z) => H1(x, z) + R.base; R.props = []; R.wrong = ''; R.flick = false; R.wm = M.paint; R.wall = [.60, .62, .60]; R.fm = M.concrete; R.fc = [.36, .36, .35]; R.lights = R.lights.filter(l => !l.pt); for (const l of R.lights) { const k = 6.4 / (4 * l.hl * l.hw + .10); l.v = .8; l.L = [k * .92, k, k * .90]; }
+  let best = null; for (const e of R.edges) { const os = [...e.opens].sort((a, b) => a.s0 - b.s0); let s = .25; for (const o of [...os, { s0: e.len - .25, s1: e.len }]) { const free = o.s0 - s; if (free > 2.6) { const sc = Math.min(free, 5) + Math.min(6, ((R.x - e.ax) * e.nx + (R.z - e.az) * e.nz)) * .8; if (!best || sc > best.sc) best = { sc, e, s: (s + o.s0) / 2 }; } s = Math.max(s, o.s1 + .2); } }
+  const spot = (rad, m = rad, door = 1.5) => { let b = null, bd = -1; for (let t = 0; t < 160; t++) { const x = r.r(R.x0, R.x1), z = r.r(R.z0, R.z1); if (!inside(R, x, z, m)) continue; let d = 9; for (const p of R.props) if (!p.hang) d = Math.min(d, Math.hypot(p.x - x, p.z - z) - rad - (p.rad || .5)); for (const o of R.opens) if (o.pass) d = Math.min(d, Math.hypot(o.x - x, o.z - z) - o.hw - door); if (d > bd) { bd = d; b = [x, z]; } } return bd > 0 ? b : null; };
+  if (!best) { const p = spot(1.2, 1.7, 1) || [R.x, R.z], a = Math.atan2(R.x - p[0], R.z - p[1]); best = { e: { ax: p[0], az: p[1], ux: 0, uz: 0, nx: Math.sin(a), nz: Math.cos(a) }, s: 0 }; }
+  if (best) { const { e, s } = best, x = e.ax + e.ux * s + e.nx * .5, z = e.az + e.uz * s + e.nz * .5, yaw = Math.atan2(e.nx, e.nz); add('gate', x, z, yaw, { rad: 1.5, v: 0 }); R.gate = { x, z, y: H(x, z), nx: e.nx, nz: e.nz, yaw }; R.props.push({ k: 'stub', x: x + e.nx * 1.7, z: z + e.nz * 1.7, rad: 1.1 }, { k: 'stub', x: x + e.nx * 3.2, z: z + e.nz * 3.2, rad: .7 }); }
+  wall('console', 3, { s: 1 }); wall('rack', 3, { s: 1 }); wall('locker', 1, { s: 1 }); wall('cases', 2, { s: 1 }); if (R.area > 60) wall('console', 1, { s: 1 });
+  for (let t = 0, n = 0; t < 40 && n < 2; t++) { const x = r.r(R.x0, R.x1), z = r.r(R.z0, R.z1); if (!inside(R, x, z, 1.4) || R.props.some(p => !p.hang && Math.hypot(p.x - x, p.z - z) < 1.1 + (p.rad || .5)) || R.opens.some(o => o.pass && Math.hypot(o.x - x, o.z - z) < 1.9 + o.hw)) continue; add('probe', x, z, r() * 6.28, { rad: .45 }); n++; }
+  for (let t = 0, n = 0; t < 40 && n < 2; t++) { const x = r.r(R.x0, R.x1), z = r.r(R.z0, R.z1); if (!inside(R, x, z, .5) || R.props.some(p => !p.hang && Math.hypot(p.x - x, p.z - z) < .7 + (p.rad || .5)) || R.opens.some(o => o.pass && Math.hypot(o.x - x, o.z - z) < 1.3 + o.hw)) continue; add('worklamp', x, z, Math.atan2(R.x - x, R.z - z), { rad: .35 }); const p = R.props[R.props.length - 1]; R.lights.push({ x: x + Math.sin(p.yaw) * .16, z: z + Math.cos(p.yaw) * .16, y: p.y + 1.74, pt: 1, ux: 1, uz: 0, hl: .14, hw: .14, v: 1, L: [21, 18, 13] }); n++; }
+  for (let t = 0; t < 4 && R.props.filter(p => p.k === 'console' || p.k === 'rack').length < 4; t++) { const p = spot(.8, 1.3, 1.1); if (p) add('console', p[0], p[1], Math.atan2(R.x - p[0], R.z - p[1]) + (r.p(.5) ? .5 : -.4), { rad: .95 }); }
+  const near = () => R.gate && R.props.some(p => p.k === 'board' && Math.hypot(p.x - R.gate.x, p.z - R.gate.z) < 2.7 && (p.x - R.gate.x) * R.gate.nx + (p.z - R.gate.z) * R.gate.nz < .4); let up = false; for (let t = 0; t < 6 && !up; t++) { up = !!hang('board', 1.18, 2.1); if (up && near()) { R.props = R.props.filter(p => p.k !== 'board'); up = false; } } if (!up) { const p = spot(.7, .75, .9) || spot(.5, .5, .3); if (p) add('board', p[0], p[1], Math.atan2(R.x - p[0], R.z - p[1]), { v: 99, rad: .9, hang: 0 }); } R.props = R.props.filter(p => p.k !== 'stub'); R.board = R.props.find(p => p.k === 'board');
+  R.stations = R.props.filter(p => ['console', 'rack', 'probe', 'board'].includes(p.k)).map(p => { const nx = Math.sin(p.yaw), nz = Math.cos(p.yaw), d = { console: .92, rack: .74, probe: .72, board: 1.3 }[p.k]; return { x: p.x + nx * d, z: p.z + nz * d, lx: p.x, lz: p.z, ly: p.y + { console: 1.0, rack: 1.35, probe: 1.25, board: p.v === 99 ? 1.7 : .55 }[p.k], yaw: Math.atan2(-nx, -nz), k: p.k }; }).filter(s => inside(R, s.x, s.z, .35));
+}
 function dress(R, r, start) {
   const H = (x, z) => H1(x, z) + R.base;
   const d = rng(R.dh + 3), P = PAL[R.D]; // the district fixes the finishes; rooms only sometimes break ranks
@@ -333,6 +347,7 @@ function dress(R, r, start) {
   if (R.kind !== 'shaft' && R.h > 2.15 && R.area > 8 && !start && r.p(R.D === 'home' ? .12 : .17)) wall('locker', 1, { s: 1 }); // somewhere to be, when something comes
   if (R.ledge) add('blind', R.ledge.x, R.ledge.z, R.ledge.yaw, { y: R.ledge.y, hang: 1 }); if (R.dais && r.p(.6)) add(r.pick(['stool', 'chair', 'lamp', 'plant', 'bed']), R.dais.x, R.dais.z, R.dais.yaw + (r.p(.5) ? Math.PI : 0), { y: R.dais.y, rad: 0 });
   for (const p of R.props) if (p.k === 'lamp' && !p.up && r.p(R.mode === 'on' ? .4 : .75)) { p.lit = 1; R.lights.push({ x: p.x, z: p.z, y: p.y + 1.5 * p.s, pt: 1, ux: 1, uz: 0, hl: .13, hw: .13, v: 1, L: [17, 9.5, 3.9] }); }
+  if (R.camp) camp(R, r, { add, wall, hang });
   // greeble: the small dull fittings that make a wall believable. A few are in places nobody would put them
   { const g = r, n = Math.min(9, Math.ceil(R.area / 14) + 1), cl = R.D === 'classic', sm = (k, y, w, c = 1) => { for (let i = 0; i < c; i++) hang(k, y + (g.p(.05) ? g.r(-.2, 1.2) : 0), w); };
     sm('socket', .3, .12, Math.min(5, 1 + (R.area / 22 | 0))); if (g.p(.6)) sm('switch', 1.1, .12); if (g.p(.25)) sm('thermostat', 1.4, .14); if (!cl && g.p(.5)) sm('vent', g.pick([.25, 2.0]), .66, g.i(1, 2)); if (g.p(.16)) sm('panel', .5, .54); if (g.p(cl ? .06 : .24)) sm('conduit', 0, .2, g.i(1, 2)); if (g.p(.1)) sm('extinguisher', .75, .3); if (g.p(.08)) sm('camera', 2.05, .2); if (g.p(.09)) sm('exit', 2.02, .5); if (R.kind !== 'corridor' && g.p(.3)) wall('bin', 1, { rad: .15 });
@@ -342,7 +357,7 @@ function dress(R, r, start) {
   R.props.push(...R.struct);
   R.old = !R.fluid && Math.hypot(R.x - 18, R.z - 18) > 30 && r.p(.045) ? { x: R.x + r.r(-1, 1), z: R.z + r.r(-1, 1), r: r.r(.4, 1.3) } : null; // something was here, once
   // things that aren't furniture
-  const f = rng(R.rs + 77), far = Math.hypot(R.x - 18, R.z - 18) > 46;
+  const f = rng(R.rs + 77), far = !R.camp && Math.hypot(R.x - 18, R.z - 18) > 46;
   R.leak = far && R.area > 14 && f.p(.022) ? { x: R.x, z: R.z, r: Math.min(R.wid * .3, f.r(.8, 2.2)) } : null;
   R.fluid = far && !R.leak && f.p(.036) ? (() => { const e = f.pick(R.edges), t = f.r(.2, .8), x = e.ax + e.ux * e.len * t, z = e.az + e.uz * e.len * t, up = f.p(.65); return { x, z, y: up ? ceilY(R, x, z) : H(x, z) + .4, r: f.r(.9, 2.3) }; })() : null;
   R.nest = far && !R.lev && (R.fluid ? f.p(.26) : f.p(.004)); R.figure = far && !R.nest && !R.leak && f.p(.02); R.lost = far && !R.nest && !R.figure && !R.leak && R.area > 9 && f.p(.012);
@@ -350,6 +365,7 @@ function dress(R, r, start) {
 
 // Between glances the building edits itself: n small changes, always the same ones for the same n.
 export function edit(R, n) {
+  if (R.camp) return;
   const loose = p => !p.hang && !p.top && p.k !== 'struct' && p.k !== 'column';
   for (let i = 0; i < n; i++) { const r = rng(hash(R.rs, 91, i)), L = R.props.filter(loose), p = L.length ? r.pick(L) : null, w = R.props.filter(q => q.hang && ['sign', 'neon', 'clock', 'blind', 'rail'].includes(q.k)), k = r.w({ turn: p ? 4 : 0, take: p ? 2 : 0, wall: w.length ? 3 : 0, light: 3, stool: 1.2, tint: .7, up: p && R.h < 4 && !R.cx ? .5 : 0 });
     if (k === 'turn') { p.yaw += r.pick([Math.PI, 1.57, -.6, .4]); }
