@@ -7,14 +7,15 @@ export function partsOf(p) { return p.k === 'column' ? columnParts(p) : p.k === 
 export function occluders(R) {
   if (R.occ) return R.occ; const out = [];
   for (const p of R.props) {
-    const c = Math.cos(p.yaw), s = Math.sin(p.yaw);
+    if (p.gone) continue; const c = Math.cos(p.yaw), s = Math.sin(p.yaw);
     for (const q of partsOf(p)) {
       if (q.pad || q.tube) continue;
       if (p.k !== 'column' && !q.ghost && Math.max(q.w, q.d) * q.h < .035 && q.w * q.d < .05) continue; if (q.m === 13 || q.m === 19 || q.sh !== undefined && q.sh !== 0) continue;
       const lx = q.x * p.s, lz = q.z * p.s, x = p.x + lx * c + lz * s, z = p.z - lx * s + lz * c, y0 = p.up ? p.y - (q.y + q.h) * p.s : p.y + q.y * p.s, yw = p.yaw + (q.yaw || 0), k = q.cyl ? .89 : 1;
-      out.push([x, z, Math.cos(yw), Math.sin(yw), q.w * p.s / 2 * k, q.d * p.s / 2 * k, y0, y0 + q.h * p.s]);
+      out.push([x, z, Math.cos(yw), Math.sin(yw), q.w * p.s / 2 * k, q.d * p.s / 2 * k, y0, y0 + q.h * p.s]); if (q.deck) out[out.length - 1].push(1); else if (p.both) out[out.length - 1].push(2);
     }
   }
+  if (R.loose) out.push(...R.loose);
   return R.occ = out;
 }
 let hitBox = false;

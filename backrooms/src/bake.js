@@ -1,7 +1,7 @@
 // Builds a room's mesh and path-traces its lightmap.
 import { H, H as H9, T, S, floorY, ceilY, inside, RISE } from './gen.js';
 import { trace, hit, partsOf, occluders } from './trace.js';
-import { M } from './props.js';
+import { M, CARRY } from './props.js';
 import { hash } from './rng.js';
 
 const lum = c => c[0] * .3 + c[1] * .59 + c[2] * .11;
@@ -72,7 +72,7 @@ function bakeDirect(W, R) {
   layout(R); if (!gatherLights(W, R).length) return; const ns = R.area > 160 ? 1 : 4;
   R.surf.forEach((r, k) => { for (let j = 0; j < r.h; j++) for (let i = 0; i < r.w; i++) { if (!texel(R, k, i, j, P, N)) continue; direct(W, R, P, N, (i * 7 + j * 13 + k * 5) % 64, ns); const o = ((r.y + j) * R.aw + r.x + i) * 3; R.dir[o] = E3[0]; R.dir[o + 1] = E3[1]; R.dir[o + 2] = E3[2]; } });
 }
-const FILL = { office: [.0095, .0137, .0126], warren: [.0084, .0143, .0071], home: [.0130, .0105, .0088], shaft: [.0080, .0115, .0147], classic: [.0151, .0130, .0055], blank: [.0105, .0126, .0122] }; // what is left when nothing is lit: enough to see that something is there, not what
+const FILL = { office: [.0095, .0137, .0126], warren: [.0084, .0143, .0071], home: [.0130, .0105, .0088], shaft: [.0080, .0115, .0147], classic: [.0151, .0130, .0055], blank: [.0105, .0126, .0122], archive: [.0098, .0116, .0098], hotel: [.0140, .0098, .0076], market: [.0098, .0130, .0118] }; // what is left when nothing is lit: enough to see that something is there, not what
 function bakeIndirect(W, R) {
   const N1 = R.aw * R.ah, ind = new Float32Array(N1 * 3), ok = new Uint8Array(N1);
   R.surf.forEach((r, k) => {
@@ -123,7 +123,7 @@ export function buildRoom(W, R) {
   }
   { const b = poly.map(p => ms.vert(p[0], ceilY(R, p[0], p[1]), p[1], 0, -1, 0, fuv(1, p[0], p[1]), R.cm, R.cc, 0, 0)); for (let i = 1; i < b.length - 1; i++) ms.i.push(b[0], b[i], b[i + 1]); }
   // light at a free point, for anything that isn't a lightmapped surface
-  const pt = [0, 0, 0], nn = [0, 0, 0], vl = (x, y, z, nx, ny, nz) => { pt[0] = x + nx * .025; pt[1] = y + ny * .025; pt[2] = z + nz * .025; nn[0] = nx; nn[1] = ny; nn[2] = nz; const Q = R; clampIn(R, pt, .015); pt[1] = Math.max(pt[1], H(pt[0], pt[2]) + .02); direct(W, Q, pt, nn, 5, R.lights.length > 6 ? 1 : 2); const a = E3[0], b = E3[1], c = E3[2]; gather(W, Q, pt, nn, 0, 8); return [a + G3[0], b + G3[1], c + G3[2], 1]; };
+  const pt = [0, 0, 0], nn = [0, 0, 0], vl = (x, y, z, nx, ny, nz) => { if (R.bare) return [1, 1, 1, 1]; pt[0] = x + nx * .025; pt[1] = y + ny * .025; pt[2] = z + nz * .025; nn[0] = nx; nn[1] = ny; nn[2] = nz; const Q = R; clampIn(R, pt, .015); pt[1] = Math.max(pt[1], H(pt[0], pt[2]) + .02); direct(W, Q, pt, nn, 5, R.lights.length > 6 ? 1 : 2); const a = E3[0], b = E3[1], c = E3[2]; gather(W, Q, pt, nn, 0, 8); return [a + G3[0], b + G3[1], c + G3[2], 1]; };
   // walls
   R.edges.forEach((e, k) => {
     const cu = [0, e.len], vs = []; for (const o of e.opens) cu.push(Math.max(0, o.s0), Math.min(e.len, o.s1)); if (!R.flat) for (let s = 1; s < e.len; s++) cu.push(s); cu.sort((a, b) => a - b);
@@ -173,19 +173,19 @@ export function buildRoom(W, R) {
       const st = [[0, 0], [W2, 0], [W2, H2], [0, H2]]; ms.quad(...cs.map((q1, i) => { const g = w(...q1); return ms.vert(g[0], g[1], g[2], ...Nw, L[i], id, col, q.sign !== undefined ? st[i][0] / W2 : st[i][0], q.sign !== undefined ? st[i][1] / H2 : st[i][1]); }));
     };
     const Y = v => y0 + hh * v, X = u => -a + 2 * a * u, Z = u => -b + 2 * b * u;
-    if (a * hh > .0004) { face(0, 0, 1, (u, v) => [X(u), Y(v), b], 2 * a, hh); if (!p.hang) face(0, 0, -1, (u, v) => [X(1 - u), Y(v), -b], 2 * a, hh); }
+    if (a * hh > .0004) { face(0, 0, 1, (u, v) => [X(u), Y(v), b], 2 * a, hh); if (!p.hang || p.both) face(0, 0, -1, (u, v) => [X(1 - u), Y(v), -b], 2 * a, hh); }
     if (b * hh > .0004) { for (let j = 0; j < 1; j++) { face(1, 0, 0, (u, v) => [a, Y(v), Z(1 - u)], 2 * b, hh); face(-1, 0, 0, (u, v) => [-a, Y(v), Z(u)], 2 * b, hh); } }
     if (a * b > .0002) { face(0, 1, 0, (u, v) => [X(u), y0 + hh, Z(1 - v)], 2 * a, 2 * b); if (y0 > R.lo + .1) face(0, -1, 0, (u, v) => [X(u), y0, Z(v)], 2 * a, 2 * b); }
   }
-  for (const p of R.props) for (const q of partsOf(p)) {
+  const pr = []; R.props.forEach((p, pi) => { if (p.gone) return; const from = ms.i.length; for (const q of partsOf(p)) {
     if (p.k === 'column' && !q.cyl) { const n = Math.max(1, Math.round(q.h / 1.5)); for (let i = 0; i < n; i++) part({ ...q, y: q.h / n * i, h: q.h / n }, p); } else part(q, p);
-  }
+  } if (CARRY[p.k] && !p.up) pr.push(pi, from, ms.i.length - from); });
   for (const l of R.lights) if (!l.pt) { // fittings: a thin dark frame and the diffuser
     const y = (a, b) => ceilY(R, a, b), on = l.L[1] > 0, f = (hl, hw, dy, m, c) => { const v = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => { const x = l.x + l.ux * a * hl - l.uz * b * hw, z = l.z + l.uz * a * hl + l.ux * b * hw; return ms.vert(x, y(x, z) - dy, z, 0, -1, 0, [...c, 1], m, m === M.light ? c : [.5, .5, .5], a * hl, b * hw); }); ms.quad(...v); };
     f(l.hl + .025, l.hw + .025, .006, M.metal, [.1, .1, .1]); f(l.hl, l.hw, .014, M.light, on ? l.L.map(v => v / Math.max(...l.L) * Math.min(9, 2.4 + Math.max(...l.L) * .35)) : [.0, .0, .0]);
   }
   const pack = m => ({ v: new Float32Array(m.v), i: new Uint32Array(m.i) });
-  return { mesh: pack(ms), glass: gl.n ? pack(gl) : null };
+  return { mesh: pack(ms), pr, glass: gl.n ? pack(gl) : null };
 }
 export function bakeRoom(W, id) {
   const R = W.room(id); if (!R.dir) bakeDirect(W, R);
@@ -193,3 +193,6 @@ export function bakeRoom(W, id) {
   const r = R.surf[0]; for (let j = 0; j < r.h; j += 2) for (let i = 0; i < r.w; i += 2) { av += lm[((r.y + j) * R.aw + r.x + i) * 4 + 1]; m++; }
   const g = buildRoom(W, R); return { id, aw: R.aw, ah: R.ah, surf: R.surf, yt: R.yt, lm: h, avg: av / m, ...g };
 }
+
+// One thing on its own, for when somebody picks it up
+export function thing(k, v) { const R = { bare: 1, base: 0, inner: [], edges: [], props: [{ k, x: 0, y: 0, z: 0, yaw: 0, s: 1, v }], lights: [], flat: true, lo: -9, aw: 1, ah: 1, surf: [{ x: 0, y: 0, w: 1, h: 1 }, { x: 0, y: 0, w: 1, h: 1 }], x0: 0, x1: 1, z0: 0, z1: 1, wall: [.6, .6, .6], c0: 9, cx: 0, cz: 0 }; return buildRoom(null, R).mesh; }

@@ -18,7 +18,15 @@ Go out, map the place, write down what lives there, and find rooms people could 
 - **M** is the map; scroll to zoom. It shows only rooms you have walked through and your recent trail, and it never changes, even when the building does.
 - **N** is your notebook. The game never tells you what anything is: you name it and write down what it does. It does not pause while you write. Pictures and film stay in your browser. The screen in the camp shows your totals.
 
+- **E** picks up chairs, stools, boxes, bins, plants, lamps and the like, and puts them down again (so does a click). Pile them in a doorway or
+  against a shut door: one chair buys a few seconds, a pile much longer. The strong ones get through soonest, and they make a noise about it.
+
 Nothing follows you into the camp. A few scouts in yellow suits walk the rooms around it. They only see what is in front of them: if that is something bad they yell and run for the camp, and the creatures hunt them like they hunt you.
+
+## The lie of the land
+
+The building is made of big areas, each a couple of minutes to walk straight across: offices, homes, a hotel, a school-like warren, archives, shops, shafts,
+blank white rooms, and the yellow rooms, with their half walls and carpeted slopes. The yellow always starts a short walk east of the camp.
 
 ## Wrong places
 

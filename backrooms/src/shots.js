@@ -4,6 +4,7 @@ const open = new Promise(y => { try { const q = indexedDB.open('last-dry-place',
 const run = (mode, f) => open.then(() => new Promise(y => { if (!db) return y(); try { const t = db.transaction('shots', mode), r = f(t.objectStore('shots')); t.oncomplete = () => y(r?.result); t.onerror = t.onabort = () => y(); } catch { y(); } }));
 export const keep = (id, blob) => { mem.set(id, blob); return run('readwrite', s => s.put(blob, id)); };
 export async function fetchShot(id) { if (url.has(id)) return url.get(id); const b = mem.get(id) || await run('readonly', s => s.get(id)); if (!b) return null; if (!url.has(id)) url.set(id, URL.createObjectURL(b)); return url.get(id); }
+export const wipe = () => run('readwrite', s => s.clear());
 export const fetchBlob = async id => mem.get(id) || await run('readonly', s => s.get(id)) || null;
 export const toss = id => { mem.delete(id); if (url.has(id)) { URL.revokeObjectURL(url.get(id)); url.delete(id); } return run('readwrite', s => s.delete(id)); };
 

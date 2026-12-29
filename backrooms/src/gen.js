@@ -12,16 +12,25 @@ export function H(x, z) { // one continuous ground, shared by every room, so doo
 const H1 = H;
 const corner = (i, j) => [i * S + (hash01(i, j, 11) - .5) * 9, j * S + (hash01(i, j, 12) - .5) * 9];
 
-const TYPES = { office: 34, warren: 16, home: 12, shaft: 9, blank: 16, classic: 16 };
+const TYPES = { office: 24, warren: 13, home: 11, shaft: 8, blank: 11, classic: 18, archive: 10, hotel: 11, market: 9 }, ROOMY = 1.265;
+// Each kind of place is a country of its own: a couple of minutes to cross on foot, longer once you count the corners. The door opens into
+// the offices, and the famous rooms are always east of there. Inside a country the paint and the carpet change from wing to wing
+export const LAND = 8;
 export function district(ci, cj) {
-  if (Math.abs(ci) + Math.abs(cj) < 2) return { type: 'office', h: 5 };
-  if (ci >= 2 && ci <= 3 && cj >= 0 && cj <= 1) return { type: 'classic', h: 9 }; // the famous rooms are always somewhere east of where you start
-  const gi = Math.floor(ci / 3), gj = Math.floor(cj / 3); let best = 1e9, k = 0;
-  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
-    const x = (gi + a) * 3 + hash01(gi + a, gj + b, 21) * 3, y = (gj + b) * 3 + hash01(gi + a, gj + b, 22) * 3, d = (x - ci) ** 2 + (y - cj) ** 2;
-    if (d < best) { best = d; k = hash(gi + a, gj + b, 23); }
-  }
-  return { type: rng(k).w(TYPES), h: k };
+  let c = cellOf(ci, cj); if (![[1, 0], [0, 1], [-1, 0], [0, -1]].some(([a, b]) => { const q = cellOf(ci + a, cj + b); return q[0] === c[0] && q[1] === c[1]; })) c = cellOf(ci + 1, cj); // no block on its own
+  return { type: kindOf(c[0], c[1]), h: hash(c[0], c[1], 23, hash(Math.floor(ci / 3), Math.floor(cj / 3), 24)) };
+}
+function cellOf(ci, cj) {
+  const gi = Math.floor(ci / LAND), gj = Math.floor(cj / LAND); let best = 1e9, U = 0, V = 0;
+  for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) { const u = gi + a, v = gj + b, set = !v && (u === 0 || u === 1), x = (set ? u * .8 : u + (hash01(u, v, 21) - .5) * .44) * LAND, y = (set ? 0 : v + (hash01(u, v, 22) - .5) * .44) * LAND, d = (x - ci) ** 2 + (y - cj) ** 2; if (d < best) { best = d; U = u; V = v; } }
+  return [U, V];
+}
+// no country has the same kind as a neighbour, so none of them run together or repeat
+const lands = new Map(); let landSeed = null;
+function kindOf(u, v) {
+  const s = hash(9, 9, 25); if (s !== landSeed || lands.size > 4000) { lands.clear(); landSeed = s; } const key = u + ',' + v; if (lands.has(key)) return lands.get(key);
+  let t; if (!v && !u) t = 'office'; else if (!v && u === 1) t = 'classic'; else { const pass = (u & 1) + (v & 1) * 2, no = new Set(); if (Math.abs(u) < 2 && Math.abs(v) < 2) no.add('office'); if (Math.abs(u - 1) < 2 && Math.abs(v) < 2) no.add('classic'); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if ((a || b) && ((u + a) & 1) + ((v + b) & 1) * 2 < pass) no.add(kindOf(u + a, v + b)); const w = {}; for (const k in TYPES) if (!no.has(k)) w[k] = TYPES[k]; t = rng(hash(u, v, 23)).w(w); }
+  lands.set(key, t); return t;
 }
 
 // Openings on the shared edge of two chunks; both sides derive the identical list.
@@ -68,9 +77,10 @@ function extent(p, ux, uz) { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (cons
 
 const CFG = {
   office: { stop: 62, corr: .55, hall: .22 }, warren: { stop: 22, corr: .8, hall: .05 }, home: { stop: 30, corr: .5, hall: .08 },
-  shaft: { stop: 30, corr: .45, hall: .12 }, classic: { stop: 24, corr: .12, hall: .06 }, blank: { stop: 46, corr: .3, hall: .4 },
+  shaft: { stop: 30, corr: .45, hall: .12 }, classic: { stop: 24, corr: .12, hall: .06 }, blank: { stop: 46, corr: .3, hall: .4 }, archive: { stop: 48, corr: .35, hall: .16 }, hotel: { stop: 25, corr: .85, hall: .04 }, market: { stop: 80, corr: .15, hall: .3 },
 };
 
+const HALLS = .4;
 export function genChunk(ci, cj) {
   const r = rng(hash(ci, cj, 41)), D = district(ci, cj), cfg = CFG[D.type], start = ci === 0 && cj === 0;
   const c = [corner(ci, cj), corner(ci + 1, cj), corner(ci + 1, cj + 1), corner(ci, cj + 1)], tags = ['S', 'E', 'N', 'W'];
@@ -79,9 +89,10 @@ export function genChunk(ci, cj) {
   const bup = { S: edgeOpenings(0, ci, cj, 1), N: edgeOpenings(0, ci, cj + 1, 1), W: edgeOpenings(1, ci, cj, 1), E: edgeOpenings(1, ci + 1, cj, 1) }, high1 = upland(ci, cj);
   const allB = [bound, bup].flatMap(b => [].concat(b.S, b.N, b.W, b.E)), lines = {}, leaves = []; let nl = 0;
   const clear = (px, pz, dx, dz) => { for (const o of allB) { const cr = o.ux * dz - o.uz * dx; if (Math.abs(cr) < 1e-4) continue; const t = ((px - o.x) * dz - (pz - o.z) * dx) / cr; if (Math.abs(t) < o.hw + .5 + .24 / Math.abs(cr) && Math.abs(((o.x + o.ux * t - px) * dx + (o.z + o.uz * t - pz) * dz)) < 60) return false; } return true; };
+  const lean = { blank: .3, office: .05, market: .05, archive: .06 }[D.type] ?? .13, loosen = Math.max(0, noise(ci / 1.7, cj / 1.7, 7) - .35) * .5; // some stretches were drawn with a ruler and some were not
   const split = (p, d) => {
-    const A = area(p), skew = D.type === 'blank' ? .3 : D.type === 'office' ? .05 : .13;
-    if (d > 8 || A < cfg.stop * r.r(.7, 2) || (d === 0 && !start && r.p(cfg.hall)) || (d < 3 && d > 0 && A < 700 && !start && r.p(cfg.hall * .55))) return leaves.push(p);
+    const A = area(p), skew = lean;
+    if (d > 8 || A < cfg.stop * ROOMY * r.r(.6, 2) || (d === 0 && !start && r.p(cfg.hall * HALLS)) || (d < 3 && d > 0 && A < 700 && !start && r.p(cfg.hall * .55 * HALLS))) return leaves.push(p);
     const [ux, uz] = axisOf(p), [a, b, c0, d0] = extent(p, ux, uz), long = b - a >= d0 - c0;
     for (let k = 0; k < 14; k++) {
       const corr = d < 4 && A > 170 && r.p(cfg.corr), al = corr ? (long ? 0 : Math.PI / 2) : (long ? Math.PI / 2 : 0), th = al + (r() - .5) * 2 * skew * (r.p(.3) ? 1.6 : .4);
@@ -106,7 +117,7 @@ export function genChunk(ci, cj) {
     const q = rng(hash(ci, cj, 51, n)), [ux, uz] = axisOf(p), [a, b, c0, d0] = extent(p, ux, uz), A = area(p), wid = Math.min(b - a, d0 - c0), len = Math.max(b - a, d0 - c0);
     let x = 0, z = 0; for (const v of p) { x += v.x / p.length; z += v.z / p.length; }
     const kind = A > 260 && D1 !== 'classic' ? 'hall' : (p.corr || (wid < 2.9 && len > wid * 2.2)) ? 'corridor' : D1;
-    let h = { office: q.r(2.7, 3.3), warren: q.r(2.3, 2.7), home: q.r(2.25, 2.6), shaft: q.r(8, 18), blank: q.r(2.6, 4.4), hall: q.r(5, 15), corridor: q.r(2.2, 2.7), classic: 2.75 }[kind], odd = '';
+    let h = { office: q.r(2.7, 3.3), warren: q.r(2.3, 2.7), home: q.r(2.25, 2.6), shaft: q.r(8, 18), blank: q.r(2.6, 4.4), hall: q.r(5, 15), corridor: q.r(2.2, 2.7), classic: 2.75, archive: q.r(2.7, 4.2), hotel: q.r(2.35, 2.6), market: q.r(3.3, 4.6) }[kind], odd = '';
     if (!start && !lev) {
       if (A < 90 && q.p(.12)) { h = q.r(9, 17); odd = 'tall'; } else if (kind !== 'hall' && D1 !== 'classic' && q.p(.045)) { h = q.r(1.5, 1.72); odd = 'low'; } else if (kind === 'corridor' && q.p(.16)) { h = q.r(5, 11); odd = 'tall'; }
     }
@@ -123,7 +134,7 @@ export function genChunk(ci, cj) {
     R.inner = inn; Object.assign(R, { x0, x1, z0, z1 });
     const G = 10; for (let i = 0; i <= G; i++) for (let j = 0; j <= G; j++) { const x = x0 + (x1 - x0) * i / G, z = z0 + (z1 - z0) * j / G; if (inside(R, x, z, -.3)) { const y = H(x, z); lo = Math.min(lo, y); hi = Math.max(hi, y); } }
     for (const v of inn) { const y = H(v.x, v.z); lo = Math.min(lo, y); hi = Math.max(hi, y); }
-    R.flat = hi - lo < .004; R.lo = lo + R.base; R.hi = hi + R.base; R.step = !R.flat && rng(R.rs + 5).p(R.kind === 'corridor' ? .7 : .45); return R;
+    R.flat = hi - lo < .004; R.lo = lo + R.base; R.hi = hi + R.base; R.step = !R.flat && rng(R.rs + 5).p(R.D === 'classic' ? .12 : R.kind === 'corridor' ? .7 : .45); /* the yellow rooms slope where others have steps */ return R;
   };
   leaves.forEach((p, n) => rooms.push(mkRoom(p, n, 0, D.type)));
   const ground = rooms.slice(), home = start ? ground.filter(R => R.kind !== 'corridor').sort((a, b) => b.area - Math.max(0, Math.hypot(b.x - 18, b.z - 18) - 5) * 9 - a.area + Math.max(0, Math.hypot(a.x - 18, a.z - 18) - 5) * 9)[0] : null; if (home) home.camp = true;
@@ -135,11 +146,12 @@ export function genChunk(ci, cj) {
   };
   for (const tag of ['S', 'E', 'N', 'W']) for (const o of bound[tag]) for (const R of rooms) if (R.poly.some(p => p.tag === tag) && R.edges.some(e => e.tag === tag && inEdge(e, o)) && attach(R, o)) { o.a = R.id; break; }
   // storeys: some columns of the plan carry one or two more rooms on top; tall rooms look up into them
+  const stray = [0, 1, 2, 3, 4, 5].map(k => { const q = rng(hash(ci, cj, 58, k)); return k && q.p(.1) ? q.pick(['home', 'office', 'warren', 'blank', 'hotel', 'archive']) : 0; }); // now and then a whole upper floor belongs to somewhere else
   const cols = ground.map(R => [R]), multi = high1 || r.p(.7);
   for (const R of ground) {
     const dh = R.hi - R.lo, tallDoor = R.opens.some(o => o.h > 2.45); if (!multi || R === home || R.h > 4.5 || R.odd === 'low' || dh > .55 || tallDoor || R.area < 8 || !r.p(high1 ? .97 : .7)) continue;
     R.h = Math.min(R.h, LV - .35 - dh); R.stacked = 1; const n = r.p(.38) ? 2 : 1;
-    for (let k = 1; k <= n; k++) { const U = mkRoom(R.poly, R.n + 100 * k, k, r.p(.8) ? D.type === 'shaft' ? 'blank' : D.type : r.pick(['home', 'office', 'classic', 'warren', 'blank'])); U.h = k === n && r.p(.3) ? r.r(6.6, 9.5) : Math.min(U.kind === 'hall' ? 3.2 : U.h, LV - .35 - dh); if (k < n) U.stacked = 1; cols[R.n].push(U); rooms.push(U); }
+    for (let k = 1; k <= n; k++) { const U = mkRoom(R.poly, R.n + 100 * k, k, stray[k] || (D.type === 'shaft' ? 'blank' : D.type)); U.h = k === n && r.p(.3) ? r.r(6.6, 9.5) : Math.min(U.kind === 'hall' ? 3.2 : U.h, LV - .35 - dh); if (k < n) U.stacked = 1; cols[R.n].push(U); rooms.push(U); }
   }
   for (const tag of ['S', 'E', 'N', 'W']) for (const o of bup[tag]) for (const U of rooms) if (U.lev === 1 && U.edges.some(e => e.tag === tag && inEdge(e, o)) && attach(U, o)) { o.a = U.id; break; }
   // connect: a spanning tree guarantees the ground is all walkable, extra doors make it a labyrinth
@@ -252,7 +264,7 @@ export function genChunk(ci, cj) {
     if (clash(p.a, o) || clash(p.b, o)) return; attach(p.a, o); attach(p.b, o);
   }
   // ceilings must clear every opening
-  for (const R of rooms) { const q = rng(R.rs + 6); let gx = 0, gz = 0; if (!start && R.odd !== 'low' && !R.stacked && R.D !== 'classic' && q.p(.14)) { const a = q() * 6.28, g = q.r(.05, .22); gx = Math.cos(a) * g; gz = Math.sin(a) * g; }
+  for (const R of rooms) { const q = rng(R.rs + 6); let gx = 0, gz = 0; if (!start && R.odd !== 'low' && !R.stacked && q.p(R.D === 'classic' ? .09 : .14)) { const a = q() * 6.28, g = q.r(.05, .22); gx = Math.cos(a) * g; gz = Math.sin(a) * g; }
     R.cx = gx; R.cz = gz; R.c0 = (R.kind === 'corridor' && R.hi - R.lo > 1.2 ? R.hi - .1 : R.hi) + R.h - (R.hi - R.lo > .55 && R.h > 5 ? 0 : 0) - gx * R.x - gz * R.z;
     for (const v of R.inner) R.c0 += Math.max(0, H(v.x, v.z) + R.base + Math.min(R.h, 2.2) - ceilY(R, v.x, v.z)); for (const f of R.foot) for (const a of [-1, 1]) R.c0 += Math.max(0, Math.min(f.y1, R.base + R.lo + 99) + .1 - ceilY(R, f.x + f.ux * f.hx * a, f.z + f.uz * f.hx * a)); }
   for (const R of rooms) for (const e of R.edges) for (const k of e.opens) for (const s of [k.s0, k.s1]) R.c0 += Math.max(0, k.o.y1 + .1 - ceilY(R, e.ax + e.ux * s, e.az + e.uz * s));
@@ -271,6 +283,9 @@ const PAL = {
   home: { w: [[.60, .59, .60], [.63, .57, .55]], f: [[M.carpet, [.33, .31, .32]], [M.wood, [.40, .29, .20]]], c: [[M.plaster, [.77, .75, .7]]] },
   shaft: { w: [[.56, .56, .54]], f: [[M.concrete, [.42, .42, .41]]], c: [[M.plaster, [.55, .55, .53]]], board: 1 },
   classic: { w: [[.74, .665, .40], [.75, .67, .375]], f: [[21, [.47, .405, .255]]], c: [[M.tile, [.76, .74, .63]]], paper: 1 },
+  archive: { w: [[.63, .62, .55], [.58, .61, .58]], f: [[M.concrete, [.38, .38, .36]], [M.lino, [.36, .37, .33]]], c: [[M.plaster, [.62, .62, .58]], [M.tile, [.68, .67, .62]]] },
+  hotel: { w: [[.50, .36, .30], [.47, .42, .33], [.38, .42, .38]], f: [[M.carpet, [.30, .14, .12]], [M.carpet, [.17, .22, .18]], [M.carpet, [.33, .25, .15]]], c: [[M.plaster, [.72, .67, .58]]], dado: 1 },
+  market: { w: [[.72, .71, .66], [.62, .69, .67]], f: [[M.lino, [.56, .55, .49]], [M.lino, [.50, .53, .50]]], c: [[M.tile, [.70, .70, .66]]] },
   blank: { w: [[.78, .765, .72], [.70, .72, .73]], f: [[M.concrete, [.44, .435, .41]], [M.lino, [.62, .61, .57]]], c: [[M.plaster, [.82, .81, .79]]] },
 };
 function clearStairs(R) { if (!R.foot.length) return; const big = p => (({ table: .95, desk: .75, sofa: .9, bed: .95, boxes: .6 })[p.k] || .33) * (p.s || 1), under = p => !p.hang && p.k !== 'column' && R.foot.some(f => f.y0 < p.y + .8 && f.y1 > p.y + .3 && Math.abs((p.x - f.x) * f.ux + (p.z - f.z) * f.uz) < f.hx + big(p) && Math.abs(-(p.x - f.x) * f.uz + (p.z - f.z) * f.ux) < f.hz + big(p)), out = R.props.filter(p => under(p) && p.y < floorY(R, p.x, p.z) + .3); if (out.length) R.props = R.props.filter(p => !out.includes(p) && !out.some(o => p.y > o.y + .2 && p.y < o.y + 1.3 && p.k !== 'struct' && p.k !== 'column' && Math.hypot(p.x - o.x, p.z - o.z) < .8)); } // nothing stands on a staircase
@@ -288,18 +303,55 @@ function camp(R, r, { add, wall, hang }) {
   const near = () => R.gate && R.props.some(p => p.k === 'board' && Math.hypot(p.x - R.gate.x, p.z - R.gate.z) < 2.7 && (p.x - R.gate.x) * R.gate.nx + (p.z - R.gate.z) * R.gate.nz < .4); let up = false; for (let t = 0; t < 6 && !up; t++) { up = !!hang('board', 1.18, 2.1); if (up && near()) { R.props = R.props.filter(p => p.k !== 'board'); up = false; } } if (!up) { const p = spot(.7, .75, .9) || spot(.5, .5, .3); if (p) add('board', p[0], p[1], Math.atan2(R.x - p[0], R.z - p[1]), { v: 99, rad: .9, hang: 0 }); } R.props = R.props.filter(p => p.k !== 'stub'); R.board = R.props.find(p => p.k === 'board');
   R.stations = R.props.filter(p => ['console', 'rack', 'probe', 'board'].includes(p.k)).map(p => { const nx = Math.sin(p.yaw), nz = Math.cos(p.yaw), d = { console: .92, rack: .74, probe: .72, board: 1.3 }[p.k]; return { x: p.x + nx * d, z: p.z + nz * d, lx: p.x, lz: p.z, ly: p.y + { console: 1.0, rack: 1.35, probe: 1.25, board: p.v === 99 ? 1.7 : .55 }[p.k], yaw: Math.atan2(-nx, -nz), k: p.k }; }).filter(s => inside(R, s.x, s.z, .35));
 }
+// Walls that stop short. Half walls, stubs, openings you look through but cannot walk through, and floors that climb for no reason.
+// The yellow rooms are full of them; everywhere else has a few
+function partitions(R, r, keep, H) {
+  const cl = R.D === 'classic', mat = cl ? M.paper : M.paint, col = R.wall, solid = [], before = keep.length; let made = 0;
+  const rect = (x, z, yaw, hx, hz) => ({ x, z, c: Math.cos(yaw), s: Math.sin(yaw), hx, hz, yaw }), pts = k => { const o = [], n = Math.ceil(k.hx / .3), m = Math.max(1, Math.ceil(k.hz / .3)); for (let i = -n; i <= n; i++) for (let j = -m; j <= m; j++) { const u = k.hx * i / n, v = k.hz * j / m; o.push([k.x + u * k.c + v * k.s, k.z - u * k.s + v * k.c]); } return o; };
+  const near = (k, x, z) => { const px = x - k.x, pz = z - k.z; return Math.hypot(Math.max(0, Math.abs(px * k.c - pz * k.s) - k.hx), Math.max(0, Math.abs(px * k.s + pz * k.c) - k.hz)); };
+  const fits = (k, high, tight, room = 1.15) => { const Q = pts(k); if (Q.some(q => !inside(R, q[0], q[1], -.02))) return false; for (const o of R.opens) for (const a of [-1, 0, 1]) if (near(k, o.x + o.ux * o.hw * a, o.z + o.uz * o.hw * a) < (o.pass ? room : .3)) return false; if (Q.some(q => R.foot.some(f => Math.abs((q[0] - f.x) * f.ux + (q[1] - f.z) * f.uz) < f.hx + .8 && Math.abs(-(q[0] - f.x) * f.uz + (q[1] - f.z) * f.ux) < f.hz + .8))) return false; if (!tight && Q.some(q => keep.some(j => near(j, q[0], q[1]) < 1.05))) return false; return !(high && R.lights.some(l => near(k, l.x, l.z) < Math.max(l.hl, l.hw) + .12)); };
+  const joined = extra => { const w = Math.ceil((R.x1 - R.x0) / .3) + 1, h = Math.ceil((R.z1 - R.z0) / .3) + 1, id = new Int16Array(w * h), A = [...solid, ...extra]; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const x = R.x0 + i * .3, z = R.z0 + j * .3; if (!inside(R, x, z, .25) || A.some(k => near(k, x, z) < .36)) id[j * w + i] = -1; } let n = 0, big = 0; for (let s = 0; s < id.length; s++) { if (id[s]) continue; n++; let c = 0; const q = [s]; id[s] = n; while (q.length) { const k = q.pop(), i = k % w, j = k / w | 0; c++; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = i + a, y = j + b, m = y * w + x; if (x >= 0 && y >= 0 && x < w && y < h && !id[m]) { id[m] = n; q.push(m); } } } if (c > 6) big++; } return big <= 1; }; // never cut a room in two
+  const span = k => { const Q = pts(k), y = Q.map(q => H(q[0], q[1])), t = Q.map(q => ceilY(R, q[0], q[1])); return [Math.min(...y), Math.max(...y), Math.max(...t), Math.min(...t)]; };
+  const put = (k, parts) => R.props.push({ k: 'struct', x: k.x, z: k.z, y: 0, yaw: k.yaw, s: 1, parts, rad: .01, hang: 1, both: 1 });
+  const slab = (k, y0, y1, u = 0, w = k.hx * 2, o = {}) => ({ x: u, y: y0, z: 0, w, h: y1 - y0, d: k.hz * 2, m: mat, c: col, big: 1, ...o }), cap = (k, y, u = 0, w = k.hx * 2) => ({ x: u, y, z: 0, w: w + .03, h: .03, d: k.hz * 2 + .03, m: M.paint, c: cl ? [.70, .65, .46] : [.66, .66, .62] });
+  function strip() { // a stretch of floor along one wall that goes up, and sometimes comes down again
+    for (let t = 0; t < 70; t++) { const isle = t > 9 || t % 3 === 2, e0 = r.pick(R.edges), h = r.r(.36, .92), D = r.r(1.3, 1.9), run = h / r.r(.18, .28), W = r.r(1, 3.4), two = r.p(.4), tot = W + run * (two ? 2 : 1), fl0 = r.r(-.5, .5), e = isle ? { ax: R.x - e0.ux * (tot / 2 + .3) + e0.nx * (fl0 * R.wid * .4 - D / 2), az: R.z - e0.uz * (tot / 2 + .3) + e0.nz * (fl0 * R.wid * .4 - D / 2), ux: e0.ux, uz: e0.uz, nx: e0.nx, nz: e0.nz, len: tot + .6 } : e0; if (e.len < tot + .5 || ceilY(R, R.x, R.z) - R.hi < h + 1.95) continue;
+      const s = r.r(.2, e.len - tot - .2), dir = r.p(.5) ? 1 : -1, yaw = Math.atan2(e.nx, e.nz), at = (u, v) => [e.ax + e.ux * u + e.nx * v, e.az + e.uz * u + e.nz * v], mid = at(s + tot / 2, D / 2 + .08), K = rect(mid[0], mid[1], yaw, tot / 2, D / 2 + .07); if (!fits(K, 0, 0, .85) || (isle && pts(K).some(q => !inside(R, q[0], q[1], .95)))) continue;
+      const [lo, hi] = span(K); if (hi - lo > .34) continue; const fy = lo, ends = two ? [-1, 1] : [dir], ent = ends.map(q => { const p = at(s + tot / 2 + q * (tot / 2 + .6), D / 2); return rect(p[0], p[1], yaw, .6, D / 2); }); if (ent.some(k => pts(k).some(q => !inside(R, q[0], q[1], .05) || keep.some(j => near(j, q[0], q[1]) < .1) || R.foot.some(f => Math.hypot(q[0] - f.x, q[1] - f.z) < Math.hypot(f.hx, f.hz) + .5))) || !joined([K])) continue;
+      const ax = [e.ax, e.az], P = { k: 'struct', x: ax[0], z: ax[1], y: 0, yaw, s: 1, parts: [], rad: .01, hang: 1, both: 1 }, l0 = two || dir < 0 ? s + run : s, l1 = l0 + W, top = hi + h, fl = [R.fm, R.fc], th = .14, foot = ends.map(q => { const p = at((q > 0 ? l1 : l0) + q * run, D / 2); return Math.min(H(p[0], p[1]), top - .25); });
+      P.parts.push({ x: (l0 + l1) / 2, y: fy - .1, z: D / 2, w: W, h: top - fy + .1, d: D, m: fl[0], c: fl[1], big: 1, deck: 1 });
+      for (const [i, q] of ends.entries()) { const u0 = q > 0 ? l1 : l0, u1 = u0 + q * run, y1 = foot[i]; R.ramps.push({ x: ax[0], z: ax[1], c: Math.cos(yaw), s: Math.sin(yaw), x0: u0, x1: u1, y0: top, y1, z0: 0, z1: D }); P.parts.push({ x: (u0 + u1) / 2, y: (top + y1) / 2 - .12, z: D / 2, w: run + .01, h: .12, d: D, m: fl[0], c: fl[1], sh: -q * (top - y1) / run, big: 1 }); }
+      const wy = top + r.pick([.62, .78, .95]); P.parts.push({ x: s + tot / 2, y: fy - .1, z: D + th / 2, w: tot, h: wy - fy + .1, d: th, m: mat, c: col, big: 1 }, { x: s + tot / 2, y: wy, z: D + th / 2, w: tot + .03, h: .03, d: th + .03, m: M.paint, c: cl ? [.70, .65, .46] : [.66, .66, .62] });
+      if (isle) P.parts.push({ x: s + tot / 2, y: fy - .1, z: -th / 2, w: tot, h: wy - fy + .1, d: th, m: mat, c: col, big: 1 }, { x: s + tot / 2, y: wy, z: -th / 2, w: tot + .03, h: .03, d: th + .03, m: M.paint, c: cl ? [.70, .65, .46] : [.66, .66, .62] });
+      if (!two) { const u = dir > 0 ? s : s + tot; P.parts.push({ x: u + dir * th / 2, y: fy - .1, z: D / 2, w: th, h: wy - fy + .1, d: D, m: mat, c: col, big: 1 }); }
+      R.props.push(P); solid.push(K); keep.push(K, ...ent); R.slope = 1; made++; return; } }
+  if (R.wid > 3.2 && R.area > 16 && r.p(cl ? .7 : .06)) strip();
+  const want = cl ? Math.min(6, Math.round(R.area / 15 * r.r(.6, 1.25))) : R.area > 24 && r.p(.24) ? r.i(1, 2) : 0;
+  for (let i = 0, t = 0; i < want && t < want * 14; t++) {
+    const kind = r.w(cl ? { half: 5, full: 3.4, window: 2, beam: 1.1, el: 2 } : { half: 2, full: 2, beam: .5 }), e = r.pick(R.edges), att = r.p(kind === 'full' ? .8 : .62) || kind === 'beam', th = r.pick([.14, .2, .2, .3]), mx = R.wid * .62;
+    const L = r.r(1.1, Math.max(1.3, Math.min(kind === 'beam' ? 7 : 5.2, mx))), a = Math.atan2(e.nx, e.nz) - Math.PI / 2, s = r.r(.9, Math.max(.91, e.len - .9)), sk = r.p(.12) ? r.r(-.4, .4) : 0; let k;
+    if (att) k = rect(e.ax + e.ux * s + e.nx * (L / 2 - .01), e.az + e.uz * s + e.nz * (L / 2 - .01), a, L / 2, th / 2); else k = rect(r.r(R.x0, R.x1), r.r(R.z0, R.z1), a + (r.p(.5) ? Math.PI / 2 : 0) + sk, L / 2, th / 2);
+    if (kind === 'beam') { if (R.h < 2.6 || !fits(k, 1, 1)) continue; const [, hi, ct, cb] = span(k); if (cb - .38 < hi + 2.1) continue; put(k, [slab(k, cb - r.r(.22, .42), ct + .01)]); i++; continue; }
+    if (!fits(k, kind === 'full' || kind === 'window') || (!att && pts(k).some(q => !inside(R, q[0], q[1], .75)))) continue; const [lo, hi, ct, cb] = span(k), y0 = lo - .12, hh = hi + r.pick([.92, 1.05, 1.05, 1.3]), ex = [];
+    if (kind === 'el') { const q = r.p(.5) ? 1 : -1, l2 = r.r(.8, 2.4), ux = k.c, uz = -k.s, vx = k.s, vz = k.c, j = rect(k.x + ux * (L / 2 - th / 2) + vx * q * (l2 / 2 + th / 2), k.z + uz * (L / 2 - th / 2) + vz * q * (l2 / 2 + th / 2), k.yaw + Math.PI / 2, l2 / 2, th / 2); if (!fits(j, 0)) continue; ex.push(j); }
+    if (!joined([k, ...ex])) continue;
+    if (kind === 'full') put(k, [slab(k, y0, ct + .01)]); else if (kind === 'window' && L > 1.7 && cb > hi + 2.2) { const p = r.r(.22, .5); put(k, [slab(k, y0, hh), slab(k, cb - r.r(.3, .5), ct + .01, 0, L - p * 2), slab(k, y0, ct + .01, L / 2 - p / 2, p), slab(k, y0, ct + .01, -L / 2 + p / 2, p), cap(k, hh, 0, L - p * 2 - .04)]); } else { put(k, [slab(k, y0, hh), cap(k, hh)]); for (const j of ex) put(j, [slab(j, y0, hh), cap(j, hh - .0005)]); }
+    solid.push(k, ...ex); keep.push(k, ...ex); made++; i++;
+  }
+  return made;
+}
 function dress(R, r, start) {
   const H = (x, z) => H1(x, z) + R.base;
   const d = rng(R.dh + 3), P = PAL[R.D]; // the district fixes the finishes; rooms only sometimes break ranks
-  const pw = d.pick(P.w), pf = d.pick(P.f), pc = d.pick(P.c), own = r.p(.2);
+  const pw = d.pick(P.w), pf = d.pick(P.f), pc = d.pick(P.c), own = r.p(.05);
   R.wall = own ? r.pick(P.w) : pw;[R.fm, R.fc] = own ? r.pick(P.f) : pf;[R.cm, R.cc] = pc;
   if (R.kind === 'hall' && R.fm === M.carpet) { R.fm = M.concrete; R.fc = [.37, .365, .35]; }
   R.wm = P.paper ? M.paper : P.board ? M.board : P.dado ? M.dado : M.paint; if (R.D === 'office' && r.p(.1)) R.wm = M.slat;
-  R.wallB = d.pick([[.44, .53, .47], [.40, .47, .48], [.50, .50, .42]]);
+  R.wallB = d.pick(R.D === 'hotel' ? [[.25, .13, .09], [.17, .16, .13]] : [[.44, .53, .47], [.40, .47, .48], [.50, .50, .42]]);
   // light
   R.lights = []; const mode = start && R.kind !== 'corridor' ? 'on' : R.D === 'classic' ? r.w({ on: 62, gaps: 26, one: 6, off: 6 }) : r.w({ on: 36, gaps: 24, one: 16, dim: 14, off: R.kind === 'corridor' ? 9 : 11 });
-  const warm = R.D === 'classic' ? [1, .93, .60] : R.D === 'home' ? [1, .76, .50] : R.D === 'warren' ? [.80, 1, .66] : R.D === 'shaft' ? [.80, .95, 1] : [.90, 1, .93], strip = d.p(.4) && R.D !== 'home' && R.D !== 'classic';
-  let lw = strip ? .14 : R.D === 'home' ? .42 : .6, ll = strip ? 2.2 : R.D === 'home' ? .42 : 1.2; if (R.wid < 1.6) { lw = Math.min(lw, .4); ll = Math.min(ll, .9); }
+  const warm = R.D === 'classic' ? [1, .93, .60] : R.D === 'home' ? [1, .76, .50] : R.D === 'hotel' ? [1, .70, .42] : R.D === 'archive' ? [1, .96, .82] : R.D === 'warren' ? [.80, 1, .66] : R.D === 'shaft' ? [.80, .95, 1] : [.90, 1, .93], strip = d.p(R.D === 'market' || R.D === 'archive' ? .85 : .4) && R.D !== 'home' && R.D !== 'classic' && R.D !== 'hotel', round = R.D === 'home' || R.D === 'hotel';
+  let lw = strip ? .14 : round ? .42 : .6, ll = strip ? 2.2 : round ? .42 : 1.2; if (R.wid < 1.6) { lw = Math.min(lw, .4); ll = Math.min(ll, .9); }
   const [a, b, c, e] = extent(R.inner, R.ux, R.uz), sp = R.kind === 'hall' ? r.r(6, 9) : R.D === 'classic' ? 4.4 : R.kind === 'corridor' ? r.r(4.4, 7.5) : r.r(4.4, 6.5), side = R.kind === 'corridor' && R.wid > 1.7 && r.p(.4) ? r.pick([-1, 1]) : 0;
   const nu = Math.max(1, Math.round((b - a) / sp)), nv = Math.max(1, Math.round((e - c) / sp)); let cand = [];
   for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
@@ -314,12 +366,15 @@ function dress(R, r, start) {
   R.flick = R.lights.length < 5 && r.p(R.D === 'classic' ? .09 : .035);
   // furniture
   R.props = []; const add = (k, x, z, yaw, o = {}) => { R.props.push({ k, x, z, y: floorY(R, x, z), yaw, s: 1, v: r.i(0, 97), ...o }); };
-  const free = (x, z, rad) => { if (!inside(R, x, z, rad)) return false; for (const f of R.foot) if (Math.abs((x - f.x) * f.ux + (z - f.z) * f.uz) < f.hx + rad && Math.abs(-(x - f.x) * f.uz + (z - f.z) * f.ux) < f.hz + rad) return false; for (const o of R.opens) if (o.pass && Math.hypot(o.x - x, o.z - z) < 1.05 + rad + o.hw * .5) return false; for (const p of R.props) if (Math.hypot(p.x - x, p.z - z) < rad + (p.rad || .5)) return false; return true; };
+  const keep = [], kept = (x, z, rad) => keep.some(k => { const px = x - k.x, pz = z - k.z; return Math.hypot(Math.max(0, Math.abs(px * k.c - pz * k.s) - k.hx), Math.max(0, Math.abs(px * k.s + pz * k.c) - k.hz)) < rad; });
+  const free = (x, z, rad) => { if (!inside(R, x, z, rad) || kept(x, z, rad + (rad > .28 ? .72 : .1))) return false; for (const f of R.foot) if (Math.abs((x - f.x) * f.ux + (z - f.z) * f.uz) < f.hx + rad && Math.abs(-(x - f.x) * f.uz + (z - f.z) * f.ux) < f.hz + rad) return false; for (const o of R.opens) if (o.pass && Math.hypot(o.x - x, o.z - z) < 1.05 + rad + o.hw * .5) return false; for (const p of R.props) if (Math.hypot(p.x - x, p.z - z) < rad + (p.rad || .5)) return false; return true; };
   const odd = !start && R.D !== 'classic' && r.p(.36) ? r.w({ scale: 3, face: 3, crowd: 1.5, lone: 2, up: .8 }) : ''; R.wrong = odd;
   const sc = odd === 'scale' ? r.pick([.72, .82, 1.28]) : 1;
-  const wall = (k, n, o = {}) => { for (let t = 0; t < 22 && n > 0; t++) { const e = r.pick(R.edges), [fw, fd] = FOOT[k] || [.6, .1], w = fw * sc, dp = fd * sc; if (e.len < w + .3) continue; const s = r.r(w / 2 + .1, e.len - w / 2 - .1); if (e.opens.some(q => s + w / 2 > q.s0 - .3 && s - w / 2 < q.s1 + .3)) continue; const x = e.ax + e.ux * s + e.nx * (dp / 2 + .04), z = e.az + e.uz * s + e.nz * (dp / 2 + .04), rad = Math.max(w, dp) / 2; let ok = true; for (const p of R.props) if (!p.hang && Math.hypot(p.x - x, p.z - z) < rad + (p.rad || .5)) ok = false; for (const q of R.opens) if (q.pass && Math.hypot(q.x - x, q.z - z) < rad + q.hw + .5) ok = false; for (const f of R.foot) if (f.y0 < H(x, z) + 1 && Math.abs((x - f.x) * f.ux + (z - f.z) * f.uz) < f.hx + rad && Math.abs(-(x - f.x) * f.uz + (z - f.z) * f.ux) < f.hz + rad) ok = false; if (!ok || Math.abs(H(x + e.ux * w / 2, z + e.uz * w / 2) - H(x - e.ux * w / 2, z - e.uz * w / 2)) > .06 || (k === 'locker' && R.props.some(p => !p.hang && Math.hypot(p.x - x - e.nx * .95, p.z - z - e.nz * .95) < .4 + (p.rad || .5))) || (k === 'locker' && [-1, 0, 1].some(q => [.3, -.28, .8].some(g => Math.abs(H(x + e.ux * w / 2 * q + e.nx * g, z + e.uz * w / 2 * q + e.nz * g) - H(x, z)) > .03)))) continue; add(k, x, z, Math.atan2(e.nx, e.nz), { s: sc, rad, ...o }); n--; } };
-  const hang = (k, y, w, o = {}) => { for (let t = 0; t < 14; t++) { const e = r.pick(R.edges); if (e.len < w + .4) continue; const s = r.r(w / 2 + .2, e.len - w / 2 - .2); const x = e.ax + e.ux * s, z = e.az + e.uz * s, fy = H(x, z), yy = fy + y; if (R.foot.some(f => f.y1 > yy - .3 && f.y0 < yy + 2.2 && Math.abs((x - f.x) * f.ux + (z - f.z) * f.uz) < f.hx + w / 2 && Math.abs(-(x - f.x) * f.uz + (z - f.z) * f.ux) < f.hz + .4)) continue; if (yy + .3 > ceilY(R, x, z) || e.opens.some(q => s + w / 2 > q.s0 - .12 && s - w / 2 < q.s1 + .12 && yy < q.o.y1 + .15)) continue; if (R.props.some(p => p.hang && Math.abs(p.y - yy) < 2 && Math.hypot(p.x - x, p.z - z) < w)) continue; add(k, x, z, Math.atan2(e.nx, e.nz), { y: yy, hang: 1, ...o }); return true; } };
+  const wall = (k, n, o = {}) => { for (let t = 0; t < 22 && n > 0; t++) { const e = r.pick(R.edges), [fw, fd] = FOOT[k] || [.6, .1], w = fw * sc, dp = fd * sc; if (e.len < w + .3) continue; const s = r.r(w / 2 + .1, e.len - w / 2 - .1); if (e.opens.some(q => s + w / 2 > q.s0 - .3 && s - w / 2 < q.s1 + .3)) continue; const x = e.ax + e.ux * s + e.nx * (dp / 2 + .04), z = e.az + e.uz * s + e.nz * (dp / 2 + .04), rad = Math.max(w, dp) / 2; let ok = !kept(x, z, rad + .7); for (const p of R.props) if (!p.hang && Math.hypot(p.x - x, p.z - z) < rad + (p.rad || .5)) ok = false; for (const q of R.opens) if (q.pass && Math.hypot(q.x - x, q.z - z) < rad + q.hw + .5) ok = false; for (const f of R.foot) if (f.y0 < H(x, z) + 1 && Math.abs((x - f.x) * f.ux + (z - f.z) * f.uz) < f.hx + rad && Math.abs(-(x - f.x) * f.uz + (z - f.z) * f.ux) < f.hz + rad) ok = false; if (!ok || Math.abs(H(x + e.ux * w / 2, z + e.uz * w / 2) - H(x - e.ux * w / 2, z - e.uz * w / 2)) > .06 || (k === 'locker' && R.props.some(p => !p.hang && Math.hypot(p.x - x - e.nx * .95, p.z - z - e.nz * .95) < .4 + (p.rad || .5))) || (k === 'locker' && [-1, 0, 1].some(q => [.3, -.28, .8].some(g => Math.abs(H(x + e.ux * w / 2 * q + e.nx * g, z + e.uz * w / 2 * q + e.nz * g) - H(x, z)) > .03)))) continue; add(k, x, z, Math.atan2(e.nx, e.nz), { s: sc, rad, ...o }); n--; } };
+  const hang = (k, y, w, o = {}) => { for (let t = 0; t < 14; t++) { const e = r.pick(R.edges); if (e.len < w + .4) continue; const s = r.r(w / 2 + .2, e.len - w / 2 - .2); const x = e.ax + e.ux * s, z = e.az + e.uz * s, fy = H(x, z), yy = fy + y; if (kept(x, z, w / 2 + .1)) continue; if (R.foot.some(f => f.y1 > yy - .3 && f.y0 < yy + 2.2 && Math.abs((x - f.x) * f.ux + (z - f.z) * f.uz) < f.hx + w / 2 && Math.abs(-(x - f.x) * f.uz + (z - f.z) * f.ux) < f.hz + .4)) continue; if (yy + .3 > ceilY(R, x, z) || e.opens.some(q => s + w / 2 > q.s0 - .12 && s - w / 2 < q.s1 + .12 && yy < q.o.y1 + .15)) continue; if (R.props.some(p => p.hang && Math.abs(p.y - yy) < 2 && Math.hypot(p.x - x, p.z - z) < w)) continue; add(k, x, z, Math.atan2(e.nx, e.nz), { y: yy, hang: 1, ...o }); return true; } };
   const roomy = R.wid > 2.7 && R.odd !== 'low', gyaw = Math.atan2(R.ux, R.uz) + (r.p(.5) ? Math.PI / 2 : 0), faceP = r.pick(R.inner);
+  const mess = R.camp ? 0 : Math.max(0, Math.min(1, noise(R.x / 58, R.z / 58, 9) * 2 - .55)); R.mess = mess; // how long ago people stopped putting things back
+  if (!R.camp && R.odd !== 'low' && R.kind !== 'corridor' && R.wid > 3.2 && !(start && R.area < 40)) R.half = partitions(R, rng(R.rs + 14), keep, H);
   const face = (x, z, y) => odd === 'face' ? Math.atan2(faceP.x - x, faceP.z - z) : y;
   if (R.kind === 'hall') {
     const col = r.w({ none: 3, wide: 3, dense: 3 });
@@ -340,10 +395,14 @@ function dress(R, r, start) {
     if (r.p(.4)) hang('sign', 1.6, .7, { v: r.i(0, 15) });
   } else if (R.kind === 'shaft') { const n = r.i(1, 6); for (let i = 0; i < n; i++) hang('blind', r.pick([0, r.r(2.5, R.h - 2.5), r.r(2.5, R.h - 2.5)]), 1); if (r.p(.15) && roomy) wall('stool', 1); }
   else if (R.kind === 'classic') { if (r.p(.14)) wall('stool', 1); if (R.area > 30 && r.p(.5)) for (let i = 0; i < 3; i++) { const x = r.r(R.x0, R.x1), z = r.r(R.z0, R.z1); if (free(x, z, .9)) R.props.push({ k: 'column', x, z, y: H(x, z) - .3, yaw: Math.atan2(R.ux, R.uz), s: 1, v: 1, paper: 1, r: r.r(.2, .45), h: ceilY(R, x, z) - H(x, z) + .3, rad: .6 }); } }
+  else if (R.kind === 'archive') { const ya = Math.atan2(R.ux, R.uz) + (R.wid > 5 && r.p(.4) ? 0 : Math.PI / 2), cu = Math.cos(ya), su = Math.sin(ya); let n = 0; const run = Math.hypot(b - a, e - c) / 2; if (roomy) for (let i = -9; i < 10; i++) for (let j = -12; j < 13; j++) { const u = j * 1.02, w = i * 2.05 + .5, x = R.x + cu * u + su * w, z = R.z - su * u + cu * w; if (Math.abs(u) > run || n > 20 || j % 5 === 0 || !r.p(.9 - mess * .35) || !inside(R, x, z, .8) || !free(x, z, .3) || Math.abs(H(x + .5, z) - H(x - .5, z)) + Math.abs(H(x, z + .5) - H(x, z - .5)) > .08) continue; const off = r.p(mess * .3); add('shelf', x, z, ya + (off ? r.r(-.35, .35) : 0), { rad: .49 }); n++; } if (n < 3) wall('shelf', r.i(2, 6)); if (r.p(.4)) wall('table', 1); if (r.p(.3)) wall('cabinet', r.i(1, 5)); if (r.p(.35 + mess * .4)) for (let i = 0; i < 1 + mess * 5; i++) { const x = r.r(R.x0, R.x1), z = r.r(R.z0, R.z1); if (free(x, z, .35)) add('boxes', x, z, r() * 6.28, { rad: .35 }); } }
+  else if (R.kind === 'hotel' && roomy) { const t = r.w({ room: 6, sit: 2, bare: 1.4 }); if (t === 'room') { wall('bed', R.area > 40 ? r.i(2, 4) : r.i(1, 2)); wall('wardrobe', 1); wall('lamp', r.i(1, 2)); if (r.p(.5)) wall('tv', 1); } else if (t === 'sit') { wall('sofa', r.i(1, 3)); wall('lamp', 1); wall('plant', 1); } else wall('stool', 1); if (r.p(.5)) hang('frame', 1.35, .5); if (r.p(.2)) hang('clock', 2, .4); }
+  else if (R.kind === 'market' && roomy) { const ya = Math.atan2(R.ux, R.uz) + Math.PI / 2, cu = Math.cos(ya), su = Math.sin(ya); let n = 0; for (let i = -8; i < 9; i++) for (let j = -9; j < 10; j++) { const u = j * 1.29, w = i * 2.7 + .6, x = R.x + cu * u + su * w, z = R.z - su * u + cu * w; if (n > 22 || j % 6 === 0 || !r.p(.9 - mess * .4) || !inside(R, x, z, 1) || !free(x, z, .4) || Math.abs(H(x + .6, z) - H(x - .6, z)) + Math.abs(H(x, z + .6) - H(x, z - .6)) > .08) continue; add('gondola', x, z, ya + (r.p(mess * .35) ? r.r(-.5, .5) : 0), { rad: .62 }); n++; } wall('counter', r.i(0, 2)); wall('fridge', r.i(0, 4)); if (r.p(.6)) wall('trolley', r.i(1, 3)); if (r.p(.35) && R.h > 2.8) hang('neon', 1.9, 2.5, { v: 16 + r.i(0, 3) }); }
   else if (R.kind === 'blank' && r.p(.35) && roomy) wall(r.pick(['stool', 'lamp', 'plant', 'boxes', 'sofa']), 1);
   if (odd === 'crowd' && roomy && R.kind !== 'hall' && R.opens.length) { const o = R.opens[0]; for (let i = 0; i < 16; i++) { const x = r.r(R.x0, R.x1), z = r.r(R.z0, R.z1); if (free(x, z, .4)) add('chair', x, z, Math.atan2(o.x - x, o.z - z), { rad: .3, v: 1 }); } }
   if (odd === 'up' && R.h < 4 && !R.cx) for (const p of R.props) if (!p.hang) { p.up = 1; p.y = ceilY(R, p.x, p.z) - .001; }
-  function desks(dens) { const s1 = 2.9 * sc, s2 = 1.75 * sc; for (let s = a + 1.7; s < b - 1.4; s += s1) for (let t = c + 1.2; t < e - 1; t += s2) { const x = s * R.ux - t * R.uz, z = s * R.uz + t * R.ux; if (!r.p(.86 * dens) || !free(x, z, .55) || !inside(R, x, z, .95) || R.props.length > 110) continue; const yaw = Math.atan2(R.ux, R.uz); if (Math.abs(H(x + .6, z) - H(x - .6, z)) + Math.abs(H(x, z + .6) - H(x, z - .6)) > .12) continue; add('desk', x, z, yaw, { rad: .6, s: sc, v: 1 }); const D = R.props[R.props.length - 1]; if (r.p(.85)) add('monitor', x + Math.sin(yaw) * -.12, z + Math.cos(yaw) * -.12, odd === 'face' ? yaw + Math.PI : yaw, { y: D.y + .765 * sc, rad: 0, s: sc, top: 1 }); if (r.p(.8)) { const cx = x + Math.sin(yaw) * .78 * sc, cz = z + Math.cos(yaw) * .78 * sc; if (inside(R, cx, cz, .3)) add('chair', cx, cz, face(cx, cz, yaw + Math.PI + (r() - .5) * .9), { rad: .3, s: sc }); } } }
+  if (mess > .45 && roomy && R.kind !== 'corridor' && R.kind !== 'classic' && r.p(mess * .5)) { const x0 = r.r(R.x0, R.x1), z0 = r.r(R.z0, R.z1); for (let i = 0; i < 3 + mess * 7; i++) { const q = i ? r.r(.3, 1.9) : 0, t = r() * 6.28, x = x0 + Math.sin(t) * q, z = z0 + Math.cos(t) * q; if (free(x, z, .3)) add(r.pick(R.D === 'warren' ? ['stool', 'stool', 'boxes'] : ['chair', 'boxes', 'chair', 'stool']), x, z, r() * 6.28, { rad: .3 }); } } // pushed into a heap, and left
+  function desks(dens) { const s1 = 2.9 * sc, s2 = 1.75 * sc; for (let s = a + 1.7; s < b - 1.4; s += s1) for (let t = c + 1.2; t < e - 1; t += s2) { const js = (r() - .5) * mess * 1.5, jt = (r() - .5) * mess * .9, x = (s + js) * R.ux - (t + jt) * R.uz, z = (s + js) * R.uz + (t + jt) * R.ux; if (!r.p((.86 - mess * .3) * dens) || !free(x, z, .55) || !inside(R, x, z, .95) || R.props.length > 110) continue; const yaw = Math.atan2(R.ux, R.uz) + (r() - .5) * mess * mess * 1.7; if (Math.abs(H(x + .6, z) - H(x - .6, z)) + Math.abs(H(x, z + .6) - H(x, z - .6)) > .12) continue; add('desk', x, z, yaw, { rad: .6, s: sc, v: 1 }); const D = R.props[R.props.length - 1]; if (r.p(.85)) add('monitor', x + Math.sin(yaw) * -.12, z + Math.cos(yaw) * -.12, odd === 'face' ? yaw + Math.PI : yaw, { y: D.y + .765 * sc, rad: 0, s: sc, top: 1 }); if (r.p(.8)) { const cq = (.78 + r() * mess * .7) * sc, ca = yaw + (r() - .5) * mess * 1.2, cx = x + Math.sin(ca) * cq, cz = z + Math.cos(ca) * cq; if (inside(R, cx, cz, .3) && !kept(cx, cz, .3)) add('chair', cx, cz, face(cx, cz, yaw + Math.PI + (r() - .5) * .9), { rad: .3, s: sc }); } } }
   if (R.kind !== 'shaft' && R.h > 2.15 && R.area > 8 && !start && r.p(R.D === 'home' ? .12 : .17)) wall('locker', 1, { s: 1 }); // somewhere to be, when something comes
   if (R.ledge) add('blind', R.ledge.x, R.ledge.z, R.ledge.yaw, { y: R.ledge.y, hang: 1 }); if (R.dais && r.p(.6)) add(r.pick(['stool', 'chair', 'lamp', 'plant', 'bed']), R.dais.x, R.dais.z, R.dais.yaw + (r.p(.5) ? Math.PI : 0), { y: R.dais.y, rad: 0 });
   for (const p of R.props) if (p.k === 'lamp' && !p.up && r.p(R.mode === 'on' ? .4 : .75)) { p.lit = 1; R.lights.push({ x: p.x, z: p.z, y: p.y + 1.5 * p.s, pt: 1, ux: 1, uz: 0, hl: .13, hw: .13, v: 1, L: [17, 9.5, 3.9] }); }
@@ -378,9 +437,13 @@ export function edit(R, n) {
   }
 }
 export class World {
-  constructor() { this.m = new Map(); this.edits = {}; }
-  reroll(id, n) { const p = id.split(','), k = p[0] + ',' + p[1]; this.edits[id] = n; const old = this.m.get(k); if (!old) return; const fresh = genChunk(+p[0], +p[1]).byId.get(id), R = old.byId.get(id); edit(fresh, n); for (const f of ['props', 'lights', 'wall']) R[f] = fresh[f]; R.occ = R.grid = R.amb = R.gl = R.dir = undefined; }
-  chunk(i, j) { const k = i + ',' + j; let c = this.m.get(k); if (!c) { c = genChunk(i, j); this.m.set(k, c); for (const R of c.rooms) if (this.edits[R.id]) edit(R, this.edits[R.id]); } return c; }
+  constructor() { this.m = new Map(); this.edits = {}; this.taken = {}; this.loose = new Map(); }
+  // things people have carried off: which ones are gone from where the building put them, and what now stands in each room
+  fresh(R) { R.occ = R.grid = R.amb = R.gl = R.dir = undefined; }
+  take(id, i) { const L = this.taken[id] ||= []; if (!L.includes(i)) L.push(i); const p = id.split(','), c = this.m.get(p[0] + ',' + p[1]), R = c?.byId.get(id); if (R?.props[i]) { R.props[i].gone = 1; this.fresh(R); } }
+  dressed(R) { for (const i of this.taken[R.id] || []) if (R.props[i]) R.props[i].gone = 1; R.loose = this.loose.get(R.id); }
+  reroll(id, n) { const p = id.split(','), k = p[0] + ',' + p[1]; this.edits[id] = n; delete this.taken[id]; /* it remembers how it was */ const old = this.m.get(k); if (!old) return; const fresh = genChunk(+p[0], +p[1]).byId.get(id), R = old.byId.get(id); edit(fresh, n); for (const f of ['props', 'lights', 'wall']) R[f] = fresh[f]; R.occ = R.grid = R.amb = R.gl = R.dir = undefined; }
+  chunk(i, j) { const k = i + ',' + j; let c = this.m.get(k); if (!c) { c = genChunk(i, j); this.m.set(k, c); for (const R of c.rooms) { if (this.edits[R.id]) edit(R, this.edits[R.id]); this.dressed(R); } } return c; }
   room(id) { const p = id.split(','); return this.chunk(+p[0], +p[1]).byId.get(id); }
   other(R, o) {
     if (o.b) return this.room(o.a === R.id ? o.b : o.a);
