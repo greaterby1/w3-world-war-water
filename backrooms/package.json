@@ -2,6 +2,14 @@
   "name": "the-last-dry-place",
   "private": true,
   "type": "module",
-  "scripts": { "build": "node build.mjs" },
-  "devDependencies": { "esbuild": "^0.28.0", "three": "^0.188.0" }
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.0",
+    "three": "^0.188.0"
+  },
+  "dependencies": {
+    "trystero": "0.27.0"
+  }
 }

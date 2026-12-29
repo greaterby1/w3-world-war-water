@@ -24,12 +24,16 @@ export function makeMass(X) { // X: what it needs from the rest of the game
   const deep = (c, x, y, z, m) => { if (c.r <= .1) return false; const q = c.c; return Math.hypot(x - q[0], (y - q[1]) * .8, z - q[2]) < c.r * .9 + m; };
   function at(b, m = 0) { for (const c of cells) { if (b.R === c.R && deep(c, b.x, b.y + .8, b.z, m)) return c; if (c.o && c.plug > .5) { const o = c.o, lx = (b.x - o.x) * o.ux + (b.z - o.z) * o.uz, lz = (b.x - o.x) * -o.uz + (b.z - o.z) * o.ux; if (Math.abs(lx) < o.hw && Math.abs(lz) < T + .3 && Math.abs(b.y - o.yf) < 1.5) return c; } } return null; }
   const creeping = R => cells.find(c => c.R === R && c.cr > .6 && c.st !== 'ebb') || null;
-  return { cells, self, has, at, creeping, get on() { return on; }, D(d) { X.D = d; },
+  const NS = ['creep', 'grow', 'hold', 'ebb']; let netted = 0, quiet = 0;
+  return { cells, self, has, at, creeping, get netted() { return netted; },
+    pack: () => !on || netted ? [] : cells.map(c => [c.R.id, c.o ? c.o.id : 0, +c.f.toFixed(2), +c.cr.toFixed(2), +c.plug.toFixed(2), NS.indexOf(c.st)]),
+    take(list, roomOf, num) { if (on && !netted) return; const seen = new Set(); for (const q of list) { if (!Array.isArray(q)) continue; const R = roomOf(q[0]); if (!R) continue; let c = cells.find(c => c.R === R); if (!c) { if (!X.loaded.has(R.id)) continue; const o = q[1] ? R.opens.find(o => o.id === q[1]) : null; c = cell(R, o); c.f = num(q[2], 0, 9); c.cr = num(q[3], 0, 60); c.plug = num(q[4], 0, 1); } c.nf = num(q[2], 0, 9); c.nr = num(q[3], 0, 60); c.np = num(q[4], 0, 1); c.st = NS[q[5]] || 'hold'; seen.add(c); } for (const c of [...cells]) if (!seen.has(c)) { cells.splice(cells.indexOf(c), 1); c.r = 0; show(c); stains.push(c); } netted = cells.length ? 1 : 0; on = !!netted; quiet = 0; if (!on) X.A.mass(null, 0); }, get on() { return on; }, D(d) { X.D = d; },
     start(R) { if (on) return false; on = true; life = 210 + Math.random() * 120; const c = cell(R); c.cr = 1; c.st = 'grow'; X.note('mass'); return true; },
     seen(test) { for (const c of cells) if (c.r > .7 && X.vis.has(c.R.id)) { const p = test(c); if (p) { self.x = p[0]; self.y = p[1] - 1; self.z = p[2]; self.R = c.R; return self; } } return null; },
-    clear() { for (const c of [...cells, ...stains]) wipe(c); cells.length = stains.length = 0; on = false; X.A.mass(null, 0); },
+    clear() { netted = 0; for (const c of [...cells, ...stains]) wipe(c); cells.length = stains.length = 0; on = false; X.A.mass(null, 0); },
     tick(dt) {
       for (let i = stains.length; i--;) { const c = stains[i]; c.a -= dt / 110; if (c.a <= 0 || !X.loaded.has(c.R.id)) { wipe(c); stains.splice(i, 1); } else show(c); } // it dries slowly, from the edges in
+      if (netted) { quiet += dt; if (quiet > 6) { netted = 0; this.clear(); return; } for (const c of [...cells]) { c.t += dt; if (!X.loaded.has(c.R.id)) { cells.splice(cells.indexOf(c), 1); continue; } const k = Math.min(1, dt * 4); c.f += (c.nf - c.f) * k; c.cr += (c.nr - c.cr) * k; c.plug += (c.np - c.plug) * k; place(c); show(c); } touch(dt); return; }
       if (!on) return; life -= dt; if (life < 0) for (const c of cells) if (c.st !== 'ebb') c.st = 'ebb';
       for (const c of [...cells]) { c.t += dt; if (!X.loaded.has(c.R.id)) { cells.splice(cells.indexOf(c), 1); continue; }
         if (c.st !== 'ebb') c.cr = Math.min(c.size * 1.25 + 2, c.cr + dt * (.75 + .25 * Math.sin(c.t * .9)));
@@ -40,8 +44,8 @@ export function makeMass(X) { // X: what it needs from the rest of the game
       const h = cells[cells.length - 1]; if (h && life > 0 && (h.st === 'grow' || h.st === 'hold') && h.f > h.F * .62 && (h.wait = (h.wait || 0) - dt) <= 0) { h.wait = 2; const n = next(h); if (n) cell(n[0], n[1], h); else if (h.st === 'hold' && h.t > 8) { const q = cells.find(c => c !== h && c.st === 'hold' && next(c)); if (q) { const m = next(q); cell(m[0], m[1], q); } else life = Math.min(life, 6); } }
       const full = cells.filter(c => c.f > c.F * .5 && c.st !== 'ebb'); if (full.length > BODY) full[0].st = 'ebb';
       if (!cells.length) { on = false; X.A.mass(null, 0); X.D.mass = 700 + Math.random() * 600; X.note('mass gone'); return; }
-      // what it touches
+      touch(dt); } };
+  function touch(dt) { // what it touches
       let near = null, nd = 1e9; for (const c of cells) { const a = X.hear(...c.c, c.R), d = Math.max(.6, a.d - c.r * .8); if (d < nd) { nd = d; near = { ...a, d }; } } X.A.mass(near, Math.min(1, cells.reduce((s, c) => s + c.f / c.F, 0)));
-      if ((scanT -= dt) < 0) { scanT = .3; for (const e of [...X.ents]) { if (e.dead || X.RAIN(e.kind) || e.R.camp) continue; const c = at(e); if (c) { self.x = c.c[0]; self.y = c.c[1]; self.z = c.c[2]; self.R = c.R; X.kill(e, self); } } }
-    } };
+      if ((scanT -= dt) < 0) { scanT = .3; for (const e of [...X.ents]) { if (e.dead || e.net || e.pl || X.RAIN(e.kind) || e.R.camp) continue; const c = at(e); if (c) { self.x = c.c[0]; self.y = c.c[1]; self.z = c.c[2]; self.R = c.R; X.kill(e, self); } } } }
 }
