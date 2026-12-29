@@ -2,7 +2,7 @@
 
 An endless, solid, unreasonable building, and the last place it isn't raining.
 
-Open `index.html` in a browser. It is one self-contained file: no server, network or assets.
+Open `index.html` in a browser. It is one self-contained file: no server or assets, and no network unless you play with friends.
 The flashlight casts real shadows, lights the dust in the air and bounces off what you point it at. Every room, texture, body and sound is generated in code. The echo is worked out from the shape and materials of the room you are standing in.
 
 To change it, edit `src/` and run `npm install && npm run build`.
@@ -20,6 +20,23 @@ Go out, map the place, write down what lives there, and find rooms people could 
 
 Nothing follows you into the camp. A few scouts in yellow suits walk the rooms around it. They only see what is in front of them: if that is something bad they yell and run for the camp, and the creatures hunt them like they hunt you.
 
+## Wrong places
+
+In some stretches, a dozen rooms or more at a time, the building has lost its place: furniture sunk into the walls and floor, one chair
+smeared across a room, everything on the ceiling, everything the wrong size, a wall of one sign, or nothing finished. Your job is to find
+them (your map has a pencilled circle or arrow, and so does the camp's screen) and hold R in enough of their rooms to put signs up. Some
+floors in them will not hold you. Step off when it says so, or come out somewhere else.
+
+## Playing with friends
+
+Choose **Play with friends** on the menu and send them the link or the code. They land in your building: same rooms, doors, creatures and jobs.
+**V** turns on your microphone and **T** types. Both fade with distance, shut doors muffle voices, and creatures can hear you talk.
+A friend's building is saved separately from your own. Up to eight people can join, though two to four will run best.
+
+There is no game server. Public Nostr relays introduce the browsers to each other, then everything goes directly between them, encrypted.
+That means the people you play with could work out your IP address, so only share the code with people you trust. Some strict networks (offices, schools,
+some phone networks) block direct connections; there is no fallback server for those.
+
 ## Who else is in there
 
 All of them are rare, and rarer still near the camp. Screamers and stalkers only live ten rooms out or more. There are three peoples, and they do not get on.
@@ -34,6 +51,11 @@ All of them are rare, and rarer still near the camp. Screamers and stalkers only
 **Always here:** facelings (harmless, and they run from the rain), hounds (fast, fit through tiny doors, held off for a few seconds by a light in the eyes) and smilers (cannot leave the dark, but see you perfectly well in it). Lamps flicker near a smiler, and now and then one goes out.
 
 **The real rain creatures:** the flayed (fast), the swollen (slow, strong) and the joined. They come in with the rain, stand in it, and are not hurt by it. Their touch burns like it does.
+
+They leave the mass behind them if nothing stops it: a red body that fills whole rooms, sends blood along the walls ahead of itself, dims the
+lights, and squeezes through doorways. Everything but the rain's own runs from it. So should you.
+
+**Only in the yellow rooms:** the tangle, a tall thing made of cable. It stands still until it has noticed you. It will not cross out of the yellow.
 
 Screamers, stalkers and hiders attack the ones who were always here. The ones who were always here, and the stalker, attack the rain creatures, and the rain creatures attack them back. You can use that.
 
@@ -54,6 +76,11 @@ Rooms you have left may not be quite the same when you return.
 | `src/trace.js`, `src/bake.js` | Ray tracer and lightmap baker, run per room in web workers |
 | `src/shaders.js` | Materials, floor reflections, both kinds of red, film grade |
 | `src/body.js` | The bodies: meshed from distance fields, animated without keyframes |
+| `src/sculpt.js`, `src/wire.js` | Creature anatomy, and the tangle |
+| `src/mass.js` | The mass |
+| `src/items.js` | Things left lying about, and what goes wrong in the wrong places |
+| `src/jobs.js` | Finding and marking them |
+| `src/net.js` | Playing with friends (uses [Trystero](https://github.com/dmotz/trystero), MIT) |
 | `src/person.js` | The survey staff: tailored bodies and masks, lofted rather than grown |
 | `src/map.js` | The map and the camp's screen |
 | `src/shots.js`, `src/book.js` | The camera's pictures and film, and the notebook they go in |
@@ -61,4 +88,4 @@ Rooms you have left may not be quite the same when you return.
 | `src/audio.js` | Room tone, footsteps, distant sounds, rain, voices |
 | `src/main.js` | Streaming, visibility, movement, inhabitants, and the director that paces events |
 
-Add `?seed=123` to the address for a fixed building (progress is not saved).
+Add `?seed=123` to the address for a fixed building (progress is not saved), and `?relay=wss://...` to use a relay of your own.
