@@ -1,0 +1,62 @@
+# The Last Dry Place
+
+An endless, solid, unreasonable building, and the last place it isn't raining.
+
+Open `index.html` in a browser. It is one self-contained file: no server, network or assets.
+Every room, texture, body and sound is generated in code. The echo is worked out from the shape and materials of the room you are standing in.
+
+To change it, edit `src/` and run `npm install && npm run build`.
+
+## What you are there to do
+
+It started raining red outside and did not stop. This building is the only dry place anyone has found. You are a pioneer: you start in the
+camp as the portal shuts behind you, among a few survey staff in protective suits who read their instruments and leave you to it.
+Go out, map the place, write down what lives there, and find rooms people could live in. If you die, the next pioneer comes through the same way.
+
+- **Hold R** (or the right mouse button) to record. Looking at a creature adds it to your notes. Otherwise you survey the room you are standing in: it is fit, or it is wet, not safe, too small, unlit or not level.
+- **M** is the map; scroll to zoom. It shows only rooms you have walked through and your recent trail, and it never changes, even when the building does.
+- **N** is your notes: a sketch and a few lines on each creature, and how many people you have found room for. The screen in the camp shows the same totals.
+
+Nothing follows you into the camp. A few scouts in yellow suits walk the rooms around it. They only see what is in front of them: if that is something bad they yell and run for the camp, and the creatures hunt them like they hunt you.
+
+## Who else is in there
+
+All of them are rare. There are three peoples, and they do not get on.
+
+**Made by the building**, from what it thinks the rain did to people:
+
+- **The screaming ones** attack on sight, and the scream wakes any others nearby. Shut doors, tiny doors and ladders stop them, unless there is another way round. Real rain destroys them.
+- **The one that won't be looked at** clicks when it walks and leaves a dragged line with pinpricks either side. It crouches through doors, climbs walls and waits in high corners. Looking at it drives it off.
+- **The hiders** wander when you are far and hide when they hear you. If they see you, or you are loud up close, they attack. They hunt by ear: creep, or stand still.
+- **The still ones** only stand in the dark. Come too close and they try to warn you, and point at whatever is nearest. They are harmless.
+
+**Always here:** facelings (harmless, and they run from the rain), hounds (fast, fit through tiny doors, held off for a few seconds by a light in the eyes) and smilers (cannot leave the dark, but see you perfectly well in it). Lamps flicker near a smiler, and now and then one goes out.
+
+**The real rain creatures:** the flayed (fast), the swollen (slow, strong) and the joined. They come in with the rain, stand in it, and are not hurt by it. Their touch burns like it does.
+
+Screamers, stalkers and hiders attack the ones who were always here. The ones who were always here, and the stalker, attack the rain creatures, and the rain creatures attack them back. You can use that.
+
+E or click opens doors, and hides you in lockers and wardrobes. Get in unseen and they will search, then leave. Get in while one is
+watching and it will drag you out. Crouching still under a desk hides you too, though not as well.
+
+A shut door holds screamers, hiders and hounds, who bang and scratch at it. The stalker, facelings and rain creatures get through in
+time. Standing against the door makes it last about twice as long.
+
+F is the flashlight. Their eyes shine back in it. None of them see well in the dark, so standing still or ducking
+with the light off can hide you, but they can all hear you run, and a lit flashlight can be seen from across a room.
+
+Rooms you have left may not be quite the same when you return.
+
+| File | What it does |
+| --- | --- |
+| `src/gen.js` | The plan: cuts an infinite lattice into convex rooms, doors, slopes, light and furniture |
+| `src/trace.js`, `src/bake.js` | Ray tracer and lightmap baker, run per room in web workers |
+| `src/shaders.js` | Materials, floor reflections, both kinds of red, film grade |
+| `src/body.js` | The bodies: meshed from distance fields, animated without keyframes |
+| `src/person.js` | The survey staff: tailored bodies and masks, lofted rather than grown |
+| `src/map.js` | The map, the notes, the pencil sketches and the camp's screen |
+| `src/ragdoll.js` | What happens to a scout who doesn't make it |
+| `src/audio.js` | Room tone, footsteps, distant sounds, rain, voices |
+| `src/main.js` | Streaming, visibility, movement, inhabitants, and the director that paces events |
+
+Add `?seed=123` to the address for a fixed building (progress is not saved).
