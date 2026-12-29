@@ -388,5 +388,5 @@ export class World {
     return o.nb ? this.room(o.nb) : null;
   }
   at(x, z, y) { let best = null; const i = Math.floor(x / S), j = Math.floor(z / S); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const R of this.chunk(i + a, j + b).rooms) if (inside(R, x, z, 0)) { if (y === undefined) { if (!R.lev) return R; } else if (floorY(R, x, z) < y + .8 && (!best || R.base > best.base)) best = R; } return best; }
-  prune(x, z, d) { for (const [k, c] of this.m) if (Math.hypot((c.ci + .5) * S - x, (c.cj + .5) * S - z) > d) this.m.delete(k); }
+  prune(x, z, d, keep) { for (const [k, c] of this.m) if (!keep?.has(c) && Math.hypot((c.ci + .5) * S - x, (c.cj + .5) * S - z) > d) this.m.delete(k); }
 }

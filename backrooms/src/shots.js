@@ -6,7 +6,6 @@ export const keep = (id, blob) => { mem.set(id, blob); return run('readwrite', s
 export async function fetchShot(id) { if (url.has(id)) return url.get(id); const b = mem.get(id) || await run('readonly', s => s.get(id)); if (!b) return null; if (!url.has(id)) url.set(id, URL.createObjectURL(b)); return url.get(id); }
 export const fetchBlob = async id => mem.get(id) || await run('readonly', s => s.get(id)) || null;
 export const toss = id => { mem.delete(id); if (url.has(id)) { URL.revokeObjectURL(url.get(id)); url.delete(id); } return run('readwrite', s => s.delete(id)); };
-export const tossAll = () => run('readwrite', s => s.clear());
 
 const cut = (src, w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
 export const frameOf = (w, h) => { const H = Math.min(h * .80, w * .88 / 1.5); return { w: H * 1.5, h: H }; }; // the part of the screen that ends up in the picture
