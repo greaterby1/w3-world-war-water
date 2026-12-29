@@ -2,7 +2,7 @@
 import { H, T, floorY } from './gen.js';
 import { PROPS } from './props.js';
 export function columnParts(p) { return [{ x: 0, y: 0, z: 0, w: p.r * 2, h: p.h, d: p.r * 2, m: p.paper ? 18 : p.v ? 0 : 2, c: null, cyl: p.v ? 0 : 1, solid: 1 }]; }
-export function partsOf(p) { return p.k === 'column' ? columnParts(p) : p.k === 'struct' ? p.parts : PROPS[p.k](p.v, p.lit); }
+export function partsOf(p) { return p.k === 'column' ? columnParts(p) : p.k === 'struct' ? p.parts : p.bare ? PROPS[p.k](p.v, p.lit).map(q => q.sign !== undefined || q.m === 11 || q.m === 22 || q.m === 20 ? { ...q, sign: undefined, m: 6, c: BARE } : { ...q, m: 6, c: BARE }) : PROPS[p.k](p.v, p.lit); } const BARE = [.56, .56, .555];
 // occluder boxes: [x,z,cos,sin,hx,hz,y0,y1]
 export function occluders(R) {
   if (R.occ) return R.occ; const out = [];

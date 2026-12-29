@@ -1,11 +1,11 @@
 // Furniture as lists of primitive parts in local space (x right, y up, z = the way it faces).
 export const M = { paint: 0, carpet: 1, concrete: 2, lino: 3, wood: 4, tile: 5, plaster: 6, ply: 7, plastic: 8, metal: 9, fabric: 10, screen: 11, light: 12, leaf: 13, sign: 14, board: 15, dado: 16, slat: 17, paper: 18, glow: 19, scope: 22, grille: 20 };
-const box = (x, y, z, w, h, d, m, c, o = {}) => ({ x, y, z, w, h, d, m, c, ...o });
-const cyl = (x, y, z, r, h, m, c, o = {}) => ({ x, y, z, w: r * 2, h, d: r * 2, m, c, cyl: 1, ...o });
+export const box = (x, y, z, w, h, d, m, c, o = {}) => ({ x, y, z, w, h, d, m, c, ...o });
+export const cyl = (x, y, z, r, h, m, c, o = {}) => ({ x, y, z, w: r * 2, h, d: r * 2, m, c, cyl: 1, ...o });
 // Curved parts. ghost: what light and feet bump into; pad: a cushion bent over a surface f(u,w) with half-thickness t; tube: a bent rod.
-const ghost = (x, y, z, w, h, d) => ({ x, y, z, w, h, d, m: M.fabric, ghost: 1 });
-const pad = (x, y, z, w, h, d, m, c, f, t) => ({ x, y, z, w, h, d, m, c, pad: f, t });
-const tube = (pts, r, m, c, n = 7) => { const lo = [0, 1, 2].map(k => Math.min(...pts.map(p => p[k]))), hi = [0, 1, 2].map(k => Math.max(...pts.map(p => p[k]))); return { x: (lo[0] + hi[0]) / 2, y: lo[1], z: (lo[2] + hi[2]) / 2, w: hi[0] - lo[0] + .02, h: hi[1] - lo[1] + .01, d: hi[2] - lo[2] + .02, m, c, tube: pts, r, n }; };
+export const ghost = (x, y, z, w, h, d) => ({ x, y, z, w, h, d, m: M.fabric, ghost: 1 });
+export const pad = (x, y, z, w, h, d, m, c, f, t) => ({ x, y, z, w, h, d, m, c, pad: f, t });
+export const tube = (pts, r, m, c, n = 7) => { const lo = [0, 1, 2].map(k => Math.min(...pts.map(p => p[k]))), hi = [0, 1, 2].map(k => Math.max(...pts.map(p => p[k]))); return { x: (lo[0] + hi[0]) / 2, y: lo[1], z: (lo[2] + hi[2]) / 2, w: hi[0] - lo[0] + .02, h: hi[1] - lo[1] + .01, d: hi[2] - lo[2] + .02, m, c, tube: pts, r, n }; };
 const WHITE = [.78, .78, .76], DARK = [.05, .05, .055], STEEL = [.42, .43, .44], OAK = [.62, .49, .34];
 const FAB = [[.30, .35, .36], [.42, .40, .36], [.24, .30, .27], [.46, .42, .33], [.29, .30, .38]];
 export const PROPS = {
@@ -81,3 +81,5 @@ export const FOOT = { gate: [3.1, .9], console: [1.5, .74], rack: [.6, .56], cas
 // The building's grasp of language is nearly right.
 export const SIGNS = ['Meeting Room 4', 'Meeting Room 4', 'Please Be Here', 'Reception  \u2192', 'Quiet Working', 'Quiet', 'Stairs (Down)', 'Other People', 'Kitchen 2 of 1', 'Collaboration', 'Visitors Only', 'Ground Floor 9', 'Return to Desk', 'Mostly Safe', 'Way Out  \u21BA', 'Room'];
 export const NEON = ['welcome back again', 'do what you were', 'good people', 'we are nearly here'];
+// What the survey crews before you had printed
+export const CREW = ['DO NOT GO IN', 'FLOOR NOT THERE', 'THIS IS NOT A WALL', 'COUNT THE DOORS'];
