@@ -59,6 +59,8 @@ lights, and squeezes through doorways. Everything but the rain's own runs from i
 
 Screamers, stalkers and hiders attack the ones who were always here. The ones who were always here, and the stalker, attack the rain creatures, and the rain creatures attack them back. You can use that.
 
+If one catches you it has you for about three seconds, and each kind has its own way of ending it. You cannot pull free, but if something else drives it off in that time, you live.
+
 E or click opens doors, and hides you in lockers and wardrobes. Get in unseen and they will search, then leave. Get in while one is
 watching and it will drag you out. Crouching still under a desk hides you too, though not as well.
 
@@ -77,6 +79,7 @@ Rooms you have left may not be quite the same when you return.
 | `src/shaders.js` | Materials, floor reflections, both kinds of red, film grade |
 | `src/body.js` | The bodies: meshed from distance fields, animated without keyframes |
 | `src/sculpt.js`, `src/wire.js` | Creature anatomy, and the tangle |
+| `src/kill.js` | What each of them does when it catches you |
 | `src/mass.js` | The mass |
 | `src/items.js` | Things left lying about, and what goes wrong in the wrong places |
 | `src/jobs.js` | Finding and marking them |
