@@ -59,7 +59,15 @@ lights, and squeezes through doorways. Everything but the rain's own runs from i
 
 Screamers, stalkers and hiders attack the ones who were always here. The ones who were always here, and the stalker, attack the rain creatures, and the rain creatures attack them back. You can use that.
 
-If one catches you it has you for about three seconds, and each kind has its own way of ending it. You cannot pull free, but if something else drives it off in that time, you live.
+The first blow only hurts you: you are thrown back, slower, and bleeding for about forty seconds. Step sideways as it winds up and it misses. If
+anything reaches you again before the bleeding stops, or while the rain has you badly burned, it keeps hold.
+
+It has you for about three seconds, each kind in its own way, and then you are dead. If it was one of the rain's own, or the rain itself, your body does not stay where it fell. The next pioneer
+can find the marks, and what you became.
+
+**The turned one.** A pioneer or a scout the rain has finished with. From behind it is one of you. It keeps to the dark and shows you its back for as long as you watch, comes closer when you
+look away, and turns round if you get near. Every 30 to 70 seconds it makes the sound you made when you were hurt. Press *Let it learn your voice* on the menu and that is your real voice:
+three seconds of microphone, recorded only when something hurts you, kept in your browser. With friends and your microphone on, their games get the recording too. Otherwise the voice is made up.
 
 E or click opens doors, and hides you in lockers and wardrobes. Get in unseen and they will search, then leave. Get in while one is
 watching and it will drag you out. Crouching still under a desk hides you too, though not as well.
