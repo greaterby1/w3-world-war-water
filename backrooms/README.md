@@ -24,6 +24,12 @@ All of them are rare. There are three peoples, and they do not get on.
 
 Screamers, stalkers and hiders attack the ones who were always here. The ones who were always here, and the stalker, attack the rain creatures, and the rain creatures attack them back. You can use that.
 
+E or click opens doors, and hides you in lockers and wardrobes. Get in unseen and they will search, then leave. Get in while one is
+watching and it will drag you out. Crouching still under a desk hides you too, though not as well.
+
+A shut door holds screamers, hiders and hounds, who bang and scratch at it. The stalker, facelings and rain creatures get through in
+time. Standing against the door makes it last about twice as long.
+
 F is the flashlight. Their eyes shine back in it. None of them see well in the dark, so standing still or ducking
 with the light off can hide you, but they can all hear you run, and a lit flashlight can be seen from across a room.
 

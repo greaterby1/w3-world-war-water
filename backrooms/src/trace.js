@@ -9,7 +9,8 @@ export function occluders(R) {
   for (const p of R.props) {
     const c = Math.cos(p.yaw), s = Math.sin(p.yaw);
     for (const q of partsOf(p)) {
-      if (p.k !== 'column' && Math.max(q.w, q.d) * q.h < .035 && q.w * q.d < .05) continue; if (q.m === 13 || q.m === 19 || q.sh !== undefined && q.sh !== 0) continue;
+      if (q.pad || q.tube) continue;
+      if (p.k !== 'column' && !q.ghost && Math.max(q.w, q.d) * q.h < .035 && q.w * q.d < .05) continue; if (q.m === 13 || q.m === 19 || q.sh !== undefined && q.sh !== 0) continue;
       const lx = q.x * p.s, lz = q.z * p.s, x = p.x + lx * c + lz * s, z = p.z - lx * s + lz * c, y0 = p.up ? p.y - (q.y + q.h) * p.s : p.y + q.y * p.s, yw = p.yaw + (q.yaw || 0), k = q.cyl ? .89 : 1;
       out.push([x, z, Math.cos(yw), Math.sin(yw), q.w * p.s / 2 * k, q.d * p.s / 2 * k, y0, y0 + q.h * p.s]);
     }
