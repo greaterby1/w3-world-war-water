@@ -72,12 +72,12 @@ void main(){
     else {float e=d-uLk.z;float k=smoothstep(.62,.7,n1(vec2(dot(vP.xz,vec2(9.,7.)),vP.y*.6))*1.1-e*.25)*uLk.w;alb=mix(alb,RED*.7,k);spec=mix(spec,.6,k);ro=mix(ro,.05,k);}}
   vec3 c=alb*E+em;
   if(spec>0.){vec3 nb=vec3(n1(vP.xz*2.3)-.5,0.,n1(vP.zx*2.3+9.)-.5)*bump;N=normalize(N+nb);float f=pow(1.-max(dot(N,V),0.),5.);float F=spec*(.085+.75*f);if(F>.004){vec3 R=reflect(-V,N);vec3 j=vec3(h12(gl_FragCoord.xy),h12(gl_FragCoord.yx+7.),h12(gl_FragCoord.xy+31.))-.5;c=c*(1.-F)+F*(env(vP,normalize(R+j*ro*.22),ro)+env(vP,normalize(R-j.zxy*ro*.22),ro))*.5+F*glint(vP,R,mix(600.,60.,min(1.,ro*4.)))*2.5;}}
-  float hz=1.-exp(-vD*.0045);c=mix(c,vec3(uAvg)*uGain*vec3(.34,.345,.34),hz);
+  float hz=1.-exp(-vD*.0045);c=mix(c,vec3(uAvg)*uGain*.12*uLc/max(uLc.g,.01),hz);
   o=vec4(max(c,0.),1.);
 }`;
 export const glassFS = COMMON + /* glsl */`
 in vec3 vP; in vec3 vN; in vec4 vL; flat in float vId; in vec3 vC; in vec2 vS; in float vD; out vec4 o; uniform float uAvg,uGain;
-void main(){vec3 V=normalize(cameraPosition-vP);float f=pow(1.-abs(dot(normalize(vN),V)),4.);float d=smoothstep(1.32,1.34,vS.y)*smoothstep(1.46,1.44,vS.y);float dots=d*step(.5,fract(vS.x/.09));o=vec4(vec3(uAvg*uGain*.75+.004),clamp(.035+f*.5+dots*.5+(fbm(vS*4.)-.5)*.03,0.,1.));float fl=glint(vP,reflect(-V,normalize(vN)),900.);o=vec4(mix(o.rgb,vec3(5.),min(1.,fl)),max(o.a,min(1.,fl)));}`;
+void main(){vec3 V=normalize(cameraPosition-vP);float f=pow(1.-abs(dot(normalize(vN),V)),4.);float d=smoothstep(1.32,1.34,vS.y)*smoothstep(1.46,1.44,vS.y);float dots=d*step(.5,fract(vS.x/.09));o=vec4(vec3(uAvg*uGain*.30+.003),clamp(.035+f*.5+dots*.5+(fbm(vS*4.)-.5)*.03,0.,1.));float fl=glint(vP,reflect(-V,normalize(vN)),900.);o=vec4(mix(o.rgb,vec3(5.),min(1.,fl)),max(o.a,min(1.,fl)));}`;
 
 const AMB = `uniform vec3 uAmb[6]; vec3 amb(vec3 n){vec3 q=n*n;return q.x*uAmb[n.x>0.?0:1]+q.y*uAmb[n.y>0.?2:3]+q.z*uAmb[n.z>0.?4:5];}`;
 export const doorVS = `in vec2 aS; in vec4 aM; out vec3 vN,vP,vC; out vec2 vS; void main(){vN=mat3(modelMatrix)*normal;vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vC=aM.yzw;vS=aS;gl_Position=projectionMatrix*viewMatrix*w;}`;
@@ -136,7 +136,7 @@ void main(){vec2 c=v-.5;float r=length(c*vec2(uAsp,1.)/max(uAsp,1.)*1.5);vec2 u=
   float h=max(uHurt,uGrab);if(h>.001)u+=c*h*.05*sin(uT*31.+r*18.)*r+vec2(n1(vec2(uT*90.,v.y*30.))-.5,0.)*h*.006;
   vec3 s;if(h>.01){s=vec3(texture(t,u+c*h*.022).r,texture(t,u).g,texture(t,u-c*h*.022).b);}else s=texture(t,u).rgb;
   {vec2 c0=texture(ao,u).rg;float w=.001,q=c0.r*.001;for(int i=0;i<16;i++){vec2 d=vec2(float(i&3)-1.5,float(i>>2)-1.5);vec2 g=texture(ao,u+d*aopx).rg;float k=smoothstep(.12*(1.+c0.g*.06),.0,abs(g.g-c0.g));q+=g.r*k;w+=k;}q/=w;float lm=max(s.r,max(s.g,s.b));s*=mix(q,1.,smoothstep(1.4,3.,lm));}
-  s+=texture(b,u).rgb*.06;s*=uExp;s*=1.-.30*smoothstep(.35,1.05,r);
+  s+=texture(b,u).rgb*.13;s*=uExp;s*=1.-.30*smoothstep(.35,1.05,r);
   s=tm(s*.76);s=mix(s,s*s*(3.-2.*s),.22);s=grade(s);s=pow(s,vec3(1./2.2));float l=dot(s,vec3(.3,.59,.11));s=mix(vec3(l),s,.93);
   float e=max(h,uStain*.42),vn=fbm(v*vec2(uAsp,1.)*26.+3.);float k=smoothstep(1.15-e*.95,1.5-e*.7,r+vn*.55);s=mix(s,vec3(.11,.0,.004)*(1.-uGrab*.6),k*min(1.,e*2.2)*.93);
   s+=(h12(gl_FragCoord.xy+fract(uT)*vec2(91.,57.))-.5)*(.018+.022*(1.-l));o=vec4(s*uFade,1.);}`;

@@ -47,7 +47,7 @@ function direct(W, R, p, n, sd, ns) {
     for (let k = 0; k < m; k++) {
       const h = m === 1 ? .5 : m === 2 ? .25 + k * .5 : [.375, .875, .125, .625][k], g = m === 1 ? .5 : m === 2 ? .3 + k * .4 : [.125, .375, .625, .875][k], a = (h * 2 - 1) * l.hl, b = (g * 2 - 1) * l.hw;
       let x = cx + l.ux * a - l.uz * b, y = cy, z = cz + l.uz * a + l.ux * b; const r2 = x * x + y * y + z * z, r = Math.sqrt(r2); x /= r; y /= r; z /= r;
-      const c = x * n[0] + y * n[1] + z * n[2]; if (c <= 0) continue; const w = c * (l.pt ? (y < -.2 ? 1.25 : y > .75 ? .9 : .42) : y * (.45 + .95 * y * y)) * A / (r2 + A * .15) / m; if (w * l.L[1] < .001) continue;
+      const c = x * n[0] + y * n[1] + z * n[2]; if (c <= 0) continue; const w = c * (l.pt ? (y < -.2 ? 1.25 : y > .75 ? .9 : .42) : y * (.16 + 1.24 * y * y)) * A / (r2 + A * .15) / m; if (w * l.L[1] < .001) continue;
       if (trace(W, R, p[0], p[1], p[2], x, y, z, r - .06)) continue; E3[0] += w * l.L[0]; E3[1] += w * l.L[1]; E3[2] += w * l.L[2];
     }
   }
@@ -62,25 +62,26 @@ function gather(W, R, p, n, rot, ns) {
     trace(W, R, p[0], p[1], p[2], tx * a + bx * b + n[0] * c, ty * a + by * b + n[1] * c, tz * a + bz * b + n[2] * c, 60);
     const Q = hit.R, A = ambient(Q), al = albedo(Q, hit.s); let r = null, i = 0;
     if (hit.s < 3 && Q.dir) { let u, v, sf; if (hit.s < 2) { sf = Q.surf[hit.s]; u = (hit.x - Q.x0) / (Q.x1 - Q.x0); v = (hit.z - Q.z0) / (Q.z1 - Q.z0); } else { sf = Q.surf[2 + hit.e]; const e = Q.edges[hit.e]; u = ((hit.x - e.ax) * e.ux + (hit.z - e.az) * e.uz) / e.len; v = (hit.y - Q.lo) / (Q.yt - Q.lo); } i = (sf.y + Math.max(0, Math.min(sf.h - 1, Math.round(v * (sf.h - 1))))) * Q.aw + sf.x + Math.max(0, Math.min(sf.w - 1, Math.round(u * (sf.w - 1)))); r = Q.dir; }
-    if (hit.s === 3) for (let q = 0; q < 3; q++) G3[q] += A[q] * .3;
-    else for (let q = 0; q < 3; q++) G3[q] += (r ? r[i * 3 + q] + A[q] * .22 : A[q]) * al[q];
+    if (hit.s === 3) for (let q = 0; q < 3; q++) G3[q] += A[q] * .12;
+    else for (let q = 0; q < 3; q++) G3[q] += (r ? r[i * 3 + q] + A[q] * .05 : A[q] * .5) * al[q];
   }
-  for (let q = 0; q < 3; q++) G3[q] /= ns;
+  for (let q = 0; q < 3; q++) G3[q] = G3[q] / ns * .85;
 }
 const P = [0, 0, 0], N = [0, 0, 0];
 function bakeDirect(W, R) {
   layout(R); if (!gatherLights(W, R).length) return; const ns = R.area > 160 ? 1 : 4;
   R.surf.forEach((r, k) => { for (let j = 0; j < r.h; j++) for (let i = 0; i < r.w; i++) { if (!texel(R, k, i, j, P, N)) continue; direct(W, R, P, N, (i * 7 + j * 13 + k * 5) % 64, ns); const o = ((r.y + j) * R.aw + r.x + i) * 3; R.dir[o] = E3[0]; R.dir[o + 1] = E3[1]; R.dir[o + 2] = E3[2]; } });
 }
+const FILL = { office: [.0095, .0137, .0126], warren: [.0084, .0143, .0071], home: [.0130, .0105, .0088], shaft: [.0080, .0115, .0147], classic: [.0151, .0130, .0055], blank: [.0105, .0126, .0122] }; // what is left when nothing is lit: enough to see that something is there, not what
 function bakeIndirect(W, R) {
   const N1 = R.aw * R.ah, ind = new Float32Array(N1 * 3), ok = new Uint8Array(N1);
   R.surf.forEach((r, k) => {
     for (let j = 0; j < r.h; j++) for (let i = 0; i < r.w; i++) { if (!texel(R, k, i, j, P, N)) continue; const q = (r.y + j) * R.aw + r.x + i; ok[q] = 1; gather(W, R, P, N, ((i % 3) + (j % 3) * 3) / 9 * .7854 * 8, R.area > 160 ? 20 : 32); ind[q * 3] = G3[0]; ind[q * 3 + 1] = G3[1]; ind[q * 3 + 2] = G3[2]; }
   });
-  const out = new Float32Array(N1 * 4);
+  const out = new Float32Array(N1 * 4), fill = FILL[R.D] || FILL.office;
   R.surf.forEach(r => {
     const f = (j, i, src, rad, c) => { let s = 0, w = 0; for (let b = -rad; b <= rad; b++) for (let a = -rad; a <= rad; a++) { const x = i + a, y = j + b; if (x < 0 || y < 0 || x >= r.w || y >= r.h) continue; const q = (r.y + y) * R.aw + r.x + x; if (!ok[q]) continue; s += src[q * 3 + c]; w++; } return w ? s / w : 0; };
-    for (let j = 0; j < r.h; j++) for (let i = 0; i < r.w; i++) { const q = (r.y + j) * R.aw + r.x + i; for (let c = 0; c < 3; c++) out[q * 4 + c] = f(j, i, ind, 2, c) + (ok[q] ? R.dir[q * 3 + c] * .5 + f(j, i, R.dir, 1, c) * .5 : f(j, i, R.dir, 1, c)); }
+    for (let j = 0; j < r.h; j++) for (let i = 0; i < r.w; i++) { const q = (r.y + j) * R.aw + r.x + i; for (let c = 0; c < 3; c++) out[q * 4 + c] = fill[c] + f(j, i, ind, 2, c) + (ok[q] ? R.dir[q * 3 + c] * .5 + f(j, i, R.dir, 1, c) * .5 : f(j, i, R.dir, 1, c)); }
     for (let j = -1; j <= r.h; j++) for (let i = -1; i <= r.w; i++) if (i < 0 || j < 0 || i === r.w || j === r.h) { const a = Math.max(0, Math.min(r.w - 1, i)), b = Math.max(0, Math.min(r.h - 1, j)), s = ((r.y + b) * R.aw + r.x + a) * 4, d = ((r.y + j) * R.aw + r.x + i) * 4; for (let c = 0; c < 3; c++) out[d + c] = out[s + c]; }
   });
   return out;

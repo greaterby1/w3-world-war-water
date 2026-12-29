@@ -283,19 +283,20 @@ function dress(R, r, start) {
   R.wm = P.paper ? M.paper : P.board ? M.board : P.dado ? M.dado : M.paint; if (R.D === 'office' && r.p(.1)) R.wm = M.slat;
   R.wallB = d.pick([[.44, .53, .47], [.40, .47, .48], [.50, .50, .42]]);
   // light
-  R.lights = []; const mode = start && R.kind !== 'corridor' ? 'on' : R.D === 'classic' ? r.w({ on: 80, gaps: 14, off: 6 }) : r.w({ on: 46, dim: 18, one: 15, off: R.kind === 'corridor' ? 13 : 16, gaps: 15 });
-  const warm = R.D === 'classic' ? [1, .92, .64] : R.D === 'home' ? [1, .86, .70] : R.D === 'warren' ? [.97, 1, .86] : [1, .965, .90], strip = d.p(.4) && R.D !== 'home' && R.D !== 'classic';
+  R.lights = []; const mode = start && R.kind !== 'corridor' ? 'on' : R.D === 'classic' ? r.w({ on: 62, gaps: 26, one: 6, off: 6 }) : r.w({ on: 36, gaps: 24, one: 16, dim: 14, off: R.kind === 'corridor' ? 9 : 11 });
+  const warm = R.D === 'classic' ? [1, .93, .60] : R.D === 'home' ? [1, .76, .50] : R.D === 'warren' ? [.80, 1, .66] : R.D === 'shaft' ? [.80, .95, 1] : [.90, 1, .93], strip = d.p(.4) && R.D !== 'home' && R.D !== 'classic';
   let lw = strip ? .14 : R.D === 'home' ? .42 : .6, ll = strip ? 2.2 : R.D === 'home' ? .42 : 1.2; if (R.wid < 1.6) { lw = Math.min(lw, .4); ll = Math.min(ll, .9); }
-  const [a, b, c, e] = extent(R.inner, R.ux, R.uz), sp = R.kind === 'hall' ? r.r(5, 7.5) : R.D === 'classic' ? 2.7 : R.kind === 'corridor' ? r.r(3.6, 7) : r.r(2.8, 4.6);
+  const [a, b, c, e] = extent(R.inner, R.ux, R.uz), sp = R.kind === 'hall' ? r.r(6, 9) : R.D === 'classic' ? 4.4 : R.kind === 'corridor' ? r.r(4.4, 7.5) : r.r(4.4, 6.5), side = R.kind === 'corridor' && R.wid > 1.7 && r.p(.4) ? r.pick([-1, 1]) : 0;
   const nu = Math.max(1, Math.round((b - a) / sp)), nv = Math.max(1, Math.round((e - c) / sp)); let cand = [];
   for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
-    const s = a + (b - a) * (i + .5) / nu, t = c + (e - c) * (j + .5) / nv, x = s * R.ux - t * R.uz, z = s * R.uz + t * R.ux;
+    const s = a + (b - a) * (i + .5) / nu, t = side ? (side > 0 ? e - .42 : c + .42) : c + (e - c) * (j + .5) / nv, x = s * R.ux - t * R.uz, z = s * R.uz + t * R.ux;
     if (inside(R, x, z, Math.max(.3, ll * .55))) cand.push([x, z]);
   }
   if (!cand.length) { lw = ll = .32; cand = [[R.inner.reduce((s, v) => s + v.x, 0) / R.inner.length, R.inner.reduce((s, v) => s + v.z, 0) / R.inner.length]]; }
-  if (mode === 'one') cand = [r.pick(cand)]; if (mode === 'gaps') cand = cand.filter(() => r.p(.45));
-  const E = { on: 1, dim: .3, one: .42, off: 0, gaps: .6 }[mode] * r.r(.85, 1.15), Lm = Math.min(26, E * R.area / (1.5 * cand.length * lw * ll) * (1 + Math.max(0, R.h - 4) * .12));
-  R.mode = mode; for (const [x, z] of cand) { const v = !E || r.p(R.D === 'classic' ? .05 : .07) ? 0 : r.r(.78, 1.12); R.lights.push({ x, z, y: ceilY(R, x, z) - .02, ux: R.ux, uz: R.uz, hl: ll / 2, hw: lw / 2, v, L: v ? warm.map(q => q * Lm * v) : [0, 0, 0] }); }
+  if (mode === 'one') cand = [r.pick(cand)]; if (mode === 'gaps') { const k = r.pick(cand); cand = cand.filter(q => q === k || r.p(.42)); }
+  // Every fitting is as strong as a fitting is. Nothing makes up for a big room or a missing lamp, so light pools underneath and gives out in between
+  const spent = mode === 'off'; if (spent) cand = [r.pick(cand)]; const E = { on: 1, dim: .34, one: 1.1, off: r.p(.2) ? 0 : .09, gaps: 1 }[mode] * r.r(.85, 1.15), Lm = Math.min(30, E * 4.0 / (lw * ll + .10) * Math.pow(Math.max(2.2, Math.min(R.h, 9)) / 2.7, 1.45));
+  R.mode = mode; for (const [x, z] of cand) { const v = !E || (!spent && cand.length > 1 && R.lights.length + 1 < cand.length && r.p(.12)) ? 0 : r.p(.12) ? r.r(.3, .5) : r.r(.78, 1.12); R.lights.push({ x, z, y: ceilY(R, x, z) - .02, ux: R.ux, uz: R.uz, hl: ll / 2, hw: lw / 2, v, L: v ? warm.map(q => q * Lm * v) : [0, 0, 0] }); }
   R.flick = R.lights.length < 5 && r.p(R.D === 'classic' ? .09 : .035);
   // furniture
   R.props = []; const add = (k, x, z, yaw, o = {}) => { R.props.push({ k, x, z, y: floorY(R, x, z), yaw, s: 1, v: r.i(0, 97), ...o }); };
@@ -331,7 +332,7 @@ function dress(R, r, start) {
   function desks(dens) { const s1 = 2.9 * sc, s2 = 1.75 * sc; for (let s = a + 1.7; s < b - 1.4; s += s1) for (let t = c + 1.2; t < e - 1; t += s2) { const x = s * R.ux - t * R.uz, z = s * R.uz + t * R.ux; if (!r.p(.86 * dens) || !free(x, z, .55) || !inside(R, x, z, .95) || R.props.length > 110) continue; const yaw = Math.atan2(R.ux, R.uz); if (Math.abs(H(x + .6, z) - H(x - .6, z)) + Math.abs(H(x, z + .6) - H(x, z - .6)) > .12) continue; add('desk', x, z, yaw, { rad: .6, s: sc, v: 1 }); const D = R.props[R.props.length - 1]; if (r.p(.85)) add('monitor', x + Math.sin(yaw) * -.12, z + Math.cos(yaw) * -.12, odd === 'face' ? yaw + Math.PI : yaw, { y: D.y + .765 * sc, rad: 0, s: sc, top: 1 }); if (r.p(.8)) { const cx = x + Math.sin(yaw) * .78 * sc, cz = z + Math.cos(yaw) * .78 * sc; if (inside(R, cx, cz, .3)) add('chair', cx, cz, face(cx, cz, yaw + Math.PI + (r() - .5) * .9), { rad: .3, s: sc }); } } }
   if (R.kind !== 'shaft' && R.h > 2.15 && R.area > 8 && !start && r.p(R.D === 'home' ? .12 : .17)) wall('locker', 1, { s: 1 }); // somewhere to be, when something comes
   if (R.ledge) add('blind', R.ledge.x, R.ledge.z, R.ledge.yaw, { y: R.ledge.y, hang: 1 }); if (R.dais && r.p(.6)) add(r.pick(['stool', 'chair', 'lamp', 'plant', 'bed']), R.dais.x, R.dais.z, R.dais.yaw + (r.p(.5) ? Math.PI : 0), { y: R.dais.y, rad: 0 });
-  for (const p of R.props) if (p.k === 'lamp' && !p.up && r.p(R.mode === 'on' ? .4 : .75)) { p.lit = 1; R.lights.push({ x: p.x, z: p.z, y: p.y + 1.5 * p.s, pt: 1, ux: 1, uz: 0, hl: .13, hw: .13, v: 1, L: [30, 19, 9.5] }); }
+  for (const p of R.props) if (p.k === 'lamp' && !p.up && r.p(R.mode === 'on' ? .4 : .75)) { p.lit = 1; R.lights.push({ x: p.x, z: p.z, y: p.y + 1.5 * p.s, pt: 1, ux: 1, uz: 0, hl: .13, hw: .13, v: 1, L: [17, 9.5, 3.9] }); }
   // greeble: the small dull fittings that make a wall believable. A few are in places nobody would put them
   { const g = r, n = Math.min(9, Math.ceil(R.area / 14) + 1), cl = R.D === 'classic', sm = (k, y, w, c = 1) => { for (let i = 0; i < c; i++) hang(k, y + (g.p(.05) ? g.r(-.2, 1.2) : 0), w); };
     sm('socket', .3, .12, Math.min(5, 1 + (R.area / 22 | 0))); if (g.p(.6)) sm('switch', 1.1, .12); if (g.p(.25)) sm('thermostat', 1.4, .14); if (!cl && g.p(.5)) sm('vent', g.pick([.25, 2.0]), .66, g.i(1, 2)); if (g.p(.16)) sm('panel', .5, .54); if (g.p(cl ? .06 : .24)) sm('conduit', 0, .2, g.i(1, 2)); if (g.p(.1)) sm('extinguisher', .75, .3); if (g.p(.08)) sm('camera', 2.05, .2); if (g.p(.09)) sm('exit', 2.02, .5); if (R.kind !== 'corridor' && g.p(.3)) wall('bin', 1, { rad: .15 });
