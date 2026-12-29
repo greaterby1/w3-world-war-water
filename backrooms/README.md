@@ -9,8 +9,9 @@ To change it, edit `src/` and run `npm install && npm run build`.
 
 ## What you are there to do
 
-It started raining red outside and did not stop. This building is the only dry place anyone has found. You are a pioneer: you start in the
-camp as the portal shuts behind you, among a few survey staff in protective suits who read their instruments and leave you to it.
+It started raining red outside and did not stop. This building is the only dry place anyone has found. You are a pioneer. A new world starts in
+a laboratory far underground, with a board that explains what you are carrying, while the place on the other side is loaded. The portal only goes one way: through it is a
+white hallway, a steel door that locks behind you, and the camp, where a few survey staff in protective suits read their instruments and leave you to it.
 Go out, map the place, write down what lives there, and find rooms people could live in. If you die, the next pioneer comes through the same way.
 
 - **Q** raises your camera. Click for a picture, right-click to film (up to 45 seconds), scroll to zoom. A creature you photograph gets a page in your notebook.
@@ -23,7 +24,7 @@ Go out, map the place, write down what lives there, and find rooms people could 
 
 Some stretches have no power. Somewhere in each there is a breaker on a wall with a small red light on it: **E** brings the lamps back, room by room. Some single dark rooms only need the switch by the door. Smilers do not stay where the lights come on.
 
-Nothing follows you into the camp. A few scouts in yellow suits walk the rooms around it. Further out, one or two people from camp sometimes walk the rooms you have already mapped. They only see what is in front of them: if that is something bad they yell and run for the camp, and the creatures hunt them like they hunt you.
+Nothing follows you into the camp. One soldier is posted there. They stay close, shoot at anything dangerous until it runs, and go to the sound of somebody dying. Rooms you mark fit get beds and a work lamp once you are out of sight. That does not make them safe, but it is lit, and most things that are not from the rain keep away. A few scouts in yellow suits walk the rooms around it. Further out, one or two people from camp sometimes walk the rooms you have already mapped. They only see what is in front of them: if that is something bad they yell and run for the camp, and the creatures hunt them like they hunt you.
 
 ## The lie of the land
 
@@ -109,6 +110,8 @@ Rooms you have left may not be quite the same when you return.
 | `src/jobs.js` | Finding and marking them |
 | `src/net.js` | Playing with friends (uses [Trystero](https://github.com/dmotz/trystero), MIT) |
 | `src/person.js` | The survey staff: tailored bodies and masks, lofted rather than grown |
+| `src/lab.js` | The laboratory, the white hallway, and furnishing rooms marked fit |
+| `src/soldier.js` | What the soldier wears, holds and fires |
 | `src/map.js` | The map and the camp's screen |
 | `src/shots.js`, `src/book.js` | The camera's pictures and film, and the notebook they go in |
 | `src/ragdoll.js` | What happens to a scout who doesn't make it |

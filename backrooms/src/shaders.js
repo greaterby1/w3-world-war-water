@@ -149,7 +149,7 @@ void main(){vec3 N=normalize(vN),V=normalize(cameraPosition-vP);vec3 r=vR;bool c
   float pore=n3(r*150.),fold=n3(r*vec3(70.,26.,26.)),fold2=n3(r*vec3(24.,80.,24.)+9.),lump=n3(r*17.+3.);float near=smoothstep(7.,1.5,length(cameraPosition-vP));
   vec3 g=vec3(n3(r*58.),n3(r*58.+19.),n3(r*58.+43.))-.5;vec3 g2=vec3(fold,fold2,n3(r*vec3(30.,30.,85.)+5.))-.5;if(!hard)N=normalize(N+(g*.20+g2*.34)*(cl?.35:1.)*mix(.35,1.,near));
   float tight=clamp(-vD.y,0.,1.),crease=clamp(vD.y,0.,1.);float bl=n3(r*4.6),bl2=n3(r*9.+30.),vein=smoothstep(.045,.0,abs(n3(r*13.+lump*.6)-.5))*smoothstep(.35,.6,bl2);
-  float fo=1.;vec3 a,glowing=vec3(0.);if(uKind==10.){float uv=mod(uVar,4.),lost=step(3.5,uVar)*uSoak*smoothstep(-.01,.045,r.z);float mt=floor(vC.x+.004),pa=vC.y;fo=mt>9.5?clamp((vC.x-mt)/.96,0.,1.):1.;r.y+=mt>15.5?.10:0.;float ax=abs(r.x);vec3 st=uv<.5?vec3(.56,.36,.035):uv<1.5?vec3(.55,.235,.065):uv<2.5?vec3(.40,.45,.115):vec3(.47,.46,.41),sk=uv<.5?vec3(.46,.33,.26):uv<1.5?vec3(.17,.10,.07):uv<2.5?vec3(.40,.27,.19):vec3(.27,.165,.11),hr=uv<.5?vec3(.05,.035,.025):uv<1.5?vec3(.018):uv<2.5?vec3(.13,.075,.035):vec3(.025,.02,.018);
+  float fo=1.;vec3 a,glowing=vec3(0.);if(uKind==10.){float uv=mod(uVar,4.),lost=step(3.5,uVar)*uSoak*smoothstep(-.01,.045,r.z);float mt=floor(vC.x+.004),pa=vC.y;fo=mt>9.5?clamp((vC.x-mt)/.96,0.,1.):1.;r.y+=mt>15.5?.10:0.;float ax=abs(r.x);vec3 st=uv<.5?vec3(.56,.36,.035):uv<1.5?vec3(.55,.235,.065):uv<2.5?vec3(.40,.45,.115):vec3(.47,.46,.41);if(uVar>7.5)st=vec3(.17,.185,.135);vec3 sk=uv<.5?vec3(.46,.33,.26):uv<1.5?vec3(.17,.10,.07):uv<2.5?vec3(.40,.27,.19):vec3(.27,.165,.11),hr=uv<.5?vec3(.05,.035,.025):uv<1.5?vec3(.018):uv<2.5?vec3(.13,.075,.035):vec3(.025,.02,.018);
     if(mt<9.5)a=mt<2.5?vec3(.046,.044,.041):mt<3.5?vec3(.060,.060,.058):mt<4.5?vec3(.075)*(.35+.65*step(.4,fract(length(vec2(ax-.052,r.y-1.633))*260.))):mt<5.5?vec3(.032,.031,.030):mt<6.5?vec3(.24,.235,.22):mt<7.5?vec3(.10):vec3(.01);
     else if(mt<12.5){a=st*(.84+.28*bl)*(1.-.30*smoothstep(.48,.85,bl2)*smoothstep(1.0,.30,r.y));float ink=0.,sm=0.;
       if(mt<10.5){if(r.z>0.&&r.y>.86&&r.y<1.50){float yy=r.y;sm=smoothstep(.0030,.0010,abs(r.x-.030));if(yy>.93){vec2 sn=vec2(r.x-.010,mod(yy,.085)-.0425);ink=smoothstep(.0062,.0050,length(sn));}
@@ -228,12 +228,12 @@ void main(){vec2 c=v-.5;float r=length(c*vec2(uAsp,1.)/max(uAsp,1.)*1.5);vec2 u=
   s+=(h12(gl_FragCoord.xy+fract(uT)*vec2(91.,57.))-.5)*(.018+.022*(1.-l));o=vec4(s*uFade,1.);}`;
 
 export const gateVS = `out vec2 v; out vec3 vP; void main(){v=uv;vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
-// the way in: a wet grey afternoon with the wrong rain in it, closing from the sides like an eye
+// the way through, from either side: nothing in it but light. uO: how far open. It parts from the middle, and it closes like an eye
 export const gateFS = COMMON + /* glsl */`in vec2 v; in vec3 vP; out vec4 o; uniform float uO; uniform vec4 uGt;
-void main(){vec2 q=(v-.5)*vec2(2.,2.);vec3 d=normalize(vP-cameraPosition);float az=dot(d.xz,uGt.zw),el=d.y;float wob=(n1(vec2(v.y*46.,uT*14.))-.5)*.16+(n1(vec2(v.y*150.,uT*40.))-.5)*.06;float hw=uO*(1.+.25*(1.-uO));float tall=smoothstep(0.,.16,uO);float e=hw*sqrt(max(0.,1.-pow(abs(q.y)/max(.02,tall),6.)))+wob*(1.-uO*.75)-abs(q.x);
-  if(e<0.||abs(q.y)>tall)discard;float sky=.30+.34*smoothstep(-.05,.6,el)+.10*fbm(vec2(az*2.,el*3.+uT*.004)*4.);vec3 c=vec3(.80,.86,.90)*sky;float roofs=.02+.13*h12(vec2(floor(az*13.),3.))+.05*h12(vec2(floor(az*31.),5.));c=mix(vec3(.085,.10,.11),c,smoothstep(roofs-.004,roofs+.004,el));c=mix(c,vec3(.10,.085,.085)+.1*fbm(vP.xz*2.),smoothstep(.0,-.06,el));
-  float rn=0.;for(int i=0;i<4;i++){float k=1.+float(i)*.8;vec2 s=vec2(az*22.*k+el*1.2,el*1.6*k+uT*(3.4-float(i)*.35));vec2 g=floor(s);float hh=h12(g+float(i)*17.);rn+=step(.62,hh)*smoothstep(.07,.0,abs(fract(s.x)-.2-.6*fract(hh*7.)))*smoothstep(0.,.3,fract(s.y))*smoothstep(1.,.5,fract(s.y))*(.9-.17*float(i));}c=mix(c,vec3(.34,.020,.014),clamp(rn*.75,0.,.9));
-  float rim=smoothstep(.10+.1*(1.-uO),.0,e);c+=vec3(.75,.95,1.)*rim*(1.1+1.6*(1.-uO));o=vec4(c*1.5,1.);}`;
+void main(){vec2 q=(v-.5)*2.;vec3 d=normalize(vP-cameraPosition);float az=dot(d.xz,uGt.zw);float wob=(n1(vec2(v.y*46.,uT*14.))-.5)*.16+(n1(vec2(v.y*150.,uT*40.))-.5)*.06;float hw=uO*(1.+.25*(1.-uO)),tall=smoothstep(0.,.16,uO);float e=hw*sqrt(max(0.,1.-pow(abs(q.y)/max(.02,tall),6.)))+wob*(1.-uO*.75)-abs(q.x);
+  if(e<0.||abs(q.y)>tall)discard;float w=.50+.42*exp(-dot(q,q)*.7)+.12*fbm(vec2(az*3.+uT*.05,v.y*3.-uT*.11)*2.)+.06*(n1(vec2(v.y*90.,uT*11.))-.5);vec3 c=mix(vec3(.62,.80,.90),vec3(1.,1.02,1.),w)*w;
+  float rim=smoothstep(.10+.1*(1.-uO),.0,e);c+=vec3(.75,.95,1.)*rim*(1.1+1.6*(1.-uO));o=vec4(c*1.7,1.);}`;
+export const flashFS = COMMON + `in vec2 v; in vec3 vP; out vec4 o; void main(){vec2 q=(v-.5)*2.;float r=length(q),a=atan(q.y,q.x);float k=smoothstep(1.,0.,r/(.35+.65*pow(abs(cos(a*2.5)),6.)));o=vec4(mix(vec3(5.,2.4,.7),vec3(9.,8.,6.),k)*k*k,k);}`;
 export const boardFS = COMMON + `in vec2 v; in vec3 vP; out vec4 o; uniform sampler2D t; void main(){vec3 c=texture(t,v).rgb;c*=c;c*=.90+.10*sin(v.y*900.);o=vec4(c*1.25+vec3(.010,.013,.012),1.);}`;
 
 export const castVS = `void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;

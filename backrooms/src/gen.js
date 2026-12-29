@@ -1,7 +1,7 @@
 // Plan generator. The world is a lattice of irregular quads, each recursively cut into convex rooms.
 // Everything is ordinary Euclidean space: you could draw a map of it. Nobody would have built it.
 import { hash, hash01, rng, noise } from './rng.js';
-import { FOOT, M } from './props.js'; import { scatter, wrong, wrongAt } from './items.js'; import { shop } from './shop.js';
+import { FOOT, M } from './props.js'; import { scatter, wrong, wrongAt } from './items.js'; import { shop } from './shop.js'; import { lab, way, furnish, LABW, LABD, LABY } from './lab.js';
 export const S = 36, T = .11, RISE = .165, LV = 3.8; // LV: storey height
 
 export function H(x, z) { // one continuous ground, shared by every room, so doors always line up
@@ -113,17 +113,23 @@ export function genChunk(ci, cj) {
   };
   // Some of the places people slept in are built round a courtyard. It has grass and paths and four walls of windows, and a ceiling
   let yard = (D.type === 'hotel' || D.type === 'home') && !start && hash01(ci, cj, 971) < .42; if (yard) { let lo = 1e9, hi = -1e9; for (let a = .25; a < .8; a += .125) for (let b = .25; b < .8; b += .125) { const y = H((c[0][0] * (1 - a) + c[1][0] * a) * (1 - b) + (c[3][0] * (1 - a) + c[2][0] * a) * b, (c[0][1] * (1 - a) + c[1][1] * a) * (1 - b) + (c[3][1] * (1 - a) + c[2][1] * a) * b); lo = Math.min(lo, y); hi = Math.max(hi, y); } if (hi - lo > 1.15) yard = false; }
-  if (yard) { const q = rng(hash(ci, cj, 972)), strips = []; let mid = poly, got = 0; for (let k = 0; k < 4; k++) { const i = [0, 2, 1, 3][k], a = poly[i], b = poly[(i + 1) % 4], l = Math.hypot(b.x - a.x, b.z - a.z), dx = (b.x - a.x) / l, dz = (b.z - a.z) / l; for (let t = 0; t < 24; t++) { const w = q.r(4.6, 10.5), px = a.x - dz * w, pz = a.z + dx * w; if (k < 2 && !clear(px, pz, dx, dz)) continue; const [M1, S1] = cut(mid, px, pz, dx, dz, 's' + nl); if (M1.length < 3 || S1.length < 3 || minEdge(M1) < 6 || minEdge(S1) < 1.5) continue; lines['s' + nl++] = { px, pz, dx, dz }; mid = M1; strips.push(S1); got++; break; } } for (const s of strips) split(s, 3); if (got === 4) mid.court = 1; if (mid.court) leaves.push(mid); else split(mid, 1); yard = got === 4; } else split(poly, 0);
+  if (yard) { const q = rng(hash(ci, cj, 972)), strips = []; let mid = poly, got = 0; for (let k = 0; k < 4; k++) { const i = [0, 2, 1, 3][k], a = poly[i], b = poly[(i + 1) % 4], l = Math.hypot(b.x - a.x, b.z - a.z), dx = (b.x - a.x) / l, dz = (b.z - a.z) / l; for (let t = 0; t < 24; t++) { const w = q.r(4.6, 10.5), px = a.x - dz * w, pz = a.z + dx * w; if (k < 2 && !clear(px, pz, dx, dz)) continue; const [M1, S1] = cut(mid, px, pz, dx, dz, 's' + nl); if (M1.length < 3 || S1.length < 3 || minEdge(M1) < 6 || minEdge(S1) < 1.5) continue; lines['s' + nl++] = { px, pz, dx, dz }; mid = M1; strips.push(S1); got++; break; } } for (const s of strips) split(s, 3); if (got === 4) mid.court = 1; if (mid.court) leaves.push(mid); else split(mid, 1); yard = got === 4; }
+  else if (start) { // the camp in the middle, a white corridor leading into it, and offices round the outside
+    const q = rng(hash(ci, cj, 973)); let mid = poly, west; const strips = [], line = (p, x, z, dx, dz) => { const k = cut(p, x, z, dx, dz, 's' + nl); lines['s' + nl++] = { px: x, pz: z, dx, dz }; return k; };
+    for (const i of [0, 2, 1, 3]) { const a = poly[i], b = poly[(i + 1) % 4], l = Math.hypot(b.x - a.x, b.z - a.z), dx = (b.x - a.x) / l, dz = (b.z - a.z) / l, half = q.r(6.5, 7.7); let px, pz; for (let t = 0; t < 40; t++) { const h = half + (t && i !== 1 && i !== 3 ? q.r(-1.4, 1.4) : 0); px = 18 + dz * h; pz = 18 - dx * h; if (i === 1 || i === 3 || clear(px, pz, dx, dz)) break; } const [M1, S1] = line(mid, px, pz, dx, dz); mid = M1; if (i !== 3) { strips.push(S1); continue; }
+      const w = (px - a.x) * -dz + (pz - a.z) * dx, L = Math.min(8.4, w - 2.6), [near, far] = line(S1, px + dz * L, pz - dx * L, dx, dz), c = q.r(-2.4, 2.4), at = s => [px + dx * (c + s), pz + dz * (c + s)], [A, B] = line(near, ...at(-1.5), -dz, dx), [C, E] = line(B, ...at(1.5), -dz, dx); C.way = 1; west = C; strips.push(far, A, E); }
+    mid.home = 1; for (const s of strips) if (s.length > 2) split(s, 3); leaves.push(mid, west); }
+  else split(poly, 0);
 
   const mkRoom = (p, n, lev, D1) => {
     const q = rng(hash(ci, cj, 51, n)), [ux, uz] = axisOf(p), [a, b, c0, d0] = extent(p, ux, uz), A = area(p), wid = Math.min(b - a, d0 - c0), len = Math.max(b - a, d0 - c0);
     let x = 0, z = 0; for (const v of p) { x += v.x / p.length; z += v.z / p.length; }
-    const kind = p.court ? 'court' : A > 260 && D1 !== 'classic' && D1 !== 'market' ? 'hall' : (p.corr || (wid < 2.9 && len > wid * 2.2)) ? 'corridor' : D1;
-    let h = { office: q.r(2.7, 3.3), warren: q.r(2.3, 2.7), home: q.r(2.25, 2.6), shaft: q.r(8, 18), blank: q.r(2.6, 4.4), hall: q.r(5, 15), court: q.w({ 3: 2, 4: 3, 5: 4, 6: 2, 7: 1 }) * LV - .7, corridor: q.r(2.2, 2.7), classic: 2.75, archive: q.r(2.7, 4.2), hotel: q.r(2.35, 2.6), market: A > 105 ? q.r(4.6, 5.9) : q.r(3.3, 4.4) }[kind], odd = ''; if (D1 === 'market' && kind === 'corridor') h += .75;
+    const kind = p.court ? 'court' : p.home || p.lab ? D1 : p.way ? 'corridor' : A > 260 && D1 !== 'classic' && D1 !== 'market' ? 'hall' : (p.corr || (wid < 2.9 && len > wid * 2.2)) ? 'corridor' : D1;
+    let h = { office: q.r(2.7, 3.3), warren: q.r(2.3, 2.7), home: q.r(2.25, 2.6), shaft: q.r(8, 18), blank: q.r(2.6, 4.4), hall: q.r(5, 15), court: q.w({ 3: 2, 4: 3, 5: 4, 6: 2, 7: 1 }) * LV - .7, corridor: q.r(2.2, 2.7), classic: 2.75, archive: q.r(2.7, 4.2), hotel: q.r(2.35, 2.6), market: A > 105 ? q.r(4.6, 5.9) : q.r(3.3, 4.4) }[kind], odd = ''; if (D1 === 'market' && kind === 'corridor') h += .75; if (p.home) h = 4.3; if (p.way) h = 2.9; if (p.lab) h = 4.2;
     if (!start && !lev && !p.court) {
       if (A < 90 && q.p(D1 === 'market' ? .04 : .12)) { h = q.r(9, 17); odd = 'tall'; } else if (kind !== 'hall' && D1 !== 'classic' && q.p(.045)) { h = q.r(1.5, 1.72); odd = 'low'; } else if (kind === 'corridor' && q.p(.16)) { h = q.r(5, 11); odd = 'tall'; }
     }
-    return shape({ id: `${ci},${cj},${n}`, n, ci, cj, lev, base: lev * LV, poly: p, area: A, x, z, ux, uz, wid, len, kind, D: D1, dh: D1 === D.type ? D.h : hash(ci, cj, 53, lev), h, odd, edges: [], opens: [], struct: [], block: [], stairs: [], ramps: [], ladders: [], foot: [], rs: hash(ci, cj, 52, n) });
+    return shape({ id: `${ci},${cj},${n}`, n, ci, cj, lev, base: p.lab ? LABY : lev * LV, way: p.way, lab: p.lab, poly: p, area: A, x, z, ux, uz, wid, len, kind, D: D1, dh: D1 === D.type ? D.h : hash(ci, cj, 53, lev), h, odd, edges: [], opens: [], struct: [], block: [], stairs: [], ramps: [], ladders: [], foot: [], rs: hash(ci, cj, 52, n) });
   };
   const rooms = [];
   // inner polygons (walls have real thickness)
@@ -139,7 +145,7 @@ export function genChunk(ci, cj) {
     R.flat = hi - lo < .004; R.lo = lo + R.base; R.hi = hi + R.base; R.step = !R.flat && rng(R.rs + 5).p(R.D === 'classic' ? .12 : R.kind === 'corridor' ? .7 : .45); /* the yellow rooms slope where others have steps */ return R;
   };
   leaves.forEach((p, n) => rooms.push(mkRoom(p, n, 0, D.type)));
-  const ground = rooms.slice(), home = start ? ground.filter(R => R.kind !== 'corridor').sort((a, b) => b.area - Math.max(0, Math.hypot(b.x - 18, b.z - 18) - 5) * 9 - a.area + Math.max(0, Math.hypot(a.x - 18, a.z - 18) - 5) * 9)[0] : null; if (home) home.camp = true;
+  const ground = rooms.slice(), home = start ? ground.find(R => R.poly.home) : null; if (home) home.camp = true;
 
   const attach = (R, o) => {
     let best = null, bd = 1; for (const e of R.edges) { const d = Math.abs((o.x - e.ax) * e.nx + (o.z - e.az) * e.nz); const s = (o.x - e.ax) * e.ux + (o.z - e.az) * e.uz; if (d < bd && s > 0 && s < e.len && Math.abs(e.ux * o.uz - e.uz * o.ux) < .02) { bd = d; best = e; } }
@@ -151,7 +157,7 @@ export function genChunk(ci, cj) {
   const stray = [0, 1, 2, 3, 4, 5].map(k => { const q = rng(hash(ci, cj, 58, k)); return k && q.p(.1) ? q.pick(['home', 'office', 'warren', 'blank', 'hotel', 'archive']) : 0; }); // now and then a whole upper floor belongs to somewhere else
   const cols = ground.map(R => [R]), multi = yard || high1 || r.p(.7);
   for (const R of ground) {
-    const dh = R.hi - R.lo, tallDoor = R.opens.some(o => o.h > 2.45); if (!multi || R === home || R.h > 4.5 || R.odd === 'low' || dh > .55 || tallDoor || R.area < 8 || !r.p(yard || high1 ? .97 : .7)) continue;
+    const dh = R.hi - R.lo, tallDoor = R.opens.some(o => o.h > 2.45); if (!multi || R === home || R.way || R.h > 4.5 || R.odd === 'low' || dh > .55 || tallDoor || R.area < 8 || !r.p(yard || high1 ? .97 : .7)) continue;
     R.h = Math.min(R.h, LV - .35 - dh); R.stacked = 1; const n = r.p(yard ? .75 : .38) ? 2 : 1;
     for (let k = 1; k <= n; k++) { const U = mkRoom(R.poly, R.n + 100 * k, k, stray[k] || (D.type === 'shaft' ? 'blank' : D.type)); U.h = k === n && r.p(.3) ? r.r(6.6, 9.5) : Math.min(U.kind === 'hall' ? 3.2 : U.h, LV - .35 - dh); if (k < n) U.stacked = 1; cols[R.n].push(U); rooms.push(U); }
   }
@@ -172,6 +178,7 @@ export function genChunk(ci, cj) {
     const m = o.hw + .22, s = p.at !== undefined ? p.at : W / 2 > m ? r.r(p.s0 + m, p.s1 - m) : (p.s0 + p.s1) / 2, h = o.h; o.x = p.l.px + p.l.dx * s; o.z = p.l.pz + p.l.dz * s; o.yf = H(o.x, o.z) + base; o.y0 = o.yf - .35; o.y1 = o.yf + h;
     o.a = A.id; o.b = B.id; attach(A, o); attach(B, o); return { o, s };
   };
+  let steel = null; for (let i = pairs.length; i--;) { const p = pairs[i]; if (!p.a.way && !p.b.way) continue; if (p.a.camp || p.b.camp) { steel = doorway({ ...p, at: (p.s0 + p.s1) / 2 }, p.a, p.b, { normal: 1 }).o; Object.assign(steel, { hw: .66, h: 2.2, y1: steel.yf + 2.2, leaf: 1, steel: 1, ajar: 0, kind: 'normal' }); for (const R of [p.a, p.b]) for (const e of R.edges) for (const k of e.opens) if (k.o === steel) { const m = (k.s0 + k.s1) / 2; k.s0 = m - .66; k.s1 = m + .66; } } pairs.splice(i, 1); } // nothing else opens onto the way in
   for (const p of pairs) {
     const cl = p.a.D === 'classic', tree = find(p.a.n) !== find(p.b.n); if (!tree && !r.p(cl ? .75 : .34)) { glassWall(p, p.s0 + .3, p.s1 - .3); continue; }
     if (tree) up[find(p.a.n)] = find(p.b.n);
@@ -190,7 +197,7 @@ export function genChunk(ci, cj) {
     const faces = []; for (const p of pairs) for (const [a, b] of [[p.a, p.b], [p.b, p.a]]) { const U = lvl(a, k), X = topOf(b); if (U && X.lev < k) faces.push({ p, U, X }); }
     const done = new Set(); // one way up per cluster of rooms, if there's any wall long enough to hold a staircase
     for (const raise of [0, 1, 2]) for (const f of faces) {
-      const c = fnd(f.U.n); if (done.has(c) || (high1 && k === 1 && hash01(ci, cj, 62) > .4) || f.X === home || f.X.kind === 'court' || f.X.odd === 'low' || f.X.wid < 2.5) continue; const ok = reaches(f.X, f.U); if (!ok && !raise) continue;
+      const c = fnd(f.U.n); if (done.has(c) || (high1 && k === 1 && hash01(ci, cj, 62) > .4) || f.X === home || f.X.way || f.X.kind === 'court' || f.X.odd === 'low' || f.X.wid < 2.5) continue; const ok = reaches(f.X, f.U); if (!ok && !raise) continue;
       const h0 = f.X.h; if (!ok) { if (f.X.stacked) continue; f.X.h = f.U.base - f.X.base + r.r(2.9, 6) + f.X.hi - f.X.lo; } const luck = hash01(ci * 31 + k, cj, 63 + c); if (raise === 2 ? luck < .28 && ladder(f) : luck < .1 ? ladder(f) : stair(f)) { done.add(c); f.used = 1; } else f.X.h = h0;
     }
     for (const f of faces) { if (f.used || f.X.kind === 'court' || !reaches(f.X, f.U)) continue; const W = f.p.s1 - f.p.s0; if (W < 1.8) continue;
@@ -252,7 +259,7 @@ export function genChunk(ci, cj) {
   }
   function overlap(q, p) { const a = (q.ax - p.l.px) * p.l.dx + (q.az - p.l.pz) * p.l.dz, b = (q.bx - p.l.px) * p.l.dx + (q.bz - p.l.pz) * p.l.dz; return Math.min(Math.max(a, b), p.s1) - Math.max(Math.min(a, b), p.s0) > 1; }
   function high(X) { // things far above you that somebody must once have needed
-    const top = X.base + X.h, dy = X.hi - X.lo; if (X === home) return;
+    const top = X.base + X.h, dy = X.hi - X.lo; if (X === home || X.way) return;
     if (X.h > LV + 2.5 + dy && X.area > 40 && r.p(.62)) for (let q = 0; q < 9; q++) { // a walkway across the room
       const e = r.pick(X.edges); if (e.len < 3) continue; const w = r.r(.95, 1.5), t = r.r(w, e.len - w), x = e.ax + e.ux * t, z = e.az + e.uz * t; let L = 1e9, e2 = null; for (const k of X.edges) { const dn = e.nx * k.nx + e.nz * k.nz; if (dn < -.05) { const d = -((x - k.ax) * k.nx + (z - k.az) * k.nz) / dn; if (d < L) { L = d; e2 = k; } } } if (L < 5 || !e2) continue;
       const kmax = Math.floor((X.h - 2.4 - dy) / LV), k = r.i(1, Math.max(1, kmax)), P = frameOn(e), y = H(x - e.nx * T, z - e.nz * T) + X.base + k * LV, half = r.p(.22) ? r.r(.45, .7) : 1, Lr = L * half; if (y + 2.2 > top + X.lo - X.base - 0) continue;
@@ -279,7 +286,8 @@ export function genChunk(ci, cj) {
     R.cx = gx; R.cz = gz; R.c0 = (R.kind === 'corridor' && R.hi - R.lo > 1.2 ? R.hi - .1 : R.hi) + R.h - (R.hi - R.lo > .55 && R.h > 5 ? 0 : 0) - gx * R.x - gz * R.z;
     for (const v of R.inner) R.c0 += Math.max(0, H(v.x, v.z) + R.base + Math.min(R.h, 2.2) - ceilY(R, v.x, v.z)); for (const f of R.foot) for (const a of [-1, 1]) R.c0 += Math.max(0, Math.min(f.y1, R.base + R.lo + 99) + .1 - ceilY(R, f.x + f.ux * f.hx * a, f.z + f.uz * f.hx * a)); }
   for (const R of rooms) for (const e of R.edges) for (const k of e.opens) for (const s of [k.s0, k.s1]) R.c0 += Math.max(0, k.o.y1 + .1 - ceilY(R, e.ax + e.ux * s, e.az + e.uz * s));
-  const out = blackout(ci, cj); for (const R of rooms) { R.dark = out; dress(R, rng(R.rs + 9), start); clearStairs(R); }
+  if (start) { const w = LABW / 2, d = LABD / 2, p = [[-w, -d], [w, -d], [w, d], [-w, d]].map(([x, z], i) => ({ x: 18 + x, z: 18 + z, tag: 'lab' + i })); p.lab = 1; rooms.push(mkRoom(p, 900, -1, 'office')); }
+  const out = blackout(ci, cj); for (const R of rooms) { R.dark = out; dress(R, rng(R.rs + 9), start); if (R.lab) lab(R); if (R.way) way(R, steel); clearStairs(R); }
   wire(ci, cj, rooms);
   return { ci, cj, rooms, byId: new Map(rooms.map(R => [R.id, R])), D };
 }
@@ -304,15 +312,12 @@ function clearStairs(R) { if (!R.foot.length) return; const big = p => (({ table
 // Where you come in. The only room in the building that people brought anything to
 function camp(R, r, { add, wall, hang }) {
   const H = (x, z) => H1(x, z) + R.base; R.props = []; R.wrong = ''; R.flick = false; R.wm = M.paint; R.wall = [.60, .62, .60]; R.fm = M.concrete; R.fc = [.36, .36, .35]; R.lights = R.lights.filter(l => !l.pt); for (const l of R.lights) { const k = 6.4 / (4 * l.hl * l.hw + .10); l.v = .8; l.L = [k * .92, k, k * .90]; }
-  let best = null; for (const e of R.edges) { const os = [...e.opens].sort((a, b) => a.s0 - b.s0); let s = .25; for (const o of [...os, { s0: e.len - .25, s1: e.len }]) { const free = o.s0 - s; if (free > 2.6) { const sc = Math.min(free, 5) + Math.min(6, ((R.x - e.ax) * e.nx + (R.z - e.az) * e.nz)) * .8; if (!best || sc > best.sc) best = { sc, e, s: (s + o.s0) / 2 }; } s = Math.max(s, o.s1 + .2); } }
   const spot = (rad, m = rad, door = 1.5) => { let b = null, bd = -1; for (let t = 0; t < 160; t++) { const x = r.r(R.x0, R.x1), z = r.r(R.z0, R.z1); if (!inside(R, x, z, m)) continue; let d = 9; for (const p of R.props) if (!p.hang) d = Math.min(d, Math.hypot(p.x - x, p.z - z) - rad - (p.rad || .5)); for (const o of R.opens) if (o.pass) d = Math.min(d, Math.hypot(o.x - x, o.z - z) - o.hw - door); if (d > bd) { bd = d; b = [x, z]; } } return bd > 0 ? b : null; };
-  if (!best) { const p = spot(1.2, 1.7, 1) || [R.x, R.z], a = Math.atan2(R.x - p[0], R.z - p[1]); best = { e: { ax: p[0], az: p[1], ux: 0, uz: 0, nx: Math.sin(a), nz: Math.cos(a) }, s: 0 }; }
-  if (best) { const { e, s } = best, x = e.ax + e.ux * s + e.nx * .5, z = e.az + e.uz * s + e.nz * .5, yaw = Math.atan2(e.nx, e.nz); add('gate', x, z, yaw, { rad: 1.5, v: 0 }); R.gate = { x, z, y: H(x, z), nx: e.nx, nz: e.nz, yaw }; R.props.push({ k: 'stub', x: x + e.nx * 1.7, z: z + e.nz * 1.7, rad: 1.1 }, { k: 'stub', x: x + e.nx * 3.2, z: z + e.nz * 3.2, rad: .7 }); }
-  wall('console', 3, { s: 1 }); wall('rack', 3, { s: 1 }); wall('locker', 1, { s: 1 }); wall('cases', 2, { s: 1 }); if (R.area > 60) wall('console', 1, { s: 1 });
+  wall('console', 4, { s: 1 }); wall('rack', 4, { s: 1 }); wall('locker', 2, { s: 1 }); wall('cases', 2, { s: 1 }); wall('crate', 4, { s: 1 }); wall('guns', 1, { s: 1 }); { const a = Math.atan2(R.ux, R.uz) + (r.p(.5) ? Math.PI / 2 : 0); let o = null; for (let t = 0; t < 60 && !o; t++) { const x = r.r(R.x0, R.x1), z = r.r(R.z0, R.z1), row = [-1.8, -.6, .6, 1.8].map(k => [x + Math.cos(a) * k, z - Math.sin(a) * k]); if (row.every(([x, z]) => inside(R, x, z, 1.9) && !R.props.some(p => !p.hang && Math.hypot(p.x - x, p.z - z) < 1.1 + (p.rad || .5)) && !R.opens.some(o => o.pass && Math.hypot(o.x - x, o.z - z) < 2.4 + o.hw))) o = row; } for (const [x, z] of o || []) add('cot', x, z, a, { rad: .62 }); }
   for (let t = 0, n = 0; t < 40 && n < 2; t++) { const x = r.r(R.x0, R.x1), z = r.r(R.z0, R.z1); if (!inside(R, x, z, 1.4) || R.props.some(p => !p.hang && Math.hypot(p.x - x, p.z - z) < 1.1 + (p.rad || .5)) || R.opens.some(o => o.pass && Math.hypot(o.x - x, o.z - z) < 1.9 + o.hw)) continue; add('probe', x, z, r() * 6.28, { rad: .45 }); n++; }
-  for (let t = 0, n = 0; t < 40 && n < 2; t++) { const x = r.r(R.x0, R.x1), z = r.r(R.z0, R.z1); if (!inside(R, x, z, .5) || R.props.some(p => !p.hang && Math.hypot(p.x - x, p.z - z) < .7 + (p.rad || .5)) || R.opens.some(o => o.pass && Math.hypot(o.x - x, o.z - z) < 1.3 + o.hw)) continue; add('worklamp', x, z, Math.atan2(R.x - x, R.z - z), { rad: .35 }); const p = R.props[R.props.length - 1]; R.lights.push({ x: x + Math.sin(p.yaw) * .16, z: z + Math.cos(p.yaw) * .16, y: p.y + 1.74, pt: 1, ux: 1, uz: 0, hl: .14, hw: .14, v: 1, L: [21, 18, 13] }); n++; }
+  for (let t = 0, n = 0; t < 40 && n < 3; t++) { const x = r.r(R.x0, R.x1), z = r.r(R.z0, R.z1); if (!inside(R, x, z, .5) || R.props.some(p => !p.hang && Math.hypot(p.x - x, p.z - z) < .7 + (p.rad || .5)) || R.opens.some(o => o.pass && Math.hypot(o.x - x, o.z - z) < 1.3 + o.hw)) continue; add('worklamp', x, z, Math.atan2(R.x - x, R.z - z), { rad: .35 }); const p = R.props[R.props.length - 1]; R.lights.push({ x: x + Math.sin(p.yaw) * .16, z: z + Math.cos(p.yaw) * .16, y: p.y + 1.74, pt: 1, ux: 1, uz: 0, hl: .14, hw: .14, v: 1, L: [21, 18, 13] }); n++; }
   for (let t = 0; t < 4 && R.props.filter(p => p.k === 'console' || p.k === 'rack').length < 4; t++) { const p = spot(.8, 1.3, 1.1); if (p) add('console', p[0], p[1], Math.atan2(R.x - p[0], R.z - p[1]) + (r.p(.5) ? .5 : -.4), { rad: .95 }); }
-  const near = () => R.gate && R.props.some(p => p.k === 'board' && Math.hypot(p.x - R.gate.x, p.z - R.gate.z) < 2.7 && (p.x - R.gate.x) * R.gate.nx + (p.z - R.gate.z) * R.gate.nz < .4); let up = false; for (let t = 0; t < 6 && !up; t++) { up = !!hang('board', 1.18, 2.1); if (up && near()) { R.props = R.props.filter(p => p.k !== 'board'); up = false; } } if (!up) { const p = spot(.7, .75, .9) || spot(.5, .5, .3); if (p) add('board', p[0], p[1], Math.atan2(R.x - p[0], R.z - p[1]), { v: 99, rad: .9, hang: 0 }); } R.props = R.props.filter(p => p.k !== 'stub'); R.board = R.props.find(p => p.k === 'board');
+  let up = false; for (let t = 0; t < 6 && !up; t++) { up = !!hang('board', 1.18, 2.1); } if (!up) { const p = spot(.7, .75, .9) || spot(.5, .5, .3); if (p) add('board', p[0], p[1], Math.atan2(R.x - p[0], R.z - p[1]), { v: 99, rad: .9, hang: 0 }); } R.board = R.props.find(p => p.k === 'board');
   R.stations = R.props.filter(p => ['console', 'rack', 'probe', 'board'].includes(p.k)).map(p => { const nx = Math.sin(p.yaw), nz = Math.cos(p.yaw), d = { console: .92, rack: .74, probe: .72, board: 1.3 }[p.k]; return { x: p.x + nx * d, z: p.z + nz * d, lx: p.x, lz: p.z, ly: p.y + { console: 1.0, rack: 1.35, probe: 1.25, board: p.v === 99 ? 1.7 : .55 }[p.k], yaw: Math.atan2(-nx, -nz), k: p.k }; }).filter(s => inside(R, s.x, s.z, .35));
 }
 // Walls that stop short. Half walls, stubs, openings you look through but cannot walk through, and floors that climb for no reason.
@@ -459,7 +464,7 @@ function dress(R, r, start) {
 
 // Between glances the building edits itself: n small changes, always the same ones for the same n.
 export function edit(R, n) {
-  if (R.camp) return;
+  if (R.camp || R.way || R.lab) return;
   const loose = p => !p.hang && !p.top && p.k !== 'struct' && p.k !== 'column';
   for (let i = 0; i < n; i++) { const r = rng(hash(R.rs, 91, i)), L = R.props.filter(loose), p = L.length ? r.pick(L) : null, w = R.props.filter(q => q.hang && ['sign', 'neon', 'clock', 'blind', 'rail'].includes(q.k)), k = r.w({ turn: p ? 4 : 0, take: p ? 2 : 0, wall: w.length ? 3 : 0, light: 3, stool: 1.2, tint: .7, up: p && R.h < 4 && !R.cx ? .5 : 0 });
     if (k === 'turn') { p.yaw += r.pick([Math.PI, 1.57, -.6, .4]); }
@@ -476,9 +481,10 @@ export class World {
   fresh(R) { R.occ = R.grid = R.amb = R.gl = R.dir = undefined; }
   take(id, i) { const L = this.taken[id] ||= []; if (!L.includes(i)) L.push(i); const p = id.split(','), c = this.m.get(p[0] + ',' + p[1]), R = c?.byId.get(id); if (R?.props[i]) { R.props[i].gone = 1; this.fresh(R); } }
   dressed(R) { for (const i of this.taken[R.id] || []) if (R.props[i]) R.props[i].gone = 1; R.loose = this.loose.get(R.id); }
-  reroll(id, n) { const p = id.split(','), k = p[0] + ',' + p[1]; this.edits[id] = n; delete this.taken[id]; /* it remembers how it was */ const old = this.m.get(k); if (!old) return; const fresh = genChunk(+p[0], +p[1]).byId.get(id), R = old.byId.get(id); edit(fresh, n); for (const f of ['props', 'lights', 'wall', 'L0', 'sup']) R[f] = fresh[f]; if (R.pw) power(R, this.lit[R.pw]); R.occ = R.grid = R.amb = R.gl = R.dir = undefined; }
-  chunk(i, j) { const k = i + ',' + j; let c = this.m.get(k); if (!c) { c = genChunk(i, j); this.m.set(k, c); for (const R of c.rooms) { if (this.edits[R.id]) edit(R, this.edits[R.id]); if (R.pw) power(R, this.lit[R.pw]); this.dressed(R); } } return c; }
-  power(id, on) { this.lit[id] = on ? 1 : 0; const [i, j] = id.slice(1).split(',').map(Number), out = []; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const c = this.m.get((i + a) + ',' + (j + b)); if (c) for (const R of c.rooms) { if (R.pw === id) { power(R, on); out.push(R); } R.amb = R.gl = R.dir = undefined; } } return out; }
+  settle(R) { const n = this.edits['h' + R.id]; if (n || R.hm) { R.hm = n; furnish(R, n, inside, floorY); this.fresh(R); } }
+  reroll(id, n) { if (id[0] === 'h') { this.edits[id] = n; const q = id.slice(1).split(','), R = this.m.get(q[0] + ',' + q[1])?.byId.get(id.slice(1)); if (R) this.settle(R); return; } const p = id.split(','), k = p[0] + ',' + p[1]; this.edits[id] = n; delete this.taken[id]; /* it remembers how it was */ const old = this.m.get(k); if (!old) return; const fresh = genChunk(+p[0], +p[1]).byId.get(id), R = old.byId.get(id); edit(fresh, n); for (const f of ['props', 'lights', 'wall', 'L0', 'sup']) R[f] = fresh[f]; if (R.pw) power(R, this.lit[R.pw]); R.occ = R.grid = R.amb = R.gl = R.dir = undefined; this.settle(R); }
+  chunk(i, j) { const k = i + ',' + j; let c = this.m.get(k); if (!c) { c = genChunk(i, j); this.m.set(k, c); for (const R of c.rooms) { if (this.edits[R.id]) edit(R, this.edits[R.id]); if (R.pw) power(R, this.lit[R.pw]); this.settle(R); this.dressed(R); } } return c; }
+  power(id, on) { this.lit[id] = on ? 1 : 0; const [i, j] = id.slice(1).split(',').map(Number), out = []; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const c = this.m.get((i + a) + ',' + (j + b)); if (c) for (const R of c.rooms) { if (R.pw === id) { power(R, on); this.settle(R); out.push(R); } R.amb = R.gl = R.dir = undefined; } } return out; }
   room(id) { const p = id.split(','); return this.chunk(+p[0], +p[1]).byId.get(id); }
   other(R, o) {
     if (o.b) return this.room(o.a === R.id ? o.b : o.a);

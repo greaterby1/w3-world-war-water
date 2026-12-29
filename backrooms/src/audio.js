@@ -31,7 +31,7 @@ let lastOut = null; export function init() {
   shep = { g: gain(0), v: Array.from({ length: 7 }, () => { const o = N('Oscillator', { type: 'sine' }), g = gain(0); chain(o, g); o.start(); return { o, g }; }), p: 0 }; shep.v.forEach(v => v.g.connect(shep.g)); shep.g.connect(bus);
   ready = true;
 }
-export const live = () => ready; export const volume = v => { if (C) master.gain.setTargetAtTime(v, now(), .05); }; export const suspend = s => { if (C) s ? C.suspend() : C.resume(); };
+export const live = () => ready; let volNow = .85; export const volume = v => { volNow = v; if (C) master.gain.setTargetAtTime(v, now(), .05); }; export const suspend = s => { if (C) s ? C.suspend() : C.resume(); };
 const st = (p, v, t = .5) => p.setTargetAtTime(v, now(), t);
 const ease = (p, v, t) => { const o = p.last; if (o !== undefined && Math.abs(v - o) <= Math.max(1e-4, Math.abs(o) * .012)) return; p.last = v; st(p, v, t); };
 let cur = { vol: 60, soft: .5 }, seedH = 0;
@@ -121,8 +121,8 @@ export function wet(v = 1) { if (!ready) return; let t = now(); for (let i = 0; 
 export function sting(v = 1) { if (!ready) return; const t = now(); v *= .7; ping(out, t, 52, 1.2 * v, 1.4, 'sine', 29); burst(out, t, 'bandpass', 240, 1.5, .5 * v, .004, .9, .5); }
 export function sizzle(v) { if (!ready) return; const t = now(), g = gain(0), am = gain(.5), l = N('Oscillator', { type: 'square', frequency: 70 }), d = gain(.5), s = src(noiseB, 1, 1.2), o = N('Oscillator', { type: 'sawtooth', frequency: 96 }); chain(l, d, am.gain); chain(s, filt('bandpass', 1300, 1), am); chain(o, gain(.3), am); chain(am, g, out); env(g, t, .02, .35 * v, .5);[l, s, o].forEach(q => { q.start(t); q.stop(t + .7); }); }
 
-export function gate(sec, at) { // the rain you walked out of, a door drawing shut on it, and then only the room
-  if (!ready) return; const t = now(), n = place({ ...at, d: 1.4, hops: 0 }, 1, 1), lp = filt('lowpass', 5200), g = gain(0); rain('gate', { ...at, d: 1.2, hops: 0 }, .001); const v = rainV.gate; if (v) { v.n.g.gain.cancelScheduledValues(t); v.n.g.gain.setValueAtTime(.95, t); v.n.g.gain.linearRampToValueAtTime(.7, t + sec * .55); v.n.g.gain.linearRampToValueAtTime(.0001, t + sec); v.n.lp.frequency.cancelScheduledValues(t); v.n.lp.frequency.setValueAtTime(7000, t); v.n.lp.frequency.exponentialRampToValueAtTime(260, t + sec); v.s.forEach(q => q.stop(t + sec + .1)); delete rainV.gate; }
+export function gate(sec, at) { // the machine behind you letting go, and then only the room
+  if (!ready) return; const t = now(), n = place({ ...at, d: 1.4, hops: 0 }, 1, 1), lp = filt('lowpass', 5200), g = gain(0);
   const o = N('Oscillator', { frequency: 52 }), o2 = N('Oscillator', { frequency: 78.4 }); chain(o, g); chain(o2, gain(.4), g); chain(g, lp, n.g); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.16, t + sec * .7); g.gain.linearRampToValueAtTime(0, t + sec); for (const q of [o, o2]) { q.frequency.linearRampToValueAtTime(q.frequency.value * .8, t + sec); q.start(t); q.stop(t + sec + .1); }
   burst(n.g, t + sec, 'lowpass', 420, .8, .8, .003, .16); ping(n.g, t + sec, 62, .7, .35, 'sine', 40); burst(n.g, t + sec + .16, 'bandpass', 1300, 3, .16, .001, .03); setTimeout(() => { n.p.disconnect(); n.wg.disconnect(); }, (sec + 6) * 1000); }
 export function pencil(v = 1) { if (!ready) return; let t = now(); for (let i = 0; i < 5; i++) { burst(out, t, 'bandpass', 3000 + R() * 1600, 2, .035 * v, .015, .05 + R() * .05); t += .09 + R() * .07; } }
@@ -135,3 +135,8 @@ export function shriek(a, pit = 1) { human(a, 1.0, [300, 520, 560, 430, 210], 1.
 export function ow(a, pit = 1, v = 1) { human(a, .7 * v, [210, 330, 250, 150], .62, pit, [[760, 5, 1.6], [1240, 7, 1.0], [2700, 8, .45]], .22, .22); } // hurt
 export const decode = b => C ? C.decodeAudioData(b) : Promise.reject();
 export function again(a, c) { if (!ready) return; const t = now() + .02, n = place(a, 1.25), s = C.createBufferSource(), e = gain(0), r = .93, L = c.len / r; s.buffer = c.a; s.playbackRate.setValueAtTime(r, t); s.playbackRate.linearRampToValueAtTime(r * .95, t + L); chain(s, filt('highpass', 160), filt('lowpass', 3400), gain(c.gain), e, n.g); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(1, t + .02); e.gain.setValueAtTime(1, t + Math.max(.03, L - .12)); e.gain.linearRampToValueAtTime(0, t + L); s.start(t, c.from, c.len + .05); } // somebody's own voice, a little slow
+
+export function shot(a) { if (!ready) return; const t = now() + .005, n = place(a, .85, 0, 3); burst(n.g, t, 'lowpass', 2600, .7, 1.0, .0008, .055); burst(n.g, t, 'bandpass', 900, .8, .7, .001, .10); ping(n.g, t, 150, .55, .09, 'sine', 48); burst(n.g, t + .05, 'lowpass', 700, .6, .22, .01, .42); }
+export function clang(a) { if (!ready) return; const t = now() + .01, n = place(a, 1, 0, 5); burst(n.g, t, 'lowpass', 900, .7, 1.1, .002, .16); ping(n.g, t, 58, .9, .6, 'sine', 36); [173, 311, 467, 742].forEach((f, i) => ping(n.g, t + .004 * i, f, .14 / (i + 1), 1.3 / (1 + i * .5))); burst(n.g, t + .34, 'bandpass', 1500, 3, .35, .001, .035); burst(n.g, t + .52, 'bandpass', 1100, 3, .40, .001, .05); ping(n.g, t + .52, 96, .35, .16); }
+export function chirp(a) { if (!ready) return; const t = now(), n = place(a, .45, 0, 3); burst(n.g, t, 'bandpass', 1900, 1.2, .22, .004, .07); ping(n.g, t + .05, 1240, .06, .05, 'triangle'); }
+export function speaking(s) { try { const v = globalThis.speechSynthesis; if (!ready || !v || !volNow) return; const u = new SpeechSynthesisUtterance(s); u.rate = .92; u.pitch = .55; u.volume = Math.min(1, volNow * .55); v.cancel(); v.speak(u); } catch { } } // the loudspeaker: whatever voice the machine has
