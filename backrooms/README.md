@@ -67,6 +67,8 @@ can find the marks, and what you became.
 
 **Getting stuck.** Space is a small jump, and things can hear you land. The menu has *Get unstuck*, which puts you on the nearest clear floor (press it again for the next room), and *Give up*, which sends in the next pioneer.
 
+**If it crashes.** The menu says so next time, with a *Copy the details* button. The details (graphics card, browser, memory, what was happening) stay in the browser unless you copy them out.
+
 **Worlds.** *Start a new world* on the menu keeps the one you were in. Every world you have started is listed there with its own map, notebook and photos.
 
 **The turned one.** A pioneer or a scout the rain has finished with. From behind it is one of you. It keeps to the dark and shows you its back for as long as you watch, comes closer when you
