@@ -3,7 +3,7 @@
 An endless, solid, unreasonable building, and the last place it isn't raining.
 
 Open `index.html` in a browser. It is one self-contained file: no server, network or assets.
-Every room, texture, body and sound is generated in code. The echo is worked out from the shape and materials of the room you are standing in.
+The flashlight casts real shadows, lights the dust in the air and bounces off what you point it at. Every room, texture, body and sound is generated in code. The echo is worked out from the shape and materials of the room you are standing in.
 
 To change it, edit `src/` and run `npm install && npm run build`.
 
