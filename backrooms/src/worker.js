@@ -2,4 +2,5 @@ import { setSeed } from './rng.js'; import { World } from './gen.js'; import { b
 let W; self.onmessage = e => { const m = e.data;
   if (m.seed !== undefined) { setSeed(m.seed); W = new World(); return; }
   if (m.body !== undefined) { const b = meshBody(m.body); postMessage({ body: m.body, ...b }, [b.pos.buffer, b.nor.buffer, b.W.buffer, b.C.buffer, b.I.buffer]); return; }
+  if (m.edits) { for (const k in m.edits) W.reroll(k, m.edits[k]); return; }
   W.prune(m.x, m.z, 190); const r = bakeRoom(W, m.id), t = [r.lm.buffer, r.mesh.v.buffer, r.mesh.i.buffer]; if (r.glass) t.push(r.glass.v.buffer, r.glass.i.buffer); postMessage(r, t); };

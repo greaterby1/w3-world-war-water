@@ -1,15 +1,15 @@
 // Ray tracing through convex rooms joined by openings. Used for baking light, line of sight, and exposure.
 import { H, T, floorY } from './gen.js';
 import { PROPS } from './props.js';
-export function columnParts(p) { return [{ x: 0, y: 0, z: 0, w: p.r * 2, h: p.h, d: p.r * 2, m: p.v ? 0 : 2, c: null, cyl: p.v ? 0 : 1, solid: 1 }]; }
-export function partsOf(p) { return p.k === 'column' ? columnParts(p) : PROPS[p.k](p.v); }
+export function columnParts(p) { return [{ x: 0, y: 0, z: 0, w: p.r * 2, h: p.h, d: p.r * 2, m: p.paper ? 18 : p.v ? 0 : 2, c: null, cyl: p.v ? 0 : 1, solid: 1 }]; }
+export function partsOf(p) { return p.k === 'column' ? columnParts(p) : p.k === 'struct' ? p.parts : PROPS[p.k](p.v, p.lit); }
 // occluder boxes: [x,z,cos,sin,hx,hz,y0,y1]
 export function occluders(R) {
   if (R.occ) return R.occ; const out = [];
   for (const p of R.props) {
     const c = Math.cos(p.yaw), s = Math.sin(p.yaw);
     for (const q of partsOf(p)) {
-      if (p.k !== 'column' && Math.max(q.w, q.d) * q.h < .035 && q.w * q.d < .05) continue; if (q.m === 13) continue;
+      if (p.k !== 'column' && Math.max(q.w, q.d) * q.h < .035 && q.w * q.d < .05) continue; if (q.m === 13 || q.m === 19 || q.sh !== undefined && q.sh !== 0) continue;
       const lx = q.x * p.s, lz = q.z * p.s, x = p.x + lx * c + lz * s, z = p.z - lx * s + lz * c, y0 = p.up ? p.y - (q.y + q.h) * p.s : p.y + q.y * p.s, yw = p.yaw + (q.yaw || 0), k = q.cyl ? .89 : 1;
       out.push([x, z, Math.cos(yw), Math.sin(yw), q.w * p.s / 2 * k, q.d * p.s / 2 * k, y0, y0 + q.h * p.s]);
     }
@@ -57,7 +57,7 @@ export function trace(W, R, ox, oy, oz, dx, dy, dz, maxT, doors) {
     else {
       const yb = oy + dy * Math.min(best, t0 + 40); if (Math.min(oy + dy * t0, yb) < R.hi) {
         const end = Math.min(best, maxT), st = Math.max(.25, (end - t0) / 40); let a = t0;
-        for (let t = t0; ;) { if (oy + dy * t < H(ox + dx * t, oz + dz * t)) { let lo = a, hi = t; for (let k = 0; k < 5; k++) { const m = (lo + hi) / 2; if (oy + dy * m < H(ox + dx * m, oz + dz * m)) hi = m; else lo = m; } best = lo; kind = 0; break; } if (t >= end) break; a = t; t = Math.min(end, t + st); }
+        for (let t = t0; ;) { if (oy + dy * t < H(ox + dx * t, oz + dz * t) + R.base) { let lo = a, hi = t; for (let k = 0; k < 5; k++) { const m = (lo + hi) / 2; if (oy + dy * m < H(ox + dx * m, oz + dz * m) + R.base) hi = m; else lo = m; } best = lo; kind = 0; break; } if (t >= end) break; a = t; t = Math.min(end, t + st); }
       }
     }
     { const b = props(R, ox, oy, oz, dx, dy, dz, t0, best); if (hitBox) { best = b; kind = 3; } }
