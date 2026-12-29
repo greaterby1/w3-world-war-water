@@ -36,11 +36,11 @@ input[type=range]{width:110px;accent-color:#d5d4cc}
 <h1>The Last Dry Place</h1>
 <p>It started raining red, everywhere, and it has not stopped. It hurts, and whoever it soaks does not stay a person.</p>
 <p>This is the only dry place anyone has found: rooms, going on for ever, that seem to be trying to remember the world. A few people hold the door. You are a pioneer. Go out, map it, write down what lives there, and find rooms that are safe enough for the rest of us to move into.</p>
-<p class="keys">WASD to walk, Shift to run, C to duck, F for the flashlight, R (hold) to record a creature or a room, M for the map, N for your notes, E or click for doors and to hide in lockers, Esc to rest.</p>
+<p class="keys">WASD to walk, mouse or left and right arrows to look, Shift to run, C to duck, F for the flashlight, R (hold) to record a creature or a room, M for the map, N for your notes, E or click for doors and to hide in lockers, Esc to rest.</p>
 <p class="tch">Left thumb to walk, right thumb to look. Tap a door to open or shut it, or a locker to hide in it. Hold note to record a creature or a room. Map turns to your notes.</p>
 <p>Wear headphones. There are sudden loud sounds and flickering lights.</p>
 <button id="go">Go in</button>
-<div class="set"><label>Look <input id="sens" type="range" min=".3" max="2.5" step=".05"></label><label>Volume <input id="vol" type="range" min="0" max="1" step=".01"></label><label>Brightness <input id="bri" type="range" min=".6" max="1.8" step=".02"></label><button id="new">Somewhere else</button></div>
+<div class="set"><label>Look <input id="sens" type="range" min=".3" max="2.5" step=".05"></label><label>Field of view <input id="fov" type="range" min="50" max="85" step="1"></label><label>Walking sway <input id="sway" type="range" min="0" max="1" step=".05"></label><label>Volume <input id="vol" type="range" min="0" max="1" step=".01"></label><label>Brightness <input id="bri" type="range" min=".6" max="1.8" step=".02"></label><button id="new">Somewhere else</button></div>
 </div>
 <canvas id="map" aria-label="Your map"></canvas><div id="cap" role="status"></div><div id="rec"></div><div id="mapb">map</div><div id="note">note</div><div id="duck">duck</div><div id="lamp">light</div>
 <script>/*__BUNDLE__*/</script>
