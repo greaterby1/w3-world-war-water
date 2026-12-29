@@ -11,10 +11,13 @@ To change it, edit `src/` and run `npm install && npm run build`.
 
 All of them are rare.
 
-- **The screaming ones** attack on sight, and the scream wakes any others nearby. Shut doors, tiny doors and ladders stop them.
+- **The screaming ones** attack on sight, and the scream wakes any others nearby. Shut doors, tiny doors and ladders stop them, unless there is another way round.
 - **The one that won't be looked at** clicks when it walks and leaves a dragged line with pinpricks either side. It crouches through doors, climbs walls and waits in high corners. Looking at it drives it off. Not checking for it is what gets you caught.
 - **The lost** wander, hide their faces, or cling to dark corners holding their breath. They are harmless.
 - **The still ones** face the wall. If one runs past you, rain is coming.
+
+F is the flashlight. Their eyes shine back in it. None of them see well in the dark, so standing still or ducking
+with the light off can hide you, but they can all hear you run, and a lit flashlight can be seen from across a room.
 
 Rooms you have left may not be quite the same when you return.
 

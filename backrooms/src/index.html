@@ -20,8 +20,8 @@ input[type=range]{width:110px;accent-color:#d5d4cc}
 #new{background:none;border:0;padding:4px 0;color:#a9a9a1;font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 #n{position:fixed;left:0;right:0;top:48%;text-align:center;opacity:0;transition:opacity 1.6s;pointer-events:none;color:#b9b8b0}#n.show{opacity:1}
 #dot{position:fixed;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:#fff;opacity:0;transition:opacity .2s;pointer-events:none}
-#duck{display:none;position:fixed;right:22px;bottom:max(26px,env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;border:1px solid rgba(255,255,255,.35);color:rgba(255,255,255,.6);font-size:12px;line-height:56px;text-align:center}#duck.on{background:rgba(255,255,255,.16)}
-.touch #ui.off~#duck{display:block}
+#duck,#lamp{display:none;position:fixed;right:22px;bottom:max(26px,env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;border:1px solid rgba(255,255,255,.35);color:rgba(255,255,255,.6);font-size:12px;line-height:56px;text-align:center}#lamp{right:92px}#duck.on,#lamp.on{background:rgba(255,255,255,.16)}
+.touch #ui.off~#duck,.touch #ui.off~#lamp{display:block}
 @media(max-height:430px){#ui{padding-top:16px;padding-bottom:16px}h1{font-size:28px;margin-bottom:8px}body{font-size:13px}p{margin-bottom:3px}#go{margin:10px 0;padding:9px 24px}}
 @media(max-width:600px){#ui{background:rgba(8,9,9,.68)}}
 .touch .keys{display:none}body:not(.touch) .tch{display:none}
@@ -32,13 +32,13 @@ input[type=range]{width:110px;accent-color:#d5d4cc}
 <div id="ui">
 <h1>The Last Dry Place</h1>
 <p>It is raining outside, everywhere, and it will not stop. You were sent in first, to see if there is room.</p>
-<p class="keys">WASD to walk, Shift to run, C to duck, E or click for doors, Esc to rest.</p>
-<p class="tch">Left thumb to walk, right thumb to look. Tap a door to open or shut it.</p>
+<p class="keys">WASD to walk, Shift to run, C to duck, F for the flashlight, E or click for doors, Esc to rest.</p>
+<p class="tch">Left thumb to walk, right thumb to look. Tap a door to open or shut it. There is a button for the flashlight.</p>
 <p>Wear headphones. There are sudden loud sounds and flickering lights.</p>
 <button id="go">Go in</button>
 <div class="set"><label>Look <input id="sens" type="range" min=".3" max="2.5" step=".05"></label><label>Volume <input id="vol" type="range" min="0" max="1" step=".01"></label><label>Brightness <input id="bri" type="range" min=".6" max="1.8" step=".02"></label><button id="new">Somewhere else</button></div>
 </div>
-<div id="duck">duck</div>
+<div id="duck">duck</div><div id="lamp">light</div>
 <script>/*__BUNDLE__*/</script>
 </body>
 </html>
