@@ -9,12 +9,20 @@ To change it, edit `src/` and run `npm install && npm run build`.
 
 ## Who else is in there
 
-All of them are rare.
+All of them are rare. There are three peoples, and they do not get on.
 
-- **The screaming ones** attack on sight, and the scream wakes any others nearby. Shut doors, tiny doors and ladders stop them, unless there is another way round.
-- **The one that won't be looked at** clicks when it walks and leaves a dragged line with pinpricks either side. It crouches through doors, climbs walls and waits in high corners. Looking at it drives it off. Not checking for it is what gets you caught.
-- **The lost** wander, hide their faces, or cling to dark corners holding their breath. They are harmless.
-- **The still ones** face the wall. If one runs past you, rain is coming.
+**Made by the building**, from what it thinks the rain did to people:
+
+- **The screaming ones** attack on sight, and the scream wakes any others nearby. Shut doors, tiny doors and ladders stop them, unless there is another way round. Real rain destroys them.
+- **The one that won't be looked at** clicks when it walks and leaves a dragged line with pinpricks either side. It crouches through doors, climbs walls and waits in high corners. Looking at it drives it off.
+- **The hiders** wander when you are far and hide when they hear you. If they see you, or you are loud up close, they attack. They hunt by ear: creep, or stand still.
+- **The still ones** only stand in the dark. Come too close and they try to warn you, and point at whatever is nearest. They are harmless.
+
+**Always here:** facelings (harmless, and they run from the rain), hounds (fast, fit through tiny doors, held off for a few seconds by a light in the eyes) and smilers (cannot leave the dark).
+
+**The real rain creatures:** the flayed (fast), the swollen (slow, strong) and the joined. They come in with the rain, stand in it, and are not hurt by it. Their touch burns like it does.
+
+Screamers, stalkers and hiders attack the ones who were always here. The ones who were always here, and the stalker, attack the rain creatures, and the rain creatures attack them back. You can use that.
 
 F is the flashlight. Their eyes shine back in it. None of them see well in the dark, so standing still or ducking
 with the light off can hide you, but they can all hear you run, and a lit flashlight can be seen from across a room.
