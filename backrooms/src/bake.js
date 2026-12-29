@@ -143,7 +143,7 @@ export function buildRoom(W, R) {
       if (o.kind === 'normal') { const fy = o.yf, col = [.7, .7, .67]; for (const [sx, w] of [[s0 - .035, .07], [s1 + .035, .07]]) bx(e.ax + e.ux * sx + e.nx * .012, fy - .2, e.az + e.uz * sx + e.nz * .012, w, o.h + .2, .024, Math.atan2(e.nx, e.nz), M.metal, col); bx(o.x + e.nx * (T + .012), o.y1, o.z + e.nz * (T + .012), o.hw * 2 + .14, .07, .024, Math.atan2(e.nx, e.nz), M.metal, col); }
       if (o.glass && o.a === R.id) {
         const n = Math.max(1, Math.round(o.hw * 2 / 1.15)), yaw = Math.atan2(e.nx, e.nz), col = [.09, .09, .095]; for (let i = 0; i <= n; i++) { const s = -o.hw + o.hw * 2 * i / n; bx(o.x + o.ux * s, o.y0, o.z + o.uz * s, .04, o.y1 - o.y0, .06, yaw, M.metal, col); } bx(o.x, o.y0, o.z, o.hw * 2, .05, .06, yaw, M.metal, col); bx(o.x, o.y1 - .05, o.z, o.hw * 2, .05, .06, yaw, M.metal, col);
-        const g = (sx, y) => gl.vert(o.x + o.ux * sx * o.hw, y, o.z + o.uz * sx * o.hw, e.nx, 0, e.nz, [0, 0, 0, 0], 0, [0, 0, 0], sx * o.hw, y - o.yf); gl.quad(g(-1, o.y0), g(1, o.y0), g(1, o.y1), g(-1, o.y1));
+        const g = (sx, y) => gl.vert(o.x + o.ux * sx * o.hw, y, o.z + o.uz * sx * o.hw, e.nx, 0, e.nz, [0, 0, 0, 0], 0, [0, 0, 0], sx * o.hw, y - o.yf + (o.win ? 50 : 0)); gl.quad(g(-1, o.y0), g(1, o.y0), g(1, o.y1), g(-1, o.y1));
       }
     }
   });
@@ -184,6 +184,7 @@ export function buildRoom(W, R) {
     const y = (a, b) => ceilY(R, a, b), on = l.L[1] > 0, f = (hl, hw, dy, m, c) => { const v = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => { const x = l.x + l.ux * a * hl - l.uz * b * hw, z = l.z + l.uz * a * hl + l.ux * b * hw; return ms.vert(x, y(x, z) - dy, z, 0, -1, 0, [...c, 1], m, m === M.light ? c : [.5, .5, .5], a * hl, b * hw); }); ms.quad(...v); };
     f(l.hl + .025, l.hw + .025, .006, M.metal, [.1, .1, .1]); f(l.hl, l.hw, .014, M.light, on ? l.L.map(v => v / Math.max(...l.L) * Math.min(9, 2.4 + Math.max(...l.L) * .35)) : [.0, .0, .0]);
   }
+  if (R.panes) for (const p of R.panes) { const v = [[-1, 0], [1, 0], [1, 1], [-1, 1]].map(([a, b]) => { const x = p.x + p.ux * a * p.w / 2 + p.nx * .012, z = p.z + p.uz * a * p.w / 2 + p.nz * .012; return ms.vert(x, p.y + b * p.h, z, p.nx, 0, p.nz, vl(p.x + p.nx * .05, p.y + p.h / 2, p.z + p.nz * .05, p.nx, 0, p.nz), 24, [p.on / 4, p.v, Math.round(p.w * 20) + p.h / 4], (a + 1) / 2, b); }); ms.quad(...v); }
   const pack = m => ({ v: new Float32Array(m.v), i: new Uint32Array(m.i) });
   return { mesh: pack(ms), pr, glass: gl.n ? pack(gl) : null };
 }

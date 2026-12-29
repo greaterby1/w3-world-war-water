@@ -1,7 +1,7 @@
 // Plan generator. The world is a lattice of irregular quads, each recursively cut into convex rooms.
 // Everything is ordinary Euclidean space: you could draw a map of it. Nobody would have built it.
 import { hash, hash01, rng, noise } from './rng.js';
-import { FOOT, M } from './props.js'; import { scatter, wrong, wrongAt } from './items.js';
+import { FOOT, M } from './props.js'; import { scatter, wrong, wrongAt } from './items.js'; import { shop } from './shop.js';
 export const S = 36, T = .11, RISE = .165, LV = 3.8; // LV: storey height
 
 export function H(x, z) { // one continuous ground, shared by every room, so doors always line up
@@ -77,7 +77,7 @@ function extent(p, ux, uz) { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (cons
 
 const CFG = {
   office: { stop: 62, corr: .55, hall: .22 }, warren: { stop: 22, corr: .8, hall: .05 }, home: { stop: 30, corr: .5, hall: .08 },
-  shaft: { stop: 30, corr: .45, hall: .12 }, classic: { stop: 24, corr: .12, hall: .06 }, blank: { stop: 46, corr: .3, hall: .4 }, archive: { stop: 48, corr: .35, hall: .16 }, hotel: { stop: 25, corr: .85, hall: .04 }, market: { stop: 80, corr: .15, hall: .3 },
+  shaft: { stop: 30, corr: .45, hall: .12 }, classic: { stop: 24, corr: .12, hall: .06 }, blank: { stop: 46, corr: .3, hall: .4 }, archive: { stop: 48, corr: .35, hall: .16 }, hotel: { stop: 25, corr: .85, hall: .04 }, market: { stop: 105, corr: .15, hall: .7 },
 };
 
 const HALLS = .4;
@@ -111,15 +111,17 @@ export function genChunk(ci, cj) {
     }
     leaves.push(p);
   };
-  split(poly, 0);
+  // Some of the places people slept in are built round a courtyard. It has grass and paths and four walls of windows, and a ceiling
+  let yard = (D.type === 'hotel' || D.type === 'home') && !start && hash01(ci, cj, 971) < .42; if (yard) { let lo = 1e9, hi = -1e9; for (let a = .25; a < .8; a += .125) for (let b = .25; b < .8; b += .125) { const y = H((c[0][0] * (1 - a) + c[1][0] * a) * (1 - b) + (c[3][0] * (1 - a) + c[2][0] * a) * b, (c[0][1] * (1 - a) + c[1][1] * a) * (1 - b) + (c[3][1] * (1 - a) + c[2][1] * a) * b); lo = Math.min(lo, y); hi = Math.max(hi, y); } if (hi - lo > 1.15) yard = false; }
+  if (yard) { const q = rng(hash(ci, cj, 972)), strips = []; let mid = poly, got = 0; for (let k = 0; k < 4; k++) { const i = [0, 2, 1, 3][k], a = poly[i], b = poly[(i + 1) % 4], l = Math.hypot(b.x - a.x, b.z - a.z), dx = (b.x - a.x) / l, dz = (b.z - a.z) / l; for (let t = 0; t < 24; t++) { const w = q.r(4.6, 10.5), px = a.x - dz * w, pz = a.z + dx * w; if (k < 2 && !clear(px, pz, dx, dz)) continue; const [M1, S1] = cut(mid, px, pz, dx, dz, 's' + nl); if (M1.length < 3 || S1.length < 3 || minEdge(M1) < 6 || minEdge(S1) < 1.5) continue; lines['s' + nl++] = { px, pz, dx, dz }; mid = M1; strips.push(S1); got++; break; } } for (const s of strips) split(s, 3); if (got === 4) mid.court = 1; if (mid.court) leaves.push(mid); else split(mid, 1); yard = got === 4; } else split(poly, 0);
 
   const mkRoom = (p, n, lev, D1) => {
     const q = rng(hash(ci, cj, 51, n)), [ux, uz] = axisOf(p), [a, b, c0, d0] = extent(p, ux, uz), A = area(p), wid = Math.min(b - a, d0 - c0), len = Math.max(b - a, d0 - c0);
     let x = 0, z = 0; for (const v of p) { x += v.x / p.length; z += v.z / p.length; }
-    const kind = A > 260 && D1 !== 'classic' ? 'hall' : (p.corr || (wid < 2.9 && len > wid * 2.2)) ? 'corridor' : D1;
-    let h = { office: q.r(2.7, 3.3), warren: q.r(2.3, 2.7), home: q.r(2.25, 2.6), shaft: q.r(8, 18), blank: q.r(2.6, 4.4), hall: q.r(5, 15), corridor: q.r(2.2, 2.7), classic: 2.75, archive: q.r(2.7, 4.2), hotel: q.r(2.35, 2.6), market: q.r(3.3, 4.6) }[kind], odd = '';
-    if (!start && !lev) {
-      if (A < 90 && q.p(.12)) { h = q.r(9, 17); odd = 'tall'; } else if (kind !== 'hall' && D1 !== 'classic' && q.p(.045)) { h = q.r(1.5, 1.72); odd = 'low'; } else if (kind === 'corridor' && q.p(.16)) { h = q.r(5, 11); odd = 'tall'; }
+    const kind = p.court ? 'court' : A > 260 && D1 !== 'classic' && D1 !== 'market' ? 'hall' : (p.corr || (wid < 2.9 && len > wid * 2.2)) ? 'corridor' : D1;
+    let h = { office: q.r(2.7, 3.3), warren: q.r(2.3, 2.7), home: q.r(2.25, 2.6), shaft: q.r(8, 18), blank: q.r(2.6, 4.4), hall: q.r(5, 15), court: q.w({ 3: 2, 4: 3, 5: 4, 6: 2, 7: 1 }) * LV - .7, corridor: q.r(2.2, 2.7), classic: 2.75, archive: q.r(2.7, 4.2), hotel: q.r(2.35, 2.6), market: A > 105 ? q.r(4.6, 5.9) : q.r(3.3, 4.4) }[kind], odd = ''; if (D1 === 'market' && kind === 'corridor') h += .75;
+    if (!start && !lev && !p.court) {
+      if (A < 90 && q.p(D1 === 'market' ? .04 : .12)) { h = q.r(9, 17); odd = 'tall'; } else if (kind !== 'hall' && D1 !== 'classic' && q.p(.045)) { h = q.r(1.5, 1.72); odd = 'low'; } else if (kind === 'corridor' && q.p(.16)) { h = q.r(5, 11); odd = 'tall'; }
     }
     return shape({ id: `${ci},${cj},${n}`, n, ci, cj, lev, base: lev * LV, poly: p, area: A, x, z, ux, uz, wid, len, kind, D: D1, dh: D1 === D.type ? D.h : hash(ci, cj, 53, lev), h, odd, edges: [], opens: [], struct: [], block: [], stairs: [], ramps: [], ladders: [], foot: [], rs: hash(ci, cj, 52, n) });
   };
@@ -147,10 +149,10 @@ export function genChunk(ci, cj) {
   for (const tag of ['S', 'E', 'N', 'W']) for (const o of bound[tag]) for (const R of rooms) if (R.poly.some(p => p.tag === tag) && R.edges.some(e => e.tag === tag && inEdge(e, o)) && attach(R, o)) { o.a = R.id; break; }
   // storeys: some columns of the plan carry one or two more rooms on top; tall rooms look up into them
   const stray = [0, 1, 2, 3, 4, 5].map(k => { const q = rng(hash(ci, cj, 58, k)); return k && q.p(.1) ? q.pick(['home', 'office', 'warren', 'blank', 'hotel', 'archive']) : 0; }); // now and then a whole upper floor belongs to somewhere else
-  const cols = ground.map(R => [R]), multi = high1 || r.p(.7);
+  const cols = ground.map(R => [R]), multi = yard || high1 || r.p(.7);
   for (const R of ground) {
-    const dh = R.hi - R.lo, tallDoor = R.opens.some(o => o.h > 2.45); if (!multi || R === home || R.h > 4.5 || R.odd === 'low' || dh > .55 || tallDoor || R.area < 8 || !r.p(high1 ? .97 : .7)) continue;
-    R.h = Math.min(R.h, LV - .35 - dh); R.stacked = 1; const n = r.p(.38) ? 2 : 1;
+    const dh = R.hi - R.lo, tallDoor = R.opens.some(o => o.h > 2.45); if (!multi || R === home || R.h > 4.5 || R.odd === 'low' || dh > .55 || tallDoor || R.area < 8 || !r.p(yard || high1 ? .97 : .7)) continue;
+    R.h = Math.min(R.h, LV - .35 - dh); R.stacked = 1; const n = r.p(yard ? .75 : .38) ? 2 : 1;
     for (let k = 1; k <= n; k++) { const U = mkRoom(R.poly, R.n + 100 * k, k, stray[k] || (D.type === 'shaft' ? 'blank' : D.type)); U.h = k === n && r.p(.3) ? r.r(6.6, 9.5) : Math.min(U.kind === 'hall' ? 3.2 : U.h, LV - .35 - dh); if (k < n) U.stacked = 1; cols[R.n].push(U); rooms.push(U); }
   }
   for (const tag of ['S', 'E', 'N', 'W']) for (const o of bup[tag]) for (const U of rooms) if (U.lev === 1 && U.edges.some(e => e.tag === tag && inEdge(e, o)) && attach(U, o)) { o.a = U.id; break; }
@@ -188,14 +190,23 @@ export function genChunk(ci, cj) {
     const faces = []; for (const p of pairs) for (const [a, b] of [[p.a, p.b], [p.b, p.a]]) { const U = lvl(a, k), X = topOf(b); if (U && X.lev < k) faces.push({ p, U, X }); }
     const done = new Set(); // one way up per cluster of rooms, if there's any wall long enough to hold a staircase
     for (const raise of [0, 1, 2]) for (const f of faces) {
-      const c = fnd(f.U.n); if (done.has(c) || (high1 && k === 1 && hash01(ci, cj, 62) > .4) || f.X === home || f.X.odd === 'low' || f.X.wid < 2.5) continue; const ok = reaches(f.X, f.U); if (!ok && !raise) continue;
+      const c = fnd(f.U.n); if (done.has(c) || (high1 && k === 1 && hash01(ci, cj, 62) > .4) || f.X === home || f.X.kind === 'court' || f.X.odd === 'low' || f.X.wid < 2.5) continue; const ok = reaches(f.X, f.U); if (!ok && !raise) continue;
       const h0 = f.X.h; if (!ok) { if (f.X.stacked) continue; f.X.h = f.U.base - f.X.base + r.r(2.9, 6) + f.X.hi - f.X.lo; } const luck = hash01(ci * 31 + k, cj, 63 + c); if (raise === 2 ? luck < .28 && ladder(f) : luck < .1 ? ladder(f) : stair(f)) { done.add(c); f.used = 1; } else f.X.h = h0;
     }
-    for (const f of faces) { if (f.used || !reaches(f.X, f.U)) continue; const W = f.p.s1 - f.p.s0; if (W < 1.8) continue;
+    for (const f of faces) { if (f.used || f.X.kind === 'court' || !reaches(f.X, f.U)) continue; const W = f.p.s1 - f.p.s0; if (W < 1.8) continue;
       if (r.p(.16)) doorway(f.p, f.U, f.X, { normal: 1, wide: W > 4 ? 1 : 0 }); // opens onto nothing. you can fall, but not come back up
       else if (r.p(.7)) { const w = Math.min(W - .8, r.r(1.2, 6)), s = r.r(f.p.s0 + .3 + w / 2, f.p.s1 - .3 - w / 2), x = f.p.l.px + f.p.l.dx * s, z = f.p.l.pz + f.p.l.dz * s, y = Math.max(H(x, z), H(x - f.p.l.dx * w / 2, z - f.p.l.dz * w / 2), H(x + f.p.l.dx * w / 2, z + f.p.l.dz * w / 2)) + f.U.base, sill = r.pick([.12, .9, 1]), o = { id: `g${ci},${cj},${no++}`, base: f.U.base, x, z, ux: f.p.l.dx, uz: f.p.l.dz, hw: w / 2, yf: y, y0: y + sill, y1: y + 2.15, h: 1, kind: 'glass', pass: 0, glass: r.p(.6) ? 1 : 0, leaf: 0, a: f.U.id, b: f.X.id }; if (clash(f.U, o) || clash(f.X, o)) continue; attach(f.U, o); attach(f.X, o); } }
   }
-  for (const R of rooms) high(R);
+  for (const R of rooms) if (R.kind === 'court') facade(R); else high(R);
+  // five storeys of the same window. Some of them are somebody's room; most are only glass
+  function facade(X) { const q = rng(hash(X.rs, 973)), used = new Map(); X.panes = [];
+    // no two are the same building: how far apart the windows are, their shape, how many are lit, how it is planted, and what the builder got wrong
+    const pitch = q.r(1.9, 3.7), ww = Math.min(pitch - .5, q.pick([.8, 1.0, 1.2, 1.2, 1.5, 2.0])), wh = q.pick([1.0, 1.28, 1.28, 1.55, 1.9]), sill = wh > 1.6 ? .35 : q.r(.6, .95), lit = q.pick([0, .03, .08, .12, .3]), odd = q.w({ none: 5, blank: 2, shift: 2, gone: 1.5 }), storeys = Math.round((X.h + .7) / LV), blind = q.i(0, 3), bf = q.i(1, storeys - 1);
+    X.yard = { style: q.i(0, 4), r: q.p(.25) ? 0 : q.r(1.4, 4.2), w: q.r(.7, 1.5), soil: q.w({ grass: 6, dry: 2, gravel: 1.5 }), tint: q.pick([[.60, .585, .55], [.60, .585, .55], [.56, .51, .43], [.50, .53, .52], [.58, .49, .44], [.44, .45, .46]]) };
+    for (const e of X.edges) { const ei = X.edges.indexOf(e), n = Math.floor((e.len - ww - .2) / pitch), t0 = (e.len - (n - 1) * pitch) / 2; for (let k = 0; k < storeys; k++) for (let i = 0; i < n; i++) { if ((odd === 'blank' && ei === blind) || (odd === 'gone' && k === bf) || q.p(.02)) continue; const t = t0 + i * pitch + (odd === 'shift' && k & 1 ? pitch * .4 : 0),  x = e.ax + e.ux * t - e.nx * T, z = e.az + e.uz * t - e.nz * T, y = Math.max(H(x, z), H(x + e.ux * .6, z + e.uz * .6), H(x - e.ux * .6, z - e.uz * .6)) + X.base + k * LV, o = { id: '', base: X.base + k * LV, x, z, ux: e.ux, uz: e.uz, hw: ww / 2, yf: y, y0: y + sill, y1: y + sill + wh, h: wh, kind: 'glass', pass: 0, glass: 1, leaf: 0, win: 1 }; if (t + ww / 2 > e.len - .15 || y + sill + wh > X.lo + X.h - .1 || clash(X, o)) continue; let real = null;
+      if (k < 3) for (const p of pairs) { const me = p.a.n === X.n ? p.b : p.b.n === X.n ? p.a : null; if (!me || Math.abs((x - p.l.px) * p.l.dz - (z - p.l.pz) * p.l.dx) > .1) continue; const s = (x - p.l.px) * p.l.dx + (z - p.l.pz) * p.l.dz; if (s < p.s0 + ww / 2 + .25 || s > p.s1 - ww / 2 - .25) continue; const U = lvl(me, k); if (U && U.h > sill + wh + .12 && (used.get(U.id) || 0) < (U.kind === 'corridor' ? 2 : 1) && !clash(U, o)) real = U; }
+      if (real && q.p(.8)) { o.id = `g${ci},${cj},${no++}`; o.a = real.id; o.b = X.id; attach(real, o); attach(X, o); used.set(real.id, (used.get(real.id) || 0) + 1); } else if (k || !real) X.panes.push({ x: x + e.nx * T, z: z + e.nz * T, y: y + sill, ux: e.ux, uz: e.uz, nx: e.nx, nz: e.nz, w: ww, h: wh, on: q.p(lit) ? q.pick([1, 1, 2]) : 0, v: q() }); } } }
+
   function clash(R, o) { return R.opens.some(q => Math.abs((q.x - o.x) * o.uz - (q.z - o.z) * o.ux) < .4 && Math.abs((q.x - o.x) * o.ux + (q.z - o.z) * o.uz) < q.hw + o.hw + .25 && q.y0 < o.y1 + .2 && q.y1 > o.y0 - .2) || R.foot.some(f => f.y1 > o.y0 && f.y0 < o.y1 && Math.abs((o.x - f.x) * f.ux + (o.z - f.z) * f.uz) < f.hx + o.hw && Math.abs(-(o.x - f.x) * f.uz + (o.z - f.z) * f.ux) < f.hz + .6); }
   function rail(X, P, x0, x1, z, y, sl = 0) { // along local x, height y at x0, slope sl
     const L = x1 - x0, m = (x0 + x1) / 2, n = Math.max(1, Math.round(L / 1.15)), c = X.rc || (X.rc = r.pick([[.09, .09, .095], [.5, .51, .5], [.42, .30, .19]])), mt = c[0] === .42 ? M.wood : M.metal;
@@ -264,7 +275,7 @@ export function genChunk(ci, cj) {
     if (clash(p.a, o) || clash(p.b, o)) return; attach(p.a, o); attach(p.b, o);
   }
   // ceilings must clear every opening
-  for (const R of rooms) { const q = rng(R.rs + 6); let gx = 0, gz = 0; if (!start && R.odd !== 'low' && !R.stacked && q.p(R.D === 'classic' ? .09 : .14)) { const a = q() * 6.28, g = q.r(.05, .22); gx = Math.cos(a) * g; gz = Math.sin(a) * g; }
+  for (const R of rooms) { const q = rng(R.rs + 6); let gx = 0, gz = 0; if (!start && R.odd !== 'low' && !R.stacked && !R.panes && q.p(R.D === 'classic' ? .09 : .14)) { const a = q() * 6.28, g = q.r(.05, .22); gx = Math.cos(a) * g; gz = Math.sin(a) * g; }
     R.cx = gx; R.cz = gz; R.c0 = (R.kind === 'corridor' && R.hi - R.lo > 1.2 ? R.hi - .1 : R.hi) + R.h - (R.hi - R.lo > .55 && R.h > 5 ? 0 : 0) - gx * R.x - gz * R.z;
     for (const v of R.inner) R.c0 += Math.max(0, H(v.x, v.z) + R.base + Math.min(R.h, 2.2) - ceilY(R, v.x, v.z)); for (const f of R.foot) for (const a of [-1, 1]) R.c0 += Math.max(0, Math.min(f.y1, R.base + R.lo + 99) + .1 - ceilY(R, f.x + f.ux * f.hx * a, f.z + f.uz * f.hx * a)); }
   for (const R of rooms) for (const e of R.edges) for (const k of e.opens) for (const s of [k.s0, k.s1]) R.c0 += Math.max(0, k.o.y1 + .1 - ceilY(R, e.ax + e.ux * s, e.az + e.uz * s));
@@ -361,12 +372,14 @@ function dress(R, r, start) {
   R.wall = own ? r.pick(P.w) : pw;[R.fm, R.fc] = own ? r.pick(P.f) : pf;[R.cm, R.cc] = pc;
   if (R.kind === 'hall' && R.fm === M.carpet) { R.fm = M.concrete; R.fc = [.37, .365, .35]; }
   R.wm = P.paper ? M.paper : P.board ? M.board : P.dado ? M.dado : M.paint; if (R.D === 'office' && r.p(.1)) R.wm = M.slat;
+  if (R.panes) { R.wm = M.paint; R.wall = R.yard.tint; R.fm = 25; R.fc = { grass: [.20, .235, .13], dry: [.25, .22, .14], gravel: [.32, .31, .29] }[R.yard.soil]; R.cm = M.plaster; R.cc = [.60, .55, .53]; }
   R.wallB = d.pick(R.D === 'hotel' ? [[.25, .13, .09], [.17, .16, .13]] : [[.44, .53, .47], [.40, .47, .48], [.50, .50, .42]]);
   // light
-  R.lights = []; const mode = start && R.kind !== 'corridor' ? 'on' : R.D === 'classic' ? r.w({ on: 62, gaps: 26, one: 6, off: 6 }) : r.w({ on: 36, gaps: 24, one: 16, dim: 14, off: R.kind === 'corridor' ? 9 : 11 });
+  R.lights = []; const mode = R.panes ? r.pick(['gaps', 'on', 'on']) : start && R.kind !== 'corridor' ? 'on' : R.D === 'classic' ? r.w({ on: 62, gaps: 26, one: 6, off: 6 }) : r.w({ on: 36, gaps: 24, one: 16, dim: 14, off: R.kind === 'corridor' ? 9 : 11 });
   const warm = R.D === 'classic' ? [1, .93, .60] : R.D === 'home' ? [1, .76, .50] : R.D === 'hotel' ? [1, .70, .42] : R.D === 'archive' ? [1, .96, .82] : R.D === 'warren' ? [.80, 1, .66] : R.D === 'shaft' ? [.80, .95, 1] : [.90, 1, .93], strip = d.p(R.D === 'market' || R.D === 'archive' ? .85 : .4) && R.D !== 'home' && R.D !== 'classic' && R.D !== 'hotel', round = R.D === 'home' || R.D === 'hotel';
   let lw = strip ? .14 : round ? .42 : .6, ll = strip ? 2.2 : round ? .42 : 1.2; if (R.wid < 1.6) { lw = Math.min(lw, .4); ll = Math.min(ll, .9); }
-  const [a, b, c, e] = extent(R.inner, R.ux, R.uz), sp = R.kind === 'hall' ? r.r(6, 9) : R.D === 'classic' ? 4.4 : R.kind === 'corridor' ? r.r(4.4, 7.5) : r.r(4.4, 6.5), side = R.kind === 'corridor' && R.wid > 1.7 && r.p(.4) ? r.pick([-1, 1]) : 0;
+  if (R.panes) { lw = .62; ll = 1.24; warm[1] = .91; warm[2] = .78; }
+  const [a, b, c, e] = extent(R.inner, R.ux, R.uz), sp = R.kind === 'hall' || R.panes ? r.r(6, 9) : R.D === 'classic' ? 4.4 : R.kind === 'corridor' ? r.r(4.4, 7.5) : r.r(4.4, 6.5), side = R.kind === 'corridor' && R.wid > 1.7 && r.p(.4) ? r.pick([-1, 1]) : 0;
   const nu = Math.max(1, Math.round((b - a) / sp)), nv = Math.max(1, Math.round((e - c) / sp)); let cand = [];
   for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
     const s = a + (b - a) * (i + .5) / nu, t = side ? (side > 0 ? e - .42 : c + .42) : c + (e - c) * (j + .5) / nv, x = s * R.ux - t * R.uz, z = s * R.uz + t * R.ux;
@@ -375,7 +388,7 @@ function dress(R, r, start) {
   if (!cand.length) { lw = ll = .32; cand = [[R.inner.reduce((s, v) => s + v.x, 0) / R.inner.length, R.inner.reduce((s, v) => s + v.z, 0) / R.inner.length]]; }
   const every = cand; if (mode === 'one') cand = [r.pick(cand)]; if (mode === 'gaps') { const k = r.pick(cand); cand = cand.filter(q => q === k || r.p(.42)); }
   // Every fitting is as strong as a fitting is. Nothing makes up for a big room or a missing lamp, so light pools underneath and gives out in between
-  const spent = mode === 'off'; if (spent) cand = [r.pick(cand)]; const E = { on: 1, dim: .34, one: 1.1, off: r.p(.2) ? 0 : .09, gaps: 1 }[mode] * r.r(.85, 1.15), Lm = Math.min(30, E * 4.0 / (lw * ll + .10) * Math.pow(Math.max(2.2, Math.min(R.h, 9)) / 2.7, 1.45));
+  const spent = mode === 'off'; if (spent) cand = [r.pick(cand)]; const E = { on: 1, dim: .34, one: 1.1, off: r.p(.2) ? 0 : .09, gaps: 1 }[mode] * r.r(.85, 1.15) * (R.panes ? 1.5 : 1), Lm = Math.min(R.panes ? 42 : 30, E * 4.0 / (lw * ll + .10) * Math.pow(Math.max(2.2, Math.min(R.h, 9)) / 2.7, 1.45));
   R.mode = mode; for (const [x, z] of cand) { const v = !E || (!spent && cand.length > 1 && R.lights.length + 1 < cand.length && r.p(.12)) ? 0 : r.p(.12) ? r.r(.3, .5) : r.r(.78, 1.12); R.lights.push({ x, z, y: ceilY(R, x, z) - .02, ux: R.ux, uz: R.uz, hl: ll / 2, hw: lw / 2, v, L: v ? warm.map(q => q * Lm * v) : [0, 0, 0] }); }
   R.sup = null; R.shut = spent; if (spent || (!start && R.dark)) { const q = rng(hash(R.rs, 733)), Ls = Math.min(30, 1.3 * 4.0 / (lw * ll + .10) * Math.pow(Math.max(2.2, Math.min(R.h, 9)) / 2.7, 1.45)); R.sup = every.map(([x, z], i) => { const v = i && q.p(.14) ? 0 : q.r(.78, 1.08); return { x, z, y: ceilY(R, x, z) - .02, ux: R.ux, uz: R.uz, hl: ll / 2, hw: lw / 2, v, L: warm.map(w => w * Ls * v) }; }); } // the lamps are all there. Nobody has switched them on
   R.flick = R.lights.length < 5 && r.p(R.D === 'classic' ? .09 : .035);
@@ -389,9 +402,14 @@ function dress(R, r, start) {
   const hang = (k, y, w, o = {}) => { for (let t = 0; t < 14; t++) { const e = r.pick(R.edges); if (e.len < w + .4) continue; const s = r.r(w / 2 + .2, e.len - w / 2 - .2); const x = e.ax + e.ux * s, z = e.az + e.uz * s, fy = H(x, z), yy = fy + y; if (kept(x, z, w / 2 + .1)) continue; if (R.foot.some(f => f.y1 > yy - .3 && f.y0 < yy + 2.2 && Math.abs((x - f.x) * f.ux + (z - f.z) * f.uz) < f.hx + w / 2 && Math.abs(-(x - f.x) * f.uz + (z - f.z) * f.ux) < f.hz + .4)) continue; if (yy + .3 > ceilY(R, x, z) || e.opens.some(q => s + w / 2 > q.s0 - .12 && s - w / 2 < q.s1 + .12 && yy < q.o.y1 + .15)) continue; if (R.props.some(p => p.hang && Math.abs(p.y - yy) < 2 && Math.hypot(p.x - x, p.z - z) < w)) continue; add(k, x, z, Math.atan2(e.nx, e.nz), { y: yy, hang: 1, ...o }); return true; } };
   const roomy = R.wid > 2.7 && R.odd !== 'low', gyaw = Math.atan2(R.ux, R.uz) + (r.p(.5) ? Math.PI / 2 : 0), faceP = r.pick(R.inner);
   const mess = R.camp ? 0 : Math.max(0, Math.min(1, noise(R.x / 58, R.z / 58, 9) * 2 - .55)); R.mess = mess; // how long ago people stopped putting things back
-  if (!R.camp && R.odd !== 'low' && R.kind !== 'corridor' && R.wid > 3.2 && !(start && R.area < 40)) R.half = partitions(R, rng(R.rs + 14), keep, H);
+  if (!R.camp && R.odd !== 'low' && R.kind !== 'corridor' && !R.panes && R.wid > 3.2 && !(start && R.area < 40)) R.half = partitions(R, rng(R.rs + 14), keep, H);
   const face = (x, z, y) => odd === 'face' ? Math.atan2(faceP.x - x, faceP.z - z) : y;
-  if (R.kind === 'hall') {
+  if (R.panes) { // benches along the paths, all facing the middle, and small lamps in the grass
+    const h = Math.min(b - a, e - c) / 2 - .9, th0 = Math.atan2(R.ux, R.uz), cs = (a + b) / 2, ct = (c + e) / 2, P2 = (s, t) => [(cs + s) * R.ux - (ct + t) * R.uz, (cs + s) * R.uz + (ct + t) * R.ux]; R.mid = P2(0, 0);
+    for (const [s, t, y] of [[h, 0, Math.PI], [-h, 0, 0], [0, h, -Math.PI / 2], [0, -h, Math.PI / 2]]) if (r.p(.8)) { const [x, z] = P2(s, t); if (free(x, z, .7)) add('bench', x, z, Math.atan2(R.mid[0] - x, R.mid[1] - z), { rad: .9 }); }
+    const np = r.i(0, 9), pr = r.r(4.2, 7), pa = r() * 6.28; for (let i = 0; i < np; i++) { const s = Math.cos(pa + i / np * 6.283) * pr, t = Math.sin(pa + i / np * 6.283) * pr; const [x, z] = P2(s, t); if (!free(x, z, .3)) continue; const lit = r.p(.6) ? 1 : 0; add('post', x, z, 0, { rad: .2, v: lit }); if (lit && mode !== 'off') R.lights.push({ x, z, y: H(x, z) + 1.02, pt: 1, ux: 1, uz: 0, hl: .13, hw: .13, v: 1, L: [9, 6.6, 3.9] }); }
+    wall('plant', r.i(2, 5)); if (r.p(.5)) wall('trolley', 1); if (r.p(.3)) { const [x, z] = P2(r.r(-1, 1), r.r(-1, 1)); if (free(x, z, .4)) add(r.pick(['chair', 'stool']), x, z, r() * 6.28, { rad: .3 }); }
+  } else if (R.kind === 'hall') {
     const col = r.w({ none: 3, wide: 3, dense: 3 });
     if (col !== 'none') { const g = col === 'dense' ? r.r(2.1, 3) : r.r(6, 8.5), rad = col === 'dense' ? r.r(.14, .3) : r.r(.28, .6), sq = r.p(.5); for (let s = a + g * .7; s < b; s += g) for (let t = c + g * .7; t < e; t += g) { const x = s * R.ux - t * R.uz, z = s * R.uz + t * R.ux; if (free(x, z, rad + .25)) R.props.push({ k: 'column', x, z, y: H(x, z) - .5, yaw: Math.atan2(R.ux, R.uz), s: 1, v: sq ? 1 : 0, r: rad, h: ceilY(R, x, z) - H(x, z) + .5, rad: rad + .2 }); } }
     if (R.D === 'office' && col !== 'dense') desks(r.r(.35, .8)); else if (odd) { const x = R.x + r.r(-6, 6), z = R.z + r.r(-6, 6); if (free(x, z, .5)) add(r.pick(['chair', 'bed', 'lamp', 'fridge']), x, z, r() * 6.28); }
@@ -412,7 +430,8 @@ function dress(R, r, start) {
   else if (R.kind === 'classic') { if (r.p(.14)) wall('stool', 1); if (R.area > 30 && r.p(.5)) for (let i = 0; i < 3; i++) { const x = r.r(R.x0, R.x1), z = r.r(R.z0, R.z1); if (free(x, z, .9)) R.props.push({ k: 'column', x, z, y: H(x, z) - .3, yaw: Math.atan2(R.ux, R.uz), s: 1, v: 1, paper: 1, r: r.r(.2, .45), h: ceilY(R, x, z) - H(x, z) + .3, rad: .6 }); } }
   else if (R.kind === 'archive') { const ya = Math.atan2(R.ux, R.uz) + (R.wid > 5 && r.p(.4) ? 0 : Math.PI / 2), cu = Math.cos(ya), su = Math.sin(ya); let n = 0; const run = Math.hypot(b - a, e - c) / 2; if (roomy) for (let i = -9; i < 10; i++) for (let j = -12; j < 13; j++) { const u = j * 1.02, w = i * 2.05 + .5, x = R.x + cu * u + su * w, z = R.z - su * u + cu * w; if (Math.abs(u) > run || n > 20 || j % 5 === 0 || !r.p(.9 - mess * .35) || !inside(R, x, z, .8) || !free(x, z, .3) || Math.abs(H(x + .5, z) - H(x - .5, z)) + Math.abs(H(x, z + .5) - H(x, z - .5)) > .08) continue; const off = r.p(mess * .3); add('shelf', x, z, ya + (off ? r.r(-.35, .35) : 0), { rad: .49 }); n++; } if (n < 3) wall('shelf', r.i(2, 6)); if (r.p(.4)) wall('table', 1); if (r.p(.3)) wall('cabinet', r.i(1, 5)); if (r.p(.35 + mess * .4)) for (let i = 0; i < 1 + mess * 5; i++) { const x = r.r(R.x0, R.x1), z = r.r(R.z0, R.z1); if (free(x, z, .35)) add('boxes', x, z, r() * 6.28, { rad: .35 }); } }
   else if (R.kind === 'hotel' && roomy) { const t = r.w({ room: 6, sit: 2, bare: 1.4 }); if (t === 'room') { wall('bed', R.area > 40 ? r.i(2, 4) : r.i(1, 2)); wall('wardrobe', 1); wall('lamp', r.i(1, 2)); if (r.p(.5)) wall('tv', 1); } else if (t === 'sit') { wall('sofa', r.i(1, 3)); wall('lamp', 1); wall('plant', 1); } else wall('stool', 1); if (r.p(.5)) hang('frame', 1.35, .5); if (r.p(.2)) hang('clock', 2, .4); }
-  else if (R.kind === 'market' && roomy) { const ya = Math.atan2(R.ux, R.uz) + Math.PI / 2, cu = Math.cos(ya), su = Math.sin(ya); let n = 0; for (let i = -8; i < 9; i++) for (let j = -9; j < 10; j++) { const u = j * 1.29, w = i * 2.7 + .6, x = R.x + cu * u + su * w, z = R.z - su * u + cu * w; if (n > 22 || j % 6 === 0 || !r.p(.9 - mess * .4) || !inside(R, x, z, 1) || !free(x, z, .4) || Math.abs(H(x + .6, z) - H(x - .6, z)) + Math.abs(H(x, z + .6) - H(x, z - .6)) > .08) continue; add('gondola', x, z, ya + (r.p(mess * .35) ? r.r(-.5, .5) : 0), { rad: .62 }); n++; } wall('counter', r.i(0, 2)); wall('fridge', r.i(0, 4)); if (r.p(.6)) wall('trolley', r.i(1, 3)); if (r.p(.35) && R.h > 2.8) hang('neon', 1.9, 2.5, { v: 16 + r.i(0, 3) }); }
+  else if (R.kind === 'market' && roomy) shop(R, { add, free, wall, hang, H, kept, inside, mess, ext: [a, b, c, e], ceil: (x, z) => ceilY(R, x, z) }, R.dh);
+  if (R.D === 'market' && R.kind === 'corridor' && !R.odd) for (let i = 0; i < 3; i++) hang('shutter', 0, 2.7, { v: (R.dh % 4) * 8 + r.i(0, 7) });
   else if (R.kind === 'blank' && r.p(.35) && roomy) wall(r.pick(['stool', 'lamp', 'plant', 'boxes', 'sofa']), 1);
   if (odd === 'crowd' && roomy && R.kind !== 'hall' && R.opens.length) { const o = R.opens[0]; for (let i = 0; i < 16; i++) { const x = r.r(R.x0, R.x1), z = r.r(R.z0, R.z1); if (free(x, z, .4)) add('chair', x, z, Math.atan2(o.x - x, o.z - z), { rad: .3, v: 1 }); } }
   if (odd === 'up' && R.h < 4 && !R.cx) for (const p of R.props) if (!p.hang) { p.up = 1; p.y = ceilY(R, p.x, p.z) - .001; }

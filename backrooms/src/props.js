@@ -86,6 +86,7 @@ function cupboard(w, h, d, m, c, dc) { const p = [box(0, 0, 0, w, .06, d, m, c),
 export const FOOT = { shelf: [1.02, .48], gondola: [1.3, .84], gate: [3.1, .9], console: [1.5, .74], rack: [.6, .56], cases: [.84, .52], locker: [.92, .60], desk: [1.5, .74], chair: [.5, .5], stool: [.4, .4], table: [2.6, 1.05], sofa: [1.9, .85], bed: [1.0, 2.0], wardrobe: [1.1, .60], lamp: [.3, .3], cabinet: [.48, .6], booth: [1.1, 1.0], plant: [.4, .4], counter: [2.4, .62], fridge: [.7, .7], cooler: [.32, .32], bench: [1.8, .42], boxes: [.5, .4] };
 // The building's grasp of language is nearly right.
 export const SIGNS = ['Meeting Room 4', 'Meeting Room 4', 'Please Be Here', 'Reception  \u2192', 'Quiet Working', 'Quiet', 'Stairs (Down)', 'Other People', 'Kitchen 2 of 1', 'Collaboration', 'Visitors Only', 'Ground Floor 9', 'Return to Desk', 'Mostly Safe', 'Way Out  \u21BA', 'Room'];
+export const SHOP = ['LANE CLOSED', 'AISLE 9    EVERYTHING', 'AISLE 9    THE REST', 'PAY HERE FIRST', 'SHOES & SIMILAR', 'GIFTS FOR YOU', 'REGULAR    0.00 9', 'OPEN 25 HOURS'];
 export const NEON = ['welcome back again', 'do what you were', 'good people', 'we are nearly here'];
 // What the survey crews before you had printed
 export const CREW = ['DO NOT GO IN', 'FLOOR NOT THERE', 'THIS IS NOT A WALL', 'COUNT THE DOORS'];

@@ -28,7 +28,7 @@ Nothing follows you into the camp. A few scouts in yellow suits walk the rooms a
 ## The lie of the land
 
 The building is made of big areas, each a couple of minutes to walk straight across: offices, homes, a hotel, a school-like warren, archives, shops, shafts,
-blank white rooms, and the yellow rooms, with their half walls and carpeted slopes. The yellow always starts a short walk east of the camp.
+(supermarkets with every lane closed, petrol stations under a ceiling, shuttered shopfronts), blank white rooms, and the yellow rooms, with their half walls and carpeted slopes. The yellow always starts a short walk east of the camp. Some of the homes and hotels are built around a courtyard: lawns, paths and five storeys of windows, all of it indoors.
 
 ## Wrong places
 
