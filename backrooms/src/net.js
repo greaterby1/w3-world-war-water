@@ -7,7 +7,7 @@ export const codeOf = seed => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', b 
 export const readCode = s => { const m = /([0-9a-z]{1,7})-([a-z0-9]{5})\s*$/i.exec(String(s || '').trim()); if (!m) return null; const seed = parseInt(m[1], 36); return seed >= 0 && seed < 2 ** 31 ? { code: (m[1] + '-' + m[2]).toUpperCase(), seed } : null; };
 const KEYS = ['x', 'y', 'z', 'yaw', 'pitch', 'R', 'eye', 'crouch', 'run', 'still', 'alive', 'grab', 'by', 'hid', 'under', 'loud', 'hurt', 'wound'], CAP = 8;
 export function makeNet(X) { // X: what it needs from the rest of the game
-  const { P, F, W, A, ents, doors, spent, save, MAP } = X, ps = new Map(), ds = new Map(), told = new Set(), later = new Map(); let room = null, me = '', act = {}, t0 = 0, sT = 0, dT = 0, mT = 0, seq = 1, mic = null, micOn = false, status = 'off', jobId, massOn = 0, err = '';
+  const { P, F, W, A, ents, doors, spent, save, MAP } = X, ps = new Map(), ds = new Map(), told = new Set(), later = new Map(); let room = null, me = '', act = {}, t0 = 0, sT = 0, dT = 0, mT = 0, cenOn = 0, seq = 1, mic = null, micOn = false, status = 'off', jobId, massOn = 0, err = '';
   const N = { ps, get on() { return !!room; }, get status() { return status; }, get me() { return me; }, get mic() { return micOn; }, get n() { return ps.size; }, get err() { return err; } };
   const say = (k, d, to) => { try { act[k]?.send(d, to ? { target: to } : undefined)?.catch?.(() => { }); } catch { } }, known = id => ps.get(id), put = q => { status = q; X.ui(); };
   const roomOf = id => { try { return typeof id === 'string' && RID.test(id) ? W.room(id) : null; } catch { return null; } }, far = (q, x, z) => Math.hypot(q.x - x, q.z - z), live = q => q.R && q.alive && performance.now() - q.at < 5000 && !q.rest;
@@ -47,7 +47,7 @@ export function makeNet(X) { // X: what it needs from the rest of the game
     t(q, d) { if (!Array.isArray(d)) return; for (const a of d.slice(0, 20)) if (Array.isArray(a)) { unpack(q, a); const e = ents.find(o => o.nid === a[0]); if (e && !e.dead) adopt(e); } },
     g(q, d) { const e = ents.find(o => o.nid === d?.[0]); if (!P.alive || P.grab || P.R.camp || !e || far(P, e.x, e.z) > 5) return; P.grab = .01; P.by = e; A.sting(1); },
     w(q, d) { if (!Array.isArray(d)) return; const e = ents.find(o => o.nid === d[0]); if (e && far(P, e.x, e.z) < 5) X.struck(e.kind, num(d[1], -1, 1), num(d[2], -1, 1)); },
-    k(q, d) { const e = ents.find(o => o.nid === d?.[0]); if (e && !e.net && !e.dead) X.kill(e, { kind: num(d[1], 0, 13) | 0, x: num(d[2]), z: num(d[3]) }); },
+    k(q, d) { const e = ents.find(o => o.nid === d?.[0]); if (e && !e.net && !e.dead) X.kill(e, { kind: num(d[1], 0, 14) | 0, x: num(d[2]), z: num(d[3]) }); },
     d(q, d) { if (Array.isArray(d)) for (const a of d.slice(0, 400)) if (Array.isArray(a) && typeof a[0] === 'string' && a[0].length < 40) door(a[0], num(a[1], 0, 2)); },
     s(q, d) { if (Array.isArray(d)) for (const i of d.slice(0, 3000)) if (typeof i === 'string' && RID.test(i)) { spent.add(i); told.add(i); } },
     i(q, d) { if (Array.isArray(d)) X.carry().got(d, num, q); },
@@ -56,6 +56,8 @@ export function makeNet(X) { // X: what it needs from the rest of the game
     x(q, d) { if (typeof d?.[0] === 'string') change(d[0], num(d[1], 0, 5)); },
     shot(q, d) { const e = Array.isArray(d) && ents.find(o => o.nid === d[0]); if (e && !e.net) X.shot(e, num(d[1]), num(d[2])); },
     b(q, d) { if (Array.isArray(d) && PID.test(d[0])) X.power(d[0], d[1] ? 1 : 0); },
+    z(q, d) { X.centi(d, roomOf, num); },
+    zs(q, d) { if (Array.isArray(d)) X.centiShot(num(d[0]), num(d[1])); },
     m(q, d) { X.mass(Array.isArray(d) ? d.slice(0, 12) : [], roomOf, num); q.mass = d?.length ? 1 : 0; },
     j(q, d) { if (d) X.jobs.take(d, roomOf, num); },
     h(q, d) { if (!d) return; q.name = text(d.name, 18) || 'Pioneer'; q.tint = num(d.tint, 0, 4) | 0; if (q.e && !q.e.dead) q.e.u.uVar.value = q.tint; if (!q.hi) { q.hi = 1; X.told(q.name + ' came in'); } if (d.v !== X.v) return X.told(q.name + ' has a different version of the game. Both of you should reload the page.'); if (num(d.age) > performance.now() - t0) { got.d(q, d.doors); if (d.job) got.j(q, d.job); } got.s(q, d.spent); if (Array.isArray(d.loose) && num(d.age) > performance.now() - t0) for (const a of d.loose.slice(0, 300)) X.carry().got(a, num, q); if (d.lit && typeof d.lit === 'object' && num(d.age) > performance.now() - t0) for (const k of Object.keys(d.lit).slice(0, 400)) if (PID.test(k)) X.power(k, d.lit[k] ? 1 : 0); for (const k in d.edits || {}) if (Object.hasOwn(d.edits, k)) change(k, num(d.edits[k], 0, 5)); X.ui(); },
@@ -75,6 +77,7 @@ export function makeNet(X) { // X: what it needs from the rest of the game
     room.getSelf().then(s => { me = s.peerId; }); room.onError?.(e => { N.last = e?.code; if (e?.code && !ps.size) { err = e.code; X.ui(); } });
     room.onPeerJoin(({ peerId }) => { if (ps.has(peerId) || ps.size >= CAP - 1) return; ps.set(peerId, { id: peerId, name: 'Pioneer', x: 0, y: 0, z: 0, yaw: 0, pitch: 0, R: null, eye: 1.62, crouch: 0, run: false, still: 0, alive: false, grab: 0, by: null, hid: null, loud: 0, hurt: 0, tint: 0, at: 0 }); put('on'); hello(peerId); if (mic) room.addStream(mic, { target: peerId }).catch(() => { }); });
     room.onPeerLeave(({ peerId }) => { drop(peerId); if (!ps.size) put('looking'); }); room.onPeerStream((s, { peerId }) => { const q = known(peerId); if (!q) return; q.voice?.stop(); q.stream = s; q.voice = A.person(s); }); X.ui(); };
+  N.tellAll = (k, d) => say(k, d);
   N.leave = () => { const r = room; room = null; for (const id of [...ps.keys()]) drop(id); r?.leave().catch(() => { }); put('off'); };
   N.talk = async () => { if (mic) { micOn = !micOn; mic.getAudioTracks().forEach(t => { t.enabled = micOn; }); X.ui(); return micOn; } if (!navigator.mediaDevices?.getUserMedia) throw new Error('none'); mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); micOn = true; N.level = A.meter(mic); mic.getAudioTracks()[0].onended = () => { mic = null; micOn = false; N.level = null; X.ui(); }; room?.addStream(mic).catch(() => { }); X.ui(); return true; };
   // ---- every frame, and a slow tick for when there are none: a browser stops drawing a tab nobody can see, but the others still need to know you are there
@@ -84,6 +87,6 @@ export function makeNet(X) { // X: what it needs from the rest of the game
   N.frame = (dt, playing) => { P.loud = micOn && N.level ? N.level() : 0; lastT = performance.now(); if (!room || !me) return; const t = lastT;
     if ((sT -= dt) < 0) { sT = .08; post(playing); }
     if ((dT -= dt) < 0) { dT = .15; const o = []; for (const [id, d] of doors) { if (d.syn === undefined) { const s = ds.get(id); if (s !== undefined && !d.lock) d.to = d.an = s; d.syn = d.to; } else if (d.to !== d.syn) { d.syn = d.to; ds.delete(id); ds.set(id, r2(d.to)); o.push([id, r2(d.to)]); } } if (o.length) say('d', o); const s = []; for (const i of spent) if (!told.has(i)) { told.add(i); if (RID.test(i)) s.push(i); } if (s.length) say('s', s); const j = save.job?.id + '|' + save.job?.n; if (jobId !== undefined && j !== jobId && N.boss(P.x, P.z, 1e9)) N.job(); jobId = j; for (const [id, n] of later) if (X.edit(id, n)) later.delete(id); for (const q of [...ps.values()]) if (q.R && t - q.at > 75000) { q.R = null; q.alive = false; if (q.e) avatar(q); } }
-    if ((mT -= dt) < 0) { mT = .2; const m = X.massPack(); if (m.length || massOn) say('m', m); massOn = m.length; }
+    if ((mT -= dt) < 0) { mT = .2; const m = X.massPack(); if (m.length || massOn) say('m', m); massOn = m.length; const c = X.centiPack(); if (c.length || cenOn) say('z', c); cenOn = c.length; }
     for (const q of ps.values()) { avatar(q); if (q.voice && q.R) { const e = q.e || q, a = X.hear(e.x, e.y + 1.5, e.z, q.R); q.voice.at(a); q.said = q.voice.level(); } } lamps(dt); };
   return N; }

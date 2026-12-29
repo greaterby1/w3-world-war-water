@@ -1,5 +1,5 @@
 // Ray tracing through convex rooms joined by openings. Used for baking light, line of sight, and exposure.
-import { H, T, floorY } from './gen.js';
+import { H, T, floorY, inHole } from './gen.js';
 import { PROPS } from './props.js';
 export function columnParts(p) { return [{ x: 0, y: 0, z: 0, w: p.r * 2, h: p.h, d: p.r * 2, m: p.paper ? 18 : p.v ? 0 : 2, c: null, cyl: p.v ? 0 : 1, solid: 1 }]; }
 export function partsOf(p) { return p.k === 'column' ? columnParts(p) : p.k === 'struct' ? p.parts : p.bare ? PROPS[p.k](p.v, p.lit).map(q => q.sign !== undefined || q.m === 11 || q.m === 22 || q.m === 20 ? { ...q, sign: undefined, m: 6, c: BARE } : { ...q, m: 6, c: BARE }) : PROPS[p.k](p.v, p.lit); } const BARE = [.56, .56, .555];
@@ -65,6 +65,8 @@ export function trace(W, R, ox, oy, oz, dx, dy, dz, maxT, doors) {
     { const b = props(R, ox, oy, oz, dx, dy, dz, t0, best); if (hitBox) { best = b; kind = 3; } }
     if (best >= maxT) { hit.t = maxT; hit.s = 4; hit.R = R; return false; }
     hit.R = R; hit.t = best; hit.s = kind; hit.e = we; hit.x = ox + dx * best; hit.y = oy + dy * best; hit.z = oz + dz * best;
+    if (kind < 2 && (kind ? R.gap : R.hole)) { // through the hole, if it goes in one side and comes out of the other
+      const h = kind ? R.gap : R.hole; if (inHole(h, hit.x, hit.z)) { const t2 = ((kind ? h.y1 : h.y0) - oy) / dy, x2 = ox + dx * t2, z2 = oz + dz * t2, N = inHole(h, x2, z2) && W.room(kind ? h.up : h.dn); if (N) { if (t2 >= maxT) { hit.t = maxT; hit.s = 4; return false; } R = N; t0 = t2 + 1e-4; continue; } hit.s = 3; } }
     if (kind !== 2) return true;
     const e = R.edges[we], s = (hit.x - e.ax) * e.ux + (hit.z - e.az) * e.uz; let thru = null;
     for (const k of e.opens) if (s > k.s0 && s < k.s1 && hit.y > k.o.y0 && hit.y < k.o.y1) { thru = k; break; }

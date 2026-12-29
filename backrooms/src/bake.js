@@ -98,13 +98,16 @@ class Mesh {
 }
 function clipCell(poly, x0, x1, z0, z1) { let p = poly; const cl = (ax, k, v) => { const o = []; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length], da = k * (a[ax] - v), db = k * (b[ax] - v); if (da >= 0) o.push(a); if ((da >= 0) !== (db >= 0)) { const t = da / (da - db); o.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); } } p = o; }; cl(0, 1, x0); if (p.length) cl(0, -1, x1); if (p.length) cl(1, 1, z0); if (p.length) cl(1, -1, z1); return p; }
 
+function ringOf(poly, h) { // the floor, less the piece somebody took out of it
+  const loc = poly.map(([x, z]) => [(x - h.x) * h.c - (z - h.z) * h.s, (x - h.x) * h.s + (z - h.z) * h.c]), B = 1e3, { hx, hz } = h, on = (p, a) => { const o = []; p.forEach((q, i) => { const n = p[(i + 1) % p.length]; o.push(q); if (Math.abs(q[0] - a) < 1e-6 && Math.abs(n[0] - a) < 1e-6) for (const v of n[1] > q[1] ? [-hz, hz] : [hz, -hz]) if ((v - q[1]) * (v - n[1]) < 0) o.push([a, v]); }); return o; };
+  return [on(clipCell(loc, -B, -hx, -B, B), -hx), on(clipCell(loc, hx, B, -B, B), hx), clipCell(loc, -hx, hx, -B, -hz), clipCell(loc, -hx, hx, hz, B)].filter(p => p.length > 2).map(p => p.map(([a, b]) => [h.x + a * h.c + b * h.s, h.z - a * h.s + b * h.c])); }
 const clamp01 = v => Math.max(0, Math.min(1, v));
 export function buildRoom(W, R) {
   const H = (x, z) => H9(x, z) + R.base;
   const ms = new Mesh(), gl = new Mesh(), uvS = (k, u, v) => { const r = R.surf[k]; return [(r.x + .5 + u * (r.w - 1)) / R.aw, (r.y + .5 + v * (r.h - 1)) / R.ah, 0, 0]; };
   const fuv = (k, x, z) => uvS(k, (x - R.x0) / (R.x1 - R.x0), (z - R.z0) / (R.z1 - R.z0)), poly = R.inner.map(p => [p.x, p.z]);
   // floor
-  if (R.flat) { const b = poly.map(p => ms.vert(p[0], R.lo, p[1], 0, 1, 0, fuv(0, p[0], p[1]), R.fm, R.fc, 0, 0)); for (let i = 1; i < b.length - 1; i++) ms.i.push(b[0], b[i + 1], b[i]); }
+  if (R.flat) for (const pl of R.hole ? ringOf(poly, R.hole) : [poly]) { const b = pl.map(p => ms.vert(p[0], R.lo, p[1], 0, 1, 0, fuv(0, p[0], p[1]), R.fm, R.fc, 0, 0)); for (let i = 1; i < b.length - 1; i++) ms.i.push(b[0], b[i + 1], b[i]); }
   else {
     const g = R.area > 300 ? .9 : .5, nrm = (x, z) => { const a = (H(x + .1, z) - H(x - .1, z)) / .2, b = (H(x, z + .1) - H(x, z - .1)) / .2, l = Math.hypot(a, 1, b); return [-a / l, 1 / l, -b / l]; };
     for (let x = Math.floor(R.x0 / g) * g; x < R.x1; x += g) for (let z = Math.floor(R.z0 / g) * g; z < R.z1; z += g) {
@@ -121,9 +124,11 @@ export function buildRoom(W, R) {
       }
     }
   }
-  { const b = poly.map(p => ms.vert(p[0], ceilY(R, p[0], p[1]), p[1], 0, -1, 0, fuv(1, p[0], p[1]), R.cm, R.cc, 0, 0)); for (let i = 1; i < b.length - 1; i++) ms.i.push(b[0], b[i], b[i + 1]); }
+  for (const pl of R.gap ? ringOf(poly, R.gap) : [poly]) { const b = pl.map(p => ms.vert(p[0], ceilY(R, p[0], p[1]), p[1], 0, -1, 0, fuv(1, p[0], p[1]), R.cm, R.cc, 0, 0)); for (let i = 1; i < b.length - 1; i++) ms.i.push(b[0], b[i], b[i + 1]); }
   // light at a free point, for anything that isn't a lightmapped surface
   const pt = [0, 0, 0], nn = [0, 0, 0], vl = (x, y, z, nx, ny, nz) => { if (R.bare) return [1, 1, 1, 1]; pt[0] = x + nx * .025; pt[1] = y + ny * .025; pt[2] = z + nz * .025; nn[0] = nx; nn[1] = ny; nn[2] = nz; const Q = R; clampIn(R, pt, .015); pt[1] = Math.max(pt[1], H(pt[0], pt[2]) + .02); direct(W, Q, pt, nn, 5, R.lights.length > 6 ? 1 : 2); const a = E3[0], b = E3[1], c = E3[2]; gather(W, Q, pt, nn, 0, 8); return [a + G3[0], b + G3[1], c + G3[2], 1]; };
+  if (R.hole) { const h = R.hole, c = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [h.x + a * h.hx * h.c + b * h.hz * h.s, h.z - a * h.hx * h.s + b * h.hz * h.c]); // the thickness of the floor, seen from the cut
+    for (let i = 0; i < 4; i++) { const [ax, az] = c[i], [bx, bz] = c[(i + 1) % 4], l = Math.hypot(bx - ax, bz - az), nx = -(bz - az) / l, nz = (bx - ax) / l, v = (x, y, z, d, s) => { const L = vl(x + nx * .2, h.y1 + .1, z + nz * .2, nx, 0, nz).map((q, i) => i < 3 ? q * d : q); return ms.vert(x, y, z, nx, 0, nz, L, M.concrete, [.34, .335, .32], s, y - h.y1 + 2); }; ms.quad(v(ax, h.y0, az, .55, 0), v(bx, h.y0, bz, .55, l), v(bx, h.y1, bz, 1, l), v(ax, h.y1, az, 1, 0)); } }
   // walls
   R.edges.forEach((e, k) => {
     const cu = [0, e.len], vs = []; for (const o of e.opens) cu.push(Math.max(0, o.s0), Math.min(e.len, o.s1)); if (!R.flat) for (let s = 1; s < e.len; s++) cu.push(s); cu.sort((a, b) => a - b);

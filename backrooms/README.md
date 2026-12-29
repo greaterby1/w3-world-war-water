@@ -24,7 +24,7 @@ Go out, map the place, write down what lives there, and find rooms people could 
 
 Some stretches have no power. Somewhere in each there is a breaker on a wall with a small red light on it: **E** brings the lamps back, room by room. Some single dark rooms only need the switch by the door. Smilers do not stay where the lights come on.
 
-Nothing follows you into the camp. One soldier is posted there. They stay close, shoot at anything dangerous until it runs, and go to the sound of somebody dying. Rooms you mark fit get beds and a work lamp once you are out of sight. That does not make them safe, but it is lit, and most things that are not from the rain keep away. A few scouts in yellow suits walk the rooms around it. Further out, one or two people from camp sometimes walk the rooms you have already mapped. They only see what is in front of them: if that is something bad they yell and run for the camp, and the creatures hunt them like they hunt you.
+Nothing follows you into the camp. One soldier is posted there. They stay close, shoot at anything dangerous in front of them, and go to the sound of somebody dying. Bullets kill a hound or a turned one; everything else only backs off. They can die too. Another one comes through about a minute later. Rooms you mark fit get beds and a work lamp once you are out of sight. That does not make them safe, but it is lit, and most things that are not from the rain keep away. A few scouts in yellow suits walk the rooms around it. Further out, one or two people from camp sometimes walk the rooms you have already mapped. They only see what is in front of them: if that is something bad they yell and run for the camp, and the creatures hunt them like they hunt you.
 
 ## The lie of the land
 
@@ -68,6 +68,11 @@ lights, and squeezes through doorways. Everything but the rain's own runs from i
 
 **Only in the yellow rooms:** the tangle, a tall thing made of cable. It stands still until it has noticed you. It will not cross out of the yellow.
 
+**Overhead:** the centipede, some twenty metres of it, with something like a skull at the front. It never touches the floor and cannot use a
+door. It goes over the ceilings, and from room to room through the high gaps in the walls and windows with no glass in them. It finds you by
+sound and movement, and it is slow. Look for a line of greenish drool on the floor, and listen for ticking above you. It reaches down and lifts you: the first
+time you tear loose, hurt; if you are already hurt, you do not. It gives up in very tall rooms. Crouch, or stand still.
+
 Screamers, stalkers and hiders attack the ones who were always here. The ones who were always here, and the stalker, attack the rain creatures, and the rain creatures attack them back. You can use that.
 
 The first blow only hurts you: you are thrown back, slower, and bleeding for about forty seconds. Step sideways as it winds up and it misses. If
@@ -106,6 +111,7 @@ Rooms you have left may not be quite the same when you return.
 | `src/sculpt.js`, `src/wire.js` | Creature anatomy, and the tangle |
 | `src/kill.js` | What each of them does when it catches you |
 | `src/mass.js` | The mass |
+| `src/centi.js` | The centipede: its body, its way over the ceilings, its reach |
 | `src/items.js` | Things left lying about, and what goes wrong in the wrong places |
 | `src/jobs.js` | Finding and marking them |
 | `src/net.js` | Playing with friends (uses [Trystero](https://github.com/dmotz/trystero), MIT) |
