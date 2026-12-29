@@ -2,6 +2,7 @@ import { setSeed } from './rng.js'; import { World } from './gen.js'; import { b
 let W; self.onmessage = e => { const m = e.data;
   if (m.seed !== undefined) { setSeed(m.seed); W = new World(); return; }
   if (m.body !== undefined) { const b = meshBody(m.body); postMessage({ body: m.body, ...b }, [b.pos.buffer, b.nor.buffer, b.W.buffer, b.C.buffer, b.I.buffer]); return; }
+  if (m.lit) { for (const k in m.lit) W.power(k, m.lit[k]); return; }
   if (m.taken) { W.take(...m.taken); return; }
   if (m.all) { for (const [r, i] of m.all) W.take(r, i); return; }
   if (m.edits) { for (const k in m.edits) W.reroll(k, m.edits[k]); return; }

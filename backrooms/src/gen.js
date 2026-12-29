@@ -268,7 +268,8 @@ export function genChunk(ci, cj) {
     R.cx = gx; R.cz = gz; R.c0 = (R.kind === 'corridor' && R.hi - R.lo > 1.2 ? R.hi - .1 : R.hi) + R.h - (R.hi - R.lo > .55 && R.h > 5 ? 0 : 0) - gx * R.x - gz * R.z;
     for (const v of R.inner) R.c0 += Math.max(0, H(v.x, v.z) + R.base + Math.min(R.h, 2.2) - ceilY(R, v.x, v.z)); for (const f of R.foot) for (const a of [-1, 1]) R.c0 += Math.max(0, Math.min(f.y1, R.base + R.lo + 99) + .1 - ceilY(R, f.x + f.ux * f.hx * a, f.z + f.uz * f.hx * a)); }
   for (const R of rooms) for (const e of R.edges) for (const k of e.opens) for (const s of [k.s0, k.s1]) R.c0 += Math.max(0, k.o.y1 + .1 - ceilY(R, e.ax + e.ux * s, e.az + e.uz * s));
-  for (const R of rooms) { dress(R, rng(R.rs + 9), start); clearStairs(R); }
+  const out = blackout(ci, cj); for (const R of rooms) { R.dark = out; dress(R, rng(R.rs + 9), start); clearStairs(R); }
+  wire(ci, cj, rooms);
   return { ci, cj, rooms, byId: new Map(rooms.map(R => [R.id, R])), D };
 }
 const inEdge = (e, o) => { const s = (o.x - e.ax) * e.ux + (o.z - e.az) * e.uz; return s > 0 && s < e.len; };
@@ -340,6 +341,19 @@ function partitions(R, r, keep, H) {
   }
   return made;
 }
+// Some blocks have lost their power, and somewhere in each there is a breaker. Some single rooms were only ever switched off
+const blackout = (ci, cj) => Math.max(Math.abs(ci), Math.abs(cj)) > 1 && rng(hash(ci, cj, 977)).p(.17);
+function onWall(R, k, r, byDoor) { // a place for a hand to find it: on a bare bit of wall you can walk up to
+  const L = []; for (const e of R.edges) for (const o of e.opens) if (o.o.pass && Math.abs(o.o.yf - floorY(R, o.o.x, o.o.z)) < .5) for (const s of [o.s0 - .24, o.s1 + .24]) L.push([e, s]); if (!byDoor) L.length = 0; for (let i = 0; i < 40; i++) { const e = r.pick(R.edges); L.push([e, r.r(.5, Math.max(.6, e.len - .5))]); }
+  const w = byDoor ? .10 : .34; for (const [e, s] of L) { if (s < w + .06 || s > e.len - w - .06 || e.opens.some(q => s + w > q.s0 - .04 && s - w < q.s1 + .04)) continue; const x = e.ax + e.ux * s, z = e.az + e.uz * s, fy = floorY(R, x + e.nx * .4, z + e.nz * .4), px = x + e.nx * .55, pz = z + e.nz * .55; if (!inside(R, px, pz, .3) || ceilY(R, x, z) < fy + 1.95) continue;
+    if (R.foot.some(f => f.y1 > fy - .3 && f.y0 < fy + 2 && Math.abs((px - f.x) * f.ux + (pz - f.z) * f.uz) < f.hx + .5 && Math.abs(-(px - f.x) * f.uz + (pz - f.z) * f.ux) < f.hz + .5)) continue; if (R.props.some(p => p.k !== 'struct' && (p.hang ? !p.air && Math.abs(p.y - fy - 1.3) < 1.2 && Math.hypot(p.x - x, p.z - z) < w + .4 : Math.hypot(p.x - px, p.z - pz) < .35 + (p.rad || .5)))) continue;
+    R.props.push({ k, x, z, y: fy + (k === 'breaker' ? 1.05 : 1.12), yaw: Math.atan2(e.nx, e.nz), s: 1, v: 0, hang: 1 }); return { x, z, y: fy + 1.25, nx: e.nx, nz: e.nz }; } return null; }
+function wire(ci, cj, rooms) {
+  const id = 'b' + ci + ',' + cj, r = rng(hash(ci, cj, 979)); let put = null; if (blackout(ci, cj)) { const g = rooms.filter(R => !R.lev && !R.leak && !R.fluid && !R.nest && !R.an && !R.foot.length && !R.half && R.area > 7 && R.h > 2.1 && R.opens.some(o => o.pass)).sort((a, b) => a.rs - b.rs); for (const R of g.slice(0, 8)) if (put = onWall(R, 'breaker', r)) { R.ctl = { id, big: 1, ...put }; break; } }
+  for (const R of rooms) { if (put) R.pw = id; else if (R.shut && !R.camp && !R.an && Math.hypot(R.x - 18, R.z - 18) > 20 && rng(hash(R.rs, 981)).p(.6)) { const c = onWall(R, 'lswitch', rng(hash(R.rs, 983)), 1); if (c) { R.pw = 's' + R.id; R.ctl = { id: R.pw, ...c }; } } if (R.pw) { R.L0 = R.lights; R.mode0 = R.mode; power(R, 0); } } }
+export function power(R, on) { // the same lamps either way. Only what comes out of them changes
+  const big = R.pw[0] === 'b'; R.on = on ? 1 : 0; if (on) { R.lights = R.sup ? [...R.sup, ...R.L0.filter(l => l.pt)] : R.L0; R.mode = 'on'; } else if (big) { const n = R.L0.filter(l => !l.pt), keep = R.area > 24 && hash(R.rs, 985) % 3 === 0 ? hash(R.rs, 987) % n.length : -1; R.lights = n.map((l, i) => i === keep ? { ...l, v: l.v && .3, L: l.L.map(v => v * .07) } : { ...l, v: 0, L: [0, 0, 0] }); R.mode = 'off'; } else { R.lights = R.L0; R.mode = R.mode0; }
+  for (const p of R.props) { if (p.k === 'lamp' && (p.lit || p.was)) { p.was = 1; p.lit = on || !big ? 1 : 0; } if (p.k === 'breaker' || p.k === 'lswitch') p.v = R.on; } }
 function dress(R, r, start) {
   const H = (x, z) => H1(x, z) + R.base;
   const d = rng(R.dh + 3), P = PAL[R.D]; // the district fixes the finishes; rooms only sometimes break ranks
@@ -359,10 +373,11 @@ function dress(R, r, start) {
     if (inside(R, x, z, Math.max(.3, ll * .55))) cand.push([x, z]);
   }
   if (!cand.length) { lw = ll = .32; cand = [[R.inner.reduce((s, v) => s + v.x, 0) / R.inner.length, R.inner.reduce((s, v) => s + v.z, 0) / R.inner.length]]; }
-  if (mode === 'one') cand = [r.pick(cand)]; if (mode === 'gaps') { const k = r.pick(cand); cand = cand.filter(q => q === k || r.p(.42)); }
+  const every = cand; if (mode === 'one') cand = [r.pick(cand)]; if (mode === 'gaps') { const k = r.pick(cand); cand = cand.filter(q => q === k || r.p(.42)); }
   // Every fitting is as strong as a fitting is. Nothing makes up for a big room or a missing lamp, so light pools underneath and gives out in between
   const spent = mode === 'off'; if (spent) cand = [r.pick(cand)]; const E = { on: 1, dim: .34, one: 1.1, off: r.p(.2) ? 0 : .09, gaps: 1 }[mode] * r.r(.85, 1.15), Lm = Math.min(30, E * 4.0 / (lw * ll + .10) * Math.pow(Math.max(2.2, Math.min(R.h, 9)) / 2.7, 1.45));
   R.mode = mode; for (const [x, z] of cand) { const v = !E || (!spent && cand.length > 1 && R.lights.length + 1 < cand.length && r.p(.12)) ? 0 : r.p(.12) ? r.r(.3, .5) : r.r(.78, 1.12); R.lights.push({ x, z, y: ceilY(R, x, z) - .02, ux: R.ux, uz: R.uz, hl: ll / 2, hw: lw / 2, v, L: v ? warm.map(q => q * Lm * v) : [0, 0, 0] }); }
+  R.sup = null; R.shut = spent; if (spent || (!start && R.dark)) { const q = rng(hash(R.rs, 733)), Ls = Math.min(30, 1.3 * 4.0 / (lw * ll + .10) * Math.pow(Math.max(2.2, Math.min(R.h, 9)) / 2.7, 1.45)); R.sup = every.map(([x, z], i) => { const v = i && q.p(.14) ? 0 : q.r(.78, 1.08); return { x, z, y: ceilY(R, x, z) - .02, ux: R.ux, uz: R.uz, hl: ll / 2, hw: lw / 2, v, L: warm.map(w => w * Ls * v) }; }); } // the lamps are all there. Nobody has switched them on
   R.flick = R.lights.length < 5 && r.p(R.D === 'classic' ? .09 : .035);
   // furniture
   R.props = []; const add = (k, x, z, yaw, o = {}) => { R.props.push({ k, x, z, y: floorY(R, x, z), yaw, s: 1, v: r.i(0, 97), ...o }); };
@@ -418,7 +433,7 @@ function dress(R, r, start) {
   R.old = !R.fluid && Math.hypot(R.x - 18, R.z - 18) > 30 && r.p(.045) ? { x: R.x + r.r(-1, 1), z: R.z + r.r(-1, 1), r: r.r(.4, 1.3) } : null; // something was here, once
   // things that aren't furniture
   const f = rng(R.rs + 77), far = !R.camp && Math.hypot(R.x - 18, R.z - 18) > 46;
-  R.leak = far && R.area > 14 && f.p(.022) ? { x: R.x, z: R.z, r: Math.min(R.wid * .3, f.r(.8, 2.2)) } : null;
+  R.leak = far && R.area > 14 && f.p(.0165) ? { x: R.x, z: R.z, r: Math.min(R.wid * .3, f.r(.8, 2.2)) } : null;
   R.fluid = far && !R.leak && f.p(.036) ? (() => { const e = f.pick(R.edges), t = f.r(.2, .8), x = e.ax + e.ux * e.len * t, z = e.az + e.uz * e.len * t, up = f.p(.65); return { x, z, y: up ? ceilY(R, x, z) : H(x, z) + .4, r: f.r(.9, 2.3) }; })() : null;
   R.nest = far && !R.lev && (R.fluid ? f.p(.26) : f.p(.004)); R.figure = far && !R.nest && !R.leak && f.p(.02); R.lost = far && !R.nest && !R.figure && !R.leak && R.area > 9 && f.p(.012);
 }
@@ -431,19 +446,20 @@ export function edit(R, n) {
     if (k === 'turn') { p.yaw += r.pick([Math.PI, 1.57, -.6, .4]); }
     else if (k === 'take') { R.props = R.props.filter(q => q !== p && !(q.y > p.y + .2 && Math.hypot(q.x - p.x, q.z - p.z) < .6 && q.k !== 'column' && q.k !== 'struct')); }
     else if (k === 'wall') { const q = r.pick(w); if (q.k === 'sign') q.v = r.i(0, 15); else if (q.k === 'clock' || q.k === 'rail') q.y += r.r(-.5, .2); else R.props = R.props.filter(z => z !== q); }
-    else if (k === 'light') { const l = r.pick(R.lights); if (l && !l.pt) { l.v = 0; l.L = [0, 0, 0]; } }
+    else if (k === 'light') { const l = r.pick(R.L0 || R.lights); if (l && !l.pt) { l.v = 0; l.L = [0, 0, 0]; } }
     else if (k === 'stool') { const x = r.r(R.x0, R.x1), z = r.r(R.z0, R.z1), o = R.opens.find(q => q.pass); if (inside(R, x, z, .5) && o && R.opens.every(q => Math.hypot(q.x - x, q.z - z) > 1.6) && R.props.every(q => q.k === 'struct' || Math.hypot(q.x - x, q.z - z) > .9) && !R.foot.some(f => Math.hypot(f.x - x, f.z - z) < Math.hypot(f.hx, f.hz) + .5)) R.props.push({ k: 'stool', x, z, y: floorY(R, x, z), yaw: Math.atan2(o.x - x, o.z - z), s: 1, v: 0, rad: .3 }); }
     else if (k === 'tint') R.wall = R.wall.map((v, c) => v * r.r(.86, 1.03)); else if (k === 'up') { p.up = 1; p.y = ceilY(R, p.x, p.z) - .001; }
   }
 }
 export class World {
-  constructor() { this.m = new Map(); this.edits = {}; this.taken = {}; this.loose = new Map(); }
+  constructor() { this.m = new Map(); this.edits = {}; this.lit = {}; this.taken = {}; this.loose = new Map(); }
   // things people have carried off: which ones are gone from where the building put them, and what now stands in each room
   fresh(R) { R.occ = R.grid = R.amb = R.gl = R.dir = undefined; }
   take(id, i) { const L = this.taken[id] ||= []; if (!L.includes(i)) L.push(i); const p = id.split(','), c = this.m.get(p[0] + ',' + p[1]), R = c?.byId.get(id); if (R?.props[i]) { R.props[i].gone = 1; this.fresh(R); } }
   dressed(R) { for (const i of this.taken[R.id] || []) if (R.props[i]) R.props[i].gone = 1; R.loose = this.loose.get(R.id); }
-  reroll(id, n) { const p = id.split(','), k = p[0] + ',' + p[1]; this.edits[id] = n; delete this.taken[id]; /* it remembers how it was */ const old = this.m.get(k); if (!old) return; const fresh = genChunk(+p[0], +p[1]).byId.get(id), R = old.byId.get(id); edit(fresh, n); for (const f of ['props', 'lights', 'wall']) R[f] = fresh[f]; R.occ = R.grid = R.amb = R.gl = R.dir = undefined; }
-  chunk(i, j) { const k = i + ',' + j; let c = this.m.get(k); if (!c) { c = genChunk(i, j); this.m.set(k, c); for (const R of c.rooms) { if (this.edits[R.id]) edit(R, this.edits[R.id]); this.dressed(R); } } return c; }
+  reroll(id, n) { const p = id.split(','), k = p[0] + ',' + p[1]; this.edits[id] = n; delete this.taken[id]; /* it remembers how it was */ const old = this.m.get(k); if (!old) return; const fresh = genChunk(+p[0], +p[1]).byId.get(id), R = old.byId.get(id); edit(fresh, n); for (const f of ['props', 'lights', 'wall', 'L0', 'sup']) R[f] = fresh[f]; if (R.pw) power(R, this.lit[R.pw]); R.occ = R.grid = R.amb = R.gl = R.dir = undefined; }
+  chunk(i, j) { const k = i + ',' + j; let c = this.m.get(k); if (!c) { c = genChunk(i, j); this.m.set(k, c); for (const R of c.rooms) { if (this.edits[R.id]) edit(R, this.edits[R.id]); if (R.pw) power(R, this.lit[R.pw]); this.dressed(R); } } return c; }
+  power(id, on) { this.lit[id] = on ? 1 : 0; const [i, j] = id.slice(1).split(',').map(Number), out = []; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const c = this.m.get((i + a) + ',' + (j + b)); if (c) for (const R of c.rooms) { if (R.pw === id) { power(R, on); out.push(R); } R.amb = R.gl = R.dir = undefined; } } return out; }
   room(id) { const p = id.split(','); return this.chunk(+p[0], +p[1]).byId.get(id); }
   other(R, o) {
     if (o.b) return this.room(o.a === R.id ? o.b : o.a);

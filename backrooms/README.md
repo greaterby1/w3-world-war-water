@@ -21,7 +21,9 @@ Go out, map the place, write down what lives there, and find rooms people could 
 - **E** picks up chairs, stools, boxes, bins, plants, lamps and the like, and puts them down again (so does a click). Pile them in a doorway or
   against a shut door: one chair buys a few seconds, a pile much longer. The strong ones get through soonest, and they make a noise about it.
 
-Nothing follows you into the camp. A few scouts in yellow suits walk the rooms around it. They only see what is in front of them: if that is something bad they yell and run for the camp, and the creatures hunt them like they hunt you.
+Some stretches have no power. Somewhere in each there is a breaker on a wall with a small red light on it: **E** brings the lamps back, room by room. Some single dark rooms only need the switch by the door. Smilers do not stay where the lights come on.
+
+Nothing follows you into the camp. A few scouts in yellow suits walk the rooms around it. Further out, one or two people from camp sometimes walk the rooms you have already mapped. They only see what is in front of them: if that is something bad they yell and run for the camp, and the creatures hunt them like they hunt you.
 
 ## The lie of the land
 
@@ -79,7 +81,7 @@ can find the marks, and what you became.
 
 **Worlds.** *Start a new world* on the menu keeps the one you were in. Every world you have started is listed there with its own map, notebook and photos.
 
-**The turned one.** A pioneer or a scout the rain has finished with. From behind it is one of you. It keeps to the dark and shows you its back for as long as you watch, comes closer when you
+**The turned one.** A pioneer or a scout the rain has finished with. Whatever killed them takes them by the ankles and drags them back to the rain, and some time later the same body gets up out of it. From behind it is one of you. It keeps to the dark and shows you its back for as long as you watch, comes closer when you
 look away, and turns round if you get near. Every 30 to 70 seconds it makes the sound you made when you were hurt. Press *Let it learn your voice* on the menu and that is your real voice:
 three seconds of microphone, recorded only when something hurts you, kept in your browser. With friends and your microphone on, their games get the recording too. Otherwise the voice is made up.
 

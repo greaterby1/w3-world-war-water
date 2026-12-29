@@ -3,6 +3,7 @@ const len = a => Math.hypot(a[0], a[1], a[2]), sub = (a, b) => [a[0] - b[0], a[1
 const turn = (v, x, c) => { const k = 1 / (1 + c), d = dot(x, v) * k, w = cross(x, v); return [v[0] * c + w[0] + x[0] * d, v[1] * c + w[1] + x[1] * d, v[2] * c + w[2] + x[2] * d]; }; // x: axis * sin, c: cos
 const RAD = [.115, .115, .10, .08, .085, .085, .055, .045, .05, .085, .055, .045, .05, .11, .07, .06, .07, .11, .07, .06, .07];
 const UPPER = [1, 2, 3, 5, 9], LOWER = [0, 1, 13, 17];
+const AT = f => [f(0).a, f(0).b, f(1).b, f(2).a, f(2).b, ...[3, 6, 9, 12].flatMap(i => [f(i).a, f(i).b, f(i + 1).b, f(i + 2).b])];
 export class Doll {
   constructor(rig, dir, force) { // takes over from wherever the walk had got to
     const B = rig.S.B, q = rig.pts, at = (p, f) => [f(0).a, f(0).b, f(1).b, f(2).a, f(2).b, ...[3, 6, 9, 12].flatMap(i => [f(i).a, f(i).b, f(i + 1).b, f(i + 2).b])]; const rest = at(0, i => B[i]); this.p = at(0, i => ({ a: q[i][0], b: q[i][1] })).map(v => [...v]);
@@ -17,6 +18,7 @@ export class Doll {
   tick(h) {
     const P = this.p, O = this.o, rig = this.rig; let mv = 0; P.forEach((p, i) => { const o = O[i]; for (let k = 0; k < 3; k++) { let v = (p[k] - o[k]) * .994; v = Math.max(-.07, Math.min(.07, v)); o[k] = p[k]; p[k] += v - (k === 1 ? 9.8 * h * h : 0); } });
     if (this.t < .7) for (const i of [2, 3, 4, 5, 9]) { P[i][0] += this.push[0] * 1.3 * h * h; P[i][2] += this.push[1] * 1.3 * h * h; } // already going over
+    if (this.pull) for (const [i, g, s] of this.pull) for (let k = 0; k < 3; k++) { const d = (g[k] - P[i][k]) * s; P[i][k] += d; O[i][k] += d * .8; }
     for (let n = 0; n < 10; n++) {
       for (const [a, b, r, lo] of this.L) { const p = P[a], q = P[b], d = sub(q, p), l = len(d) || 1e-5; if (lo && l >= r * lo) continue; const e = (l - (lo ? r * lo : r)) / l * .5; for (let k = 0; k < 3; k++) { p[k] += d[k] * e; q[k] -= d[k] * e; } }
       if (n % 3 === 0) { const joint = (a, b, c, side, s) => { const f = unit(cross(side, sub(P[1], P[0]))), A = P[a], C = P[c], M = P[b], m = [(A[0] + C[0]) / 2, (A[1] + C[1]) / 2, (A[2] + C[2]) / 2], k = dot(sub(M, m), f) * s; if (k < .004) { const e = (.004 - k) * s * .5; for (let i = 0; i < 3; i++) { M[i] += f[i] * e; A[i] -= f[i] * e * .5; C[i] -= f[i] * e * .5; } } }; const hs = sub(P[13], P[17]), ss = sub(P[5], P[9]); joint(13, 14, 15, hs, 1); joint(17, 18, 19, hs, 1); joint(5, 6, 7, ss, -1); joint(9, 10, 11, ss, -1); }
@@ -30,9 +32,19 @@ export class Doll {
     const f = rig.g(p[0], p[2]) + r; if (p[1] < f) { if (i < 5 && f - p[1] > .004 && !this.hit) this.hit = 1; p[1] = f; this.rub(p, o, .30); o[1] = Math.max(o[1], p[1] - .0005); }
   }
   rub(p, o, k) { o[0] += (p[0] - o[0]) * k; o[2] += (p[2] - o[2]) * k; }
+  // Something else has hold of it now. It is lifted by the middle, like a coat off a floor: chest first, everything else hanging; then the feet find the ground, and last of all the head comes up
+  raise(dt, to) { // to: the same body, standing. Returns true once it is
+    if (!this.up) { this.up = .001; this.from = this.p.map(v => [...v]); this.done = 0; this.push = [0, 0]; this.acc = 0; } const u = this.up += dt, g = AT(i => ({ a: to.pts[i][0], b: to.pts[i][1] })), S = (a, b) => { const k = Math.max(0, Math.min(1, (u - a) / (b - a))); return k * k * (3 - 2 * k); }, mix = (i, k, y) => this.from[i].map((v, n) => v + (g[i][n] - v) * (n === 1 ? y : k)), pull = this.pull = [];
+    if (u < 1.3) { if (Math.random() < dt * 7) { const i = [8, 12, 16, 20, 4, 7][Math.random() * 6 | 0]; for (let k = 0; k < 3; k++) this.o[i][k] -= (Math.random() - (k === 1 ? .1 : .5)) * .018; } }
+    if (u > 1) { const c = S(1, 3.4), h = S(1.7, 3.9), f = S(1.5, 2.9); pull.push([2, mix(2, S(1, 3), c), .10], [1, mix(1, S(1.2, 3.2), S(1.2, 3.7)), .08], [0, mix(0, S(1.4, 3.3), h), .08]); for (const i of [15, 19, 16, 20]) pull.push([i, mix(i, f, f), .05 + .12 * f]); for (const i of [14, 18]) pull.push([i, mix(i, h, h), .03 * h]); for (const i of [5, 9]) pull.push([i, mix(i, c, c), .06 * c]); }
+    this.acc = Math.min(.05, this.acc + dt); while (this.acc >= 1 / 120) { this.acc -= 1 / 120; this.tick(1 / 120); } this.write(); const k = S(4.1, 5.2); if (k > 0) blend(this.rig.m, to.m, k); return u > 5.2;
+  }
   write() { // carry each bone's own twist along with it; the trunk takes its twist from the shoulders and hips
     const P = this.p, m = this.rig.m, B = this.rig.S.B; this.bones.forEach(([b, i, j], n) => { const M = this.M[n], d = unit(sub(P[j], P[i])), c = dot(M.d, d), x = cross(M.d, d); if (c > -.99) M.c = M.c.map(v => turn(v, x, c)); M.d = d;
       if (n < 3) { const s = n ? sub(P[5], P[9]) : sub(P[13], P[17]), k = dot(s, d), w = unit([s[0] - d[0] * k, s[1] - d[1] * k, s[2] - d[2] * k]), X = M.c[0], a = Math.atan2(dot(cross(X, w), d), dot(X, w)) * (n === 2 ? .06 : .5), ca = Math.cos(a), sa = Math.sin(a); M.c = M.c.map(v => { const u = cross(d, v), q = dot(d, v) * (1 - ca); return [v[0] * ca + u[0] * sa + d[0] * q, v[1] * ca + u[1] * sa + d[1] * q, v[2] * ca + u[2] * sa + d[2] * q]; }); }
       const Y = unit(M.c[1]), k = dot(M.c[0], Y), X = unit([M.c[0][0] - Y[0] * k, M.c[0][1] - Y[1] * k, M.c[0][2] - Y[2] * k]), Z = cross(X, Y); M.c = [X, Y, Z]; const r = B[b].a, q = P[i]; m.set([...X, 0, ...Y, 0, ...Z, 0, q[0] - X[0] * r[0] - Y[0] * r[1] - Z[0] * r[2], q[1] - X[1] * r[0] - Y[1] * r[1] - Z[1] * r[2], q[2] - X[2] * r[0] - Y[2] * r[1] - Z[2] * r[2], 1], b * 16); }); this.rig.head = P[4];
   }
 }
+
+function blend(a, b, k) { // every bone the short way round from one pose to the other
+  for (let o = 0; o + 16 <= a.length; o += 16) { const X = [0, 1, 2].map(i => a[o + i] + (b[o + i] - a[o + i]) * k), Y0 = [4, 5, 6].map(i => a[o + i] + (b[o + i] - a[o + i]) * k); if (!(len(X) > .05 && len(Y0) > .05)) { if (k > .5) for (let i = 0; i < 16; i++) a[o + i] = b[o + i]; continue; } const Y = unit(Y0), d = dot(X, Y), x = unit([X[0] - Y[0] * d, X[1] - Y[1] * d, X[2] - Y[2] * d]), z = cross(x, Y); for (let i = 0; i < 3; i++) { a[o + i] = x[i]; a[o + 4 + i] = Y[i]; a[o + 8 + i] = z[i]; a[o + 12 + i] += (b[o + 12 + i] - a[o + 12 + i]) * k; } } }

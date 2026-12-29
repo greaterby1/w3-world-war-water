@@ -1,5 +1,5 @@
 // Furniture as lists of primitive parts in local space (x right, y up, z = the way it faces).
-export const M = { paint: 0, carpet: 1, concrete: 2, lino: 3, wood: 4, tile: 5, plaster: 6, ply: 7, plastic: 8, metal: 9, fabric: 10, screen: 11, light: 12, leaf: 13, sign: 14, board: 15, dado: 16, slat: 17, paper: 18, glow: 19, scope: 22, grille: 20 };
+export const M = { paint: 0, carpet: 1, concrete: 2, lino: 3, wood: 4, tile: 5, plaster: 6, ply: 7, plastic: 8, metal: 9, fabric: 10, screen: 11, light: 12, leaf: 13, sign: 14, board: 15, dado: 16, slat: 17, paper: 18, glow: 19, led: 23, scope: 22, grille: 20 };
 export const box = (x, y, z, w, h, d, m, c, o = {}) => ({ x, y, z, w, h, d, m, c, ...o });
 export const cyl = (x, y, z, r, h, m, c, o = {}) => ({ x, y, z, w: r * 2, h, d: r * 2, m, c, cyl: 1, ...o });
 // Curved parts. ghost: what light and feet bump into; pad: a cushion bent over a surface f(u,w) with half-thickness t; tube: a bent rod.
@@ -60,6 +60,8 @@ export const PROPS = {
   rail(v) { return [box(0, 0, .07, 1.9, .045, .04, M.ply, OAK), box(-.7, -.03, .03, .03, .03, .07, M.metal, STEEL), box(.7, -.03, .03, .03, .03, .07, M.metal, STEEL)]; },
   // greeble
   socket() { return [box(0, 0, .006, .085, .085, .012, M.plastic, WHITE), box(-.014, .035, .013, .006, .018, .002, M.plastic, DARK), box(.014, .035, .013, .006, .018, .002, M.plastic, DARK)]; },
+  lswitch(v) { return [box(0, 0, .007, .10, .135, .014, M.plastic, WHITE), box(0, v ? .030 : .045, .019, .036, .055, .012, M.plastic, [.7, .7, .68]), box(0, .018, .0155, .012, .008, .003, M.led, v ? [.05, .03, .01] : [1.1, .40, .06])]; },
+  breaker(v) { const p = [box(0, 0, .055, .52, .74, .11, M.metal, [.36, .39, .37]), box(0, .03, .114, .46, .68, .008, M.metal, [.42, .45, .42]), box(.20, .30, .122, .022, .06, .012, M.metal, DARK), box(0, .20, .121, .14, .30, .010, M.metal, [.08, .08, .085]), box(0, v ? .36 : .22, .150, .055, .13, .06, M.plastic, [.42, .05, .04]), box(0, v ? .33 : .32, .130, .03, .05, .04, M.metal, STEEL), box(-.15, .60, .121, .04, .04, .012, M.led, v ? [.08, 1.1, .25] : [1.7, .06, .03]), box(.05, .585, .1195, .22, .07, .004, M.plastic, [.62, .55, .12])]; p.push(tube([[-.12, .74, .05], [-.12, 1.02, .04]], .017, M.metal, STEEL, 6), tube([[.12, .74, .05], [.12, 1.02, .04]], .017, M.metal, STEEL, 6)); return p; },
   switch() { return [box(0, 0, .006, .085, .085, .012, M.plastic, WHITE), box(0, .024, .015, .03, .04, .01, M.plastic, [.7, .7, .68])]; },
   thermostat() { return [box(0, 0, .012, .11, .08, .024, M.plastic, WHITE), box(-.02, .025, .0245, .045, .03, .002, M.screen, [.012, .013, .015])]; },
   vent(v) { return [box(0, 0, .008, .62, .34, .016, M.metal, [.62, .63, .6]), box(0, .025, .018, .56, .29, .006, 20, [.55, .56, .53])]; },
