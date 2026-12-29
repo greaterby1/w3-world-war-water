@@ -6,7 +6,7 @@ float fbm(vec2 p){return texture(uNoise,p/32.).b;} // baked once, reused by ever
 float n3(vec3 p){float k=floor(p.y),f=p.y-k;f=f*f*(3.-2.*f);return mix(textureLod(uNoise,(p.xz+k*vec2(37.,17.))/256.,0.).g,textureLod(uNoise,(p.xz+(k+1.)*vec2(37.,17.))/256.,0.).g,f);}
 uniform vec4 uFp; uniform vec3 uFd; uniform float uFb; // the flashlight: where, how bright, which way, and what comes back off the walls
 vec3 torch(vec3 p,vec3 n,float wrap){if(uFp.w<=0.)return vec3(0.);vec3 l=uFp.xyz-p;float d=length(l);l/=d;float c=dot(-l,uFd);float s=smoothstep(.895,.968,c)*.62+smoothstep(.966,.992,c)*.75+smoothstep(.70,.93,c)*.035;s*=1.-.10*smoothstep(.004,.0,abs(c-.9665));float k=mix(max(dot(n,l),0.),1.,wrap);return uFp.w*vec3(1.,.95,.84)*(s*k*3.4/(1.1+.27*d*d)+uFb/(1.+.05*d*d));}
-float glint(vec3 p,vec3 r,float e){vec3 l=normalize(uFp.xyz-p);return uFp.w*pow(max(dot(r,l),0.),e)*smoothstep(.88,.97,dot(-l,uFd));}
+float glint(vec3 p,vec3 r,float e){if(uFb>.001)return 0.;vec3 l=normalize(uFp.xyz-p);return uFp.w*pow(max(dot(r,l),0.),e)*smoothstep(.88,.97,dot(-l,uFd));}
 float h12(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 `;
 export const roomVS = /* glsl */`
