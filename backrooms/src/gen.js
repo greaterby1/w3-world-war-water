@@ -1,7 +1,7 @@
 // Plan generator. The world is a lattice of irregular quads, each recursively cut into convex rooms.
 // Everything is ordinary Euclidean space: you could draw a map of it. Nobody would have built it.
 import { hash, hash01, rng, noise } from './rng.js';
-import { FOOT, M } from './props.js';
+import { FOOT, M } from './props.js'; import { scatter, wrong, wrongAt } from './items.js';
 export const S = 36, T = .11, RISE = .165, LV = 3.8; // LV: storey height
 
 export function H(x, z) { // one continuous ground, shared by every room, so doors always line up
@@ -354,6 +354,7 @@ function dress(R, r, start) {
     const up = (k, m, yaw = Math.atan2(R.uz, R.ux)) => { for (let t = 0; t < 8; t++) { const x = g.r(R.x0, R.x1), z = g.r(R.z0, R.z1); if (!inside(R, x, z, m) || R.lights.some(l => !l.pt && Math.hypot(l.x - x, l.z - z) < l.hl + m) || R.foot.some(f => f.y1 > ceilY(R, x, z) - 1 && Math.hypot(f.x - x, f.z - z) < Math.hypot(f.hx, f.hz) + m) || R.props.some(p => p.air && Math.hypot(p.x - x, p.z - z) < m + .8)) continue; add(k, x, z, yaw, { y: ceilY(R, x, z) - .001, hang: 1, air: 1 }); return; } };
     if (!R.cx && !R.cz) { for (let i = 0; i < n; i++) if (g.p(.55)) up(g.pick(cl ? ['sprinkler', 'diffuser'] : ['sprinkler', 'smoke', 'diffuser', 'sprinkler']), .35); if (R.D !== 'home' && !cl && R.h > 2.9 && R.wid > 3.4) { if (g.p(.4)) up('duct', 2.7, -Math.atan2(R.uz, R.ux)); if (g.p(.4)) up('tray', 1.7, -Math.atan2(R.uz, R.ux)); } }
     for (const p of R.props.slice()) if (p.k === 'desk' && !p.up) { if (g.p(.3)) add('papers', p.x + g.r(-.3, .3), p.z + g.r(-.1, .1), g() * 6, { y: p.y + .766 * p.s, rad: 0, hang: 1 }); if (g.p(.25)) add('mug', p.x + g.r(-.35, .35), p.z + g.r(-.15, .15), g() * 6, { y: p.y + .766 * p.s, rad: 0, hang: 1 }); } if (g.p(.1) && R.kind !== 'corridor') { const x = g.r(R.x0, R.x1), z = g.r(R.z0, R.z1); if (free(x, z, .3)) add('papers', x, z, g() * 6, { rad: .2 }); } }
+  { const q = rng(R.rs + 505), ctx = { H, inside, free, hang, roomy, ceil: (x, z) => ceilY(R, x, z) }, Z = R.camp || start ? null : wrongAt(R.x, R.z); if (R.h > 1.4) scatter(R, q, ctx); if (Z && !R.leak) wrong(R, q, Z, ctx); }
   R.props.push(...R.struct);
   R.old = !R.fluid && Math.hypot(R.x - 18, R.z - 18) > 30 && r.p(.045) ? { x: R.x + r.r(-1, 1), z: R.z + r.r(-1, 1), r: r.r(.4, 1.3) } : null; // something was here, once
   // things that aren't furniture
