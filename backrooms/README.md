@@ -7,6 +7,18 @@ Every room, texture, body and sound is generated in code.
 
 To change it, edit `src/` and run `npm install && npm run build`.
 
+## What you are there to do
+
+It started raining red outside and did not stop. This building is the only dry place anyone has found. You are a pioneer: you start in the
+camp as the portal shuts behind you, among a few survey staff in protective suits who read their instruments and leave you to it.
+Go out, map the place, write down what lives there, and find rooms people could live in. If you die, the next pioneer comes through the same way.
+
+- **Hold R** (or the right mouse button) to record. Looking at a creature adds it to your notes. Otherwise you survey the room you are standing in: it is fit, or it is wet, not safe, too small, unlit or not level.
+- **M** is the map; scroll to zoom. It shows only rooms you have walked through and your recent trail, and it never changes, even when the building does.
+- **N** is your notes: a sketch and a few lines on each creature, and how many people you have found room for. The screen in the camp shows the same totals.
+
+Nothing follows you into the camp.
+
 ## Who else is in there
 
 All of them are rare. There are three peoples, and they do not get on.
@@ -41,6 +53,8 @@ Rooms you have left may not be quite the same when you return.
 | `src/trace.js`, `src/bake.js` | Ray tracer and lightmap baker, run per room in web workers |
 | `src/shaders.js` | Materials, floor reflections, both kinds of red, film grade |
 | `src/body.js` | The bodies: meshed from distance fields, animated without keyframes |
+| `src/person.js` | The survey staff: tailored bodies and masks, lofted rather than grown |
+| `src/map.js` | The map, the notes, the pencil sketches and the camp's screen |
 | `src/audio.js` | Room tone, footsteps, distant sounds, rain, voices |
 | `src/main.js` | Streaming, visibility, movement, inhabitants, and the director that paces events |
 
