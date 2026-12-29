@@ -65,6 +65,10 @@ anything reaches you again before the bleeding stops, or while the rain has you 
 It has you for about three seconds, each kind in its own way, and then you are dead. If it was one of the rain's own, or the rain itself, your body does not stay where it fell. The next pioneer
 can find the marks, and what you became.
 
+**Getting stuck.** Space is a small jump, and things can hear you land. The menu has *Get unstuck*, which puts you on the nearest clear floor (press it again for the next room), and *Give up*, which sends in the next pioneer.
+
+**Worlds.** *Start a new world* on the menu keeps the one you were in. Every world you have started is listed there with its own map, notebook and photos.
+
 **The turned one.** A pioneer or a scout the rain has finished with. From behind it is one of you. It keeps to the dark and shows you its back for as long as you watch, comes closer when you
 look away, and turns round if you get near. Every 30 to 70 seconds it makes the sound you made when you were hurt. Press *Let it learn your voice* on the menu and that is your real voice:
 three seconds of microphone, recorded only when something hurts you, kept in your browser. With friends and your microphone on, their games get the recording too. Otherwise the voice is made up.
