@@ -9,6 +9,7 @@ export const FOLK = {
   6: { hip: 1.06, sh: 1.55, w: .150, hw: .075, z: .15, n: 1.655, arm: [.44, .45, .11], foot: 1 },
   7: { hip: 1.00, sh: 1.53, w: .172, hw: .086, z: .07, n: 1.675, arm: [.34, .33, .10], foot: 1 },
   8: { hip: .88, sh: 1.38, w: .235, hw: .135, z: .08, n: 1.475, arm: [.30, .29, .09], foot: 1 },
+  12: { hip: 1.20, sh: 2.02, w: .185, hw: .085, z: .10, n: 2.145, arm: [.60, .60, .14], foot: 1 },
   9: { hip: .97, sh: 1.49, w: .180, hw: .092, z: .11, n: 1.625, arm: [.33, .32, .095], foot: 1 },
 };
 export function stand(kind, B, limb) { const o = FOLK[kind], mid = (o.hip + o.sh) / 2 - .02, hz = o.z * 1.35;

@@ -1,4 +1,4 @@
-import { person, hinge, ARM, LEG } from './person.js'; import { FOLK, stand, houndBones, sculpt } from './sculpt.js';
+import { person, hinge, ARM, LEG } from './person.js'; import { tangle } from './wire.js'; import { FOLK, stand, houndBones, sculpt } from './sculpt.js';
 // Bodies: an SDF of capsules around a skeleton, meshed once, then skinned to procedurally animated chains.
 const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], len = a => Math.hypot(a[0], a[1], a[2]), nrm = a => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, mixv = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -52,7 +52,7 @@ function flesh(B, L, F, kind) {
 }
 const mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
 export function meshBody(kind) {
-  if (kind === 10) return person(); const U = SCULPT(kind) ? sculpt(kind, skeleton(kind)) : null;
+  if (kind === 10) return person(); if (kind === 12) return tangle(skeleton(12)); const U = SCULPT(kind) ? sculpt(kind, skeleton(kind)) : null;
   const S = skeleton(kind), caps = [...S.B.map((b, i) => ({ ...b, bone: i })), ...S.F], h = U ? .0098 : .0122; let lo = [9, 9, 9], hi = [-9, -9, -9]; if (U) for (const p of U.parts) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], p.lo[k] - .03); hi[k] = Math.max(hi[k], p.hi[k] + .03); } else for (const c of caps) for (const p of [c.a, c.b]) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], p[k] - .13); hi[k] = Math.max(hi[k], p[k] + .13); }
   const n = lo.map((v, k) => Math.ceil((hi[k] - v) / h) + 1), f = new Float32Array(n[0] * n[1] * n[2]).fill(.12), cav = new Float32Array(f.length), id = (i, j, k) => (k * n[1] + j) * n[0] + i;
   const smin = (a, b, k) => { const t = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - t * t * k * .25; };

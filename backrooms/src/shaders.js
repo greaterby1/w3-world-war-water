@@ -117,7 +117,7 @@ void main(){mat4 m=uB[int(aW.x)]*aW.z+uB[int(aW.y)]*aW.w;vec4 w=m*vec4(position,
 export const fleshFS = COMMON + AMB + /* glsl */`
 in vec3 vN,vP,vR; in vec2 vC; out vec4 o; uniform float uKind,uVar; uniform vec4 uEy[3];
 void main(){vec3 N=normalize(vN),V=normalize(cameraPosition-vP);vec3 r=vR;bool cl=uKind==1.||uKind==4.||uKind==10.;
-  bool hard=vC.x>1.5;vec2 vD=hard?vec2(0.):vC;
+  bool hard=vC.x>1.5||uKind==12.;vec2 vD=hard?vec2(0.):vC;
   float pore=n3(r*150.),fold=n3(r*vec3(70.,26.,26.)),fold2=n3(r*vec3(24.,80.,24.)+9.),lump=n3(r*17.+3.);float near=smoothstep(7.,1.5,length(cameraPosition-vP));
   vec3 g=vec3(n3(r*58.),n3(r*58.+19.),n3(r*58.+43.))-.5;vec3 g2=vec3(fold,fold2,n3(r*vec3(30.,30.,85.)+5.))-.5;if(!hard)N=normalize(N+(g*.20+g2*.34)*(cl?.35:1.)*mix(.35,1.,near));
   float tight=clamp(-vD.y,0.,1.),crease=clamp(vD.y,0.,1.);float bl=n3(r*4.6),bl2=n3(r*9.+30.),vein=smoothstep(.045,.0,abs(n3(r*13.+lump*.6)-.5))*smoothstep(.35,.6,bl2);
@@ -135,6 +135,7 @@ void main(){vec3 N=normalize(vN),V=normalize(cameraPosition-vP);vec3 r=vR;bool c
         float tp=.0056-e.x*e.x*22.,lo2=-.0048+e.x*e.x*16.,op=smoothstep(-.0004,.0006,tp-e.y)*smoothstep(-.0004,.0006,e.y-lo2)*step(abs(e.x),.0155);vec3 ey=mix(vec3(.28,.26,.24),vec3(.065,.048,.035),smoothstep(.0068,.0056,length(e)));ey=mix(ey,vec3(.004),smoothstep(.0034,.0024,length(e)));ey*=1.-.65*smoothstep(-.001,.005,e.y);a=mix(a,ey,op);a*=1.-.55*smoothstep(.0014,.0004,abs(e.y-tp))*step(abs(e.x),.016);
         float by=.0225-e.x*e.x*9.-e.x*.06,bw=.0036-.0016*smoothstep(-.012,.024,e.x);a=mix(a,hr*1.2,smoothstep(bw,bw*.35,abs(e.y-by))*smoothstep(-.021,-.014,e.x)*smoothstep(.026,.016,e.x)*(.42+.35*n1(vec2(r.x*900.,r.y*260.))));}
     a*=.92+.14*n3(r*230.);
+  }else if(uKind==12.){float ty=floor(vC.x+.001),vr=fract(vC.x+.001);a=ty<.5?mix(vec3(.010,.010,.011),vec3(.034,.032,.030),vr*vr):ty<1.5?vec3(.085,.080,.070)*(.6+vr*.6):mix(vec3(.13,.055,.022),vec3(.10,.016,.012),step(.5,vr));a*=.7+.5*n3(r*90.);a=mix(a,vec3(.16,.13,.085),smoothstep(.62,.85,n3(r*9.+4.))*.35*max(N.y,0.));
   }else if(uKind==4.){float aw=step(.235,abs(r.x))*step(r.y,1.2),sk=max(smoothstep(1.525,1.535,r.y),step(.25,abs(r.x))*smoothstep(.852,.844,r.y));float w=.5+.5*sin(r.x*900.)*sin(r.y*900.);
     vec3 shirt=vec3(.40,.47,.55)*(.88+.12*w)*(.86+.2*bl);a=mix(vec3(.13,.115,.095)*(.85+.3*bl),shirt,max(aw,smoothstep(1.0,1.010,r.y)));float vest=step(abs(r.x),.168+.02*step(r.y,1.36))*step(1.0,r.y)*step(r.y,1.50)*(1.-aw);a=mix(a,vec3(.03,.022,.016),(1.-aw)*step(abs(r.y-.998),.012));a=mix(a,vec3(.045,.052,.075)*(.8+.4*bl)*(1.-.35*smoothstep(.75,1.,abs(sin(r.y*62.)))),vest*step(.012+max(0.,(r.y-1.30)*.35),abs(r.x)+step(r.z,0.)));
     if(r.z>0.){float s=(1.52-r.y)*.32;float l=smoothstep(.009,.006,abs(abs(r.x)-max(0.,.075-s*.8)))*step(1.28,r.y)*step(r.y,1.52);a=mix(a,vec3(.05,.22,.42),l);float bd=step(abs(r.x),.034)*step(abs(r.y-1.235),.048);vec3 card=mix(vec3(.62),vec3(.30,.27,.25),step(length((r.xy-vec2(0.,1.245))*vec2(1.2,1.)),.02));card=mix(card,vec3(.05,.22,.42),step(1.27,r.y));a=mix(a,card,bd);}
@@ -150,7 +151,7 @@ void main(){vec3 N=normalize(vN),V=normalize(cameraPosition-vP);vec3 r=vR;bool c
   float ey=0.;for(int i=0;i<3;i++)if(uEy[i].w>0.)ey=max(ey,smoothstep(uEy[i].w,uEy[i].w*.82,length(r-uEy[i].xyz)));if(ey>0.){N=normalize(mix(N,normalize(vN),ey));a=mix(a,vec3(.018,.014,.012),ey);} // wet, black, and only alive when a light finds it
   vec3 back=amb(-N);vec3 L=mix(amb(N),(amb(N)+back+amb(vec3(0.,1.,0.)))/3.,.22);float nv=max(dot(N,V),0.),f=pow(1.-nv,4.);float ao=(1.-.72*crease)*mix(.34,1.,smoothstep(.05,.72,fo));vec3 tl=torch(vP,N,.06);L+=tl;
   vec3 c=a*L*ao;if(!cl)c+=a*vec3(1.,.28,.2)*back*(.10+.35*tight)*ao; // light carried through thin skin
-  vec3 Rf=reflect(-V,N);float gl=glint(vP,Rf,ey>.5?260.:34.);float wet=hard?(vC.x>10.&&vC.x<13.?.26:vC.x>13.?.40:.55):cl?.0:(uKind>6.5?1.5:uKind>5.5?.25:uKind>4.5?.35:uKind>2.5?.45:uKind>1.5?1.:.75)*smoothstep(.28,.66,n3(r*7.+70.)+crease*.25);float rough=.55+.45*pore;
+  vec3 Rf=reflect(-V,N);float gl=glint(vP,Rf,ey>.5?260.:34.);float wet=uKind==12.?.34:hard?(vC.x>10.&&vC.x<13.?.26:vC.x>13.?.40:.55):cl?.0:(uKind>6.5?1.5:uKind>5.5?.25:uKind>4.5?.35:uKind>2.5?.45:uKind>1.5?1.:.75)*smoothstep(.28,.66,n3(r*7.+70.)+crease*.25);float rough=.55+.45*pore;
   c+=amb(Rf)*((cl?.01:.035)+f*(cl?.08:.30))*(1.-vD.x)*ao+amb(vec3(0.,1.,0.))*wet*rough*(pow(max(Rf.y,0.),22.)*.95+pow(max(Rf.y,0.),5.)*.10)*ao+tl*gl*(wet*.42+ey*1.5)+glowing;float al=1.;if(uKind==10.&&vC.x>7.5&&vC.x<9.){float hi=smoothstep(.70,.98,Rf.y);al=clamp(.07+f*.9+.22*hi+dot(tl,vec3(.3))*gl*.6,0.,.85);c=amb(Rf)*.40+tl*gl*.8+amb(vec3(0.,1.,0.))*.22*hi;}o=vec4(c,al);}`;
 export const rainVS = /* glsl */`
 in vec4 aR; uniform float uT; uniform vec4 uLk; uniform vec2 uY; out float vA; out vec2 vU;
