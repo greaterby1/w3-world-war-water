@@ -105,7 +105,7 @@ void main(){
   if(uFl.w>0.){vec3 r=vP-uFl.xyz;float n=n3(vP*3.2+vec3(0.,uT*.02,0.))*.55+n3(vP*8.)*.2;float d=length(r*vec3(1.,.55,1.))/(uFl.w*uFlA)+n*1.0-.36;float k=smoothstep(1.,.985,d);float rim=smoothstep(.86,1.,d)*k;if(k>0.){alb=mix(alb,vec3(.20,.006,.007)*(1.-.5*rim),k);spec=mix(spec,.9,k);ro=mix(ro,.012,k);vec3 g=vec3(n3(vP*7.+vec3(uT*.05)),n3(vP*7.+31.),n3(vP*7.+71.))-.5;N=normalize(mix(N,N+g*(.35+rim*1.4),k));}}
   // the mass, coming: blood that runs ahead of it along the walls
   if(uMk>0.){float d=distance(vP,uMs.xyz),w=abs(N.y)<.6?1.:0.;float r1=1.-abs(n3(vP*1.5+3.)*2.-1.),r2=1.-abs(n3(vP*4.1+7.)*2.-1.);float a=min((uMs.w-d+w*1.1)/2.2,1.25)-(1.-uMk)*1.9;float h=a+r1*r1*.75+r2*r2*r2*.30+(n3(vP*13.)-.5)*.10-1.12;float k=smoothstep(0.,.05,h)*step(.02,a);alb=mix(alb,alb*vec3(.55,.20,.17),smoothstep(-.35,.02,h)*step(-.3,a)*.8);
-    if(k>0.){float th=smoothstep(.0,.5,h);alb=mix(alb,mix(vec3(.24,.010,.009),vec3(.085,.005,.005),th),k);spec=mix(spec,.85,k);ro=mix(ro,.02,k);em*=1.-.93*k*mix(.6,1.,th);em+=k*em*vec3(.9,.0,.0);vec3 q=vP*5.+vec3(0.,uT*.12*w,0.);vec3 g=vec3(n3(q),n3(q+31.),n3(q+71.))-.5;N=normalize(N+g*.55*k);}}
+    if(k>0.){float th=smoothstep(.0,.5,h);alb=mix(alb,mix(vec3(.24,.010,.009),vec3(.085,.005,.005),th),k);spec=mix(spec,.6,k);ro=mix(ro,.10,k);em*=1.-.93*k*mix(.6,1.,th);em+=k*em*vec3(.9,.0,.0);vec3 q=vP*5.+vec3(0.,uT*.12*w,0.);vec3 g=vec3(n3(q),n3(q+31.),n3(q+71.))-.5;N=normalize(N+g*.30*k);}}
   float bl=0.;if(uLk.w>0.){vec2 r=vP.xz-uLk.xy;float d=length(r),w=uLk.w,R1=uLk.z;N=length(N)>.5?N:normalize(vN);
     E*=mix(vec3(1.),vec3(.62,.30,.26),min(1.,w)*exp(-d*d/(R1*R1*7.))); // the lamps have to shine through it
     E+=vec3(.42,.022,.015)*w*R1*R1*max(0.,N.y>-.5?.35+.65*N.y:.1)/(2.+d*d*.8);
@@ -253,6 +253,7 @@ void main(){vec2 q=(v-.5)*2.;vec3 d=normalize(vP-cameraPosition);float az=dot(d.
   if(e<0.||abs(q.y)>tall)discard;float w=.50+.42*exp(-dot(q,q)*.7)+.12*fbm(vec2(az*3.+uT*.05,v.y*3.-uT*.11)*2.)+.06*(n1(vec2(v.y*90.,uT*11.))-.5);vec3 c=mix(vec3(.62,.80,.90),vec3(1.,1.02,1.),w)*w;
   float rim=smoothstep(.10+.1*(1.-uO),.0,e);c+=vec3(.75,.95,1.)*rim*(1.1+1.6*(1.-uO));o=vec4(c*1.7,1.);}`;
 export const flashFS = COMMON + `in vec2 v; in vec3 vP; out vec4 o; void main(){vec2 q=(v-.5)*2.;float r=length(q),a=atan(q.y,q.x);float k=smoothstep(1.,0.,r/(.35+.65*pow(abs(cos(a*2.5)),6.)));o=vec4(mix(vec3(5.,2.4,.7),vec3(9.,8.,6.),k)*k*k,k);}`;
+export const dotFS = COMMON + `in vec2 v; in vec3 vP; out vec4 o; uniform float uOn; void main(){o=vec4(mix(vec3(.012,.006,.006),vec3(2.2,.34,.10),uOn),1.);}`; // a small square light
 export const tagFS = COMMON + `in vec2 v; in vec3 vP; out vec4 o; uniform sampler2D t; void main(){vec3 c=texture(t,v).rgb;o=vec4(c*c*.62,1.);}`; // painted, not lit from behind
 export const boardFS = COMMON + `in vec2 v; in vec3 vP; out vec4 o; uniform sampler2D t; void main(){vec3 c=texture(t,v).rgb;c*=c;c*=.90+.10*sin(v.y*900.);o=vec4(c*1.25+vec3(.010,.013,.012),1.);}`;
 
@@ -264,12 +265,12 @@ export const moteFS = `precision highp float; in float vB; out vec4 o; void main
 
 // ---- the mass
 const SURF = /* glsl */`
-uniform vec4 uPl[8]; uniform int uPn; uniform vec4 uPc; uniform float uPf; uniform vec4 uMc;
+uniform vec4 uPl[8]; uniform int uPn; uniform vec4 uPc; uniform float uPf,uCp; uniform vec4 uMc;
 float ns(vec3 p){vec2 i=floor(p.xz-.5),f=fract(p.xz-.5);p.xz=i+.5+f*f*f*(f*(f*6.-15.)+10.);return n3(p);}
 float reach(vec3 d){float R=uMc.w,s=min(1.,R*.6);vec3 k=d*min(R,4.);float n=ns(k*.75+vec3(4.,uT*.11,uMc.x)),m=ns(k*2.1+vec3(uT*.17,9.,0.)),b=pow(ns(k*1.35+vec3(20.-uT*.08,uT*.06,3.)),3.);
   float r=R*(.86+.24*n)*mix(1.16,.80,smoothstep(-.15,.9,d.y))+s*((m-.5)*.34+b*.95),t=1e4;
   for(int i=0;i<uPn;i++){float dn=dot(d.xz,uPl[i].xy);if(dn<-1e-5)t=min(t,-(dot(uMc.xz,uPl[i].xy)+uPl[i].z)/dn);}
-  float cd=d.y-dot(d.xz,uPc.yz);if(cd>1e-5)t=min(t,(uPc.x+dot(uPc.yz,uMc.xz)-uMc.y)/cd);if(d.y<-1e-5)t=min(t,(uPf-uMc.y)/d.y);
+  float cd=d.y-dot(d.xz,uPc.yz);if(cd>1e-5){float tc=(uPc.x+dot(uPc.yz,uMc.xz)-uMc.y)/cd;if(uPc.w<0.){vec2 w=uMc.xz+d.xz*min(tc,t);float wh=n3(vec3(w*.42,uT*.07))*.75+n3(vec3(w*1.15+9.,uT*.13))*.36+pow(n3(vec3(w*.8+31.,uT*.05)),3.)*.9;tc*=clamp(1.-uPc.w*(wh-.62),.45,1.45);tc=min(tc,(uPc.x+dot(uPc.yz,uMc.xz)-uMc.y+uCp)/cd);}t=min(t,tc);}if(d.y<-1e-5)t=min(t,(uPf-uMc.y)/d.y);
   t=max(t*.985-.02-.09*m*s,.01);float q=.55*s,h=clamp(.5+.5*(t-r)/q,0.,1.);return max(.01,mix(t,r,h)-q*h*(1.-h));} // never further than the wall
 `;
 export const massVS = COMMON.slice(0, COMMON.indexOf('uniform vec4 uFp')) + SURF + /* glsl */`
@@ -280,9 +281,9 @@ export const massFS = roomFS.slice(0, roomFS.indexOf('// Instrument displays')) 
 void main(){vec3 V=normalize(cameraPosition-vP),N=normalize(vN);float far=smoothstep(16.,3.,vD);LK=lamps(vP);
   vec3 q=vP*2.6+vec3(0.,-uT*.10,0.);float w=1.-abs(n3(q)*2.-1.),v=1.-abs(n3(vP*7.+vec3(uT*.05,0.,2.))*2.-1.);vec3 g=vec3(n3(q*1.9),n3(q*1.9+31.),n3(q*1.9+71.))-.5,g2=vec3(n3(vP*17.),n3(vP*17.+31.),n3(vP*17.+71.))-.5;N=normalize(N+g*.85+g2*.30*far);if(dot(N,V)<0.)N=normalize(N-V*dot(N,V)*1.05);
   vec3 L=lm(uFr.xy+uFr.zw*clamp((vP.xz-uBox.xy)*uBox.zw,0.,1.))*uGain*LK;float up=.32+.5*max(N.y,0.)+.18*N.y;
-  float vein=pow(w,7.)*.8+pow(v,9.)*.5;vec3 alb=mix(vec3(.17,.010,.010),vec3(.46,.050,.040),smoothstep(.3,.8,n3(vP*1.1+5.)));alb=mix(alb,vec3(.045,.002,.006),clamp(vein,0.,.8));
+  float vein=pow(w,7.)*.8+pow(v,9.)*.5;vec3 alb=mix(vec3(.030,.0018,.0018),vec3(.085,.0045,.0042),smoothstep(.3,.8,n3(vP*1.1+5.)));alb=mix(alb,vec3(.007,.0005,.001),clamp(vein,0.,.8));
   float f=pow(1.-max(dot(N,V),0.),4.);vec3 To=torch(vP,N,0.),Th=torch(vP,N,.75);
-  vec3 c=alb*(L*(up*1.9+.35)+To)+vec3(.34,.014,.008)*(Th*.6+L*.6)*(1.-vein)*(.35+.65*(1.-abs(dot(N,V)))); // light goes in a little way and comes back red
+  vec3 c=alb*(L*(up*1.9+.35)+To)+vec3(.030,.0014,.0011)*(Th*.6+L*.6)*(1.-vein)*(.35+.65*(1.-abs(dot(N,V)))); // light goes in a little way and comes back red
   vec3 R=reflect(-V,N);float F=.055+.60*f;c=c*(1.-F)+F*env(vP,R,.03)+(.06+.5*f)*glint(vP,R,90.)*vec3(1.,.9,.85);
   o=vec4(c,1.);}`;
 // The centipede: the same few pieces drawn many times. iA is the light where each piece is
