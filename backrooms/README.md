@@ -99,9 +99,9 @@ three seconds of microphone, recorded only when something hurts you, kept in you
 
 **Money.** The board at camp pays $1 for each room nobody else had handed in, $10 for closing off a wrong place, and $15 for stopping a bad patch of rain. Finished jobs pay everyone in the building; rooms pay whoever brings them in. Money and supplies survive you.
 
-**The shop.** A shelf in camp with SHOP over it. Look at a thing and press E to buy it. The number keys use what you have: **1** a bottle ($2), **2** a door wedge ($5: shuts the door you face and holds it against everything, you included, for 20 seconds), **3** a ladder ($30: up to about five metres, to a high doorway, a ledge or a hole in the ceiling; 3 again beside it takes it back; creatures don't use it), **4** the floodlight ($20: lights a whole room).
+**The shop.** A shelf in camp with SHOP over it. Look at a thing and press E to buy it. The number keys use what you have: **1** a bottle ($2), **2** a door wedge ($5: shuts the door you face and holds it against everything, you included, for 20 seconds), **3** a ladder ($30: up to about five metres, to a high doorway, a ledge or a hole in the ceiling; 3 again beside it takes it back; creatures don't use it), **4** the floodlight ($20: lights a whole room), **5** the lure ($10: a cardboard person that talks nonsense out loud where you stand it. Creatures within about 40 metres come for it, and the first to reach it knocks it over and breaks it).
 
-**Stopping the rain.** Every other job is a room where the rain is coming in and will not stop by itself. Pick the device up from the shop shelf, carry it there, and press **5** in that room. It takes about fifteen seconds and it is loud.
+**Stopping the rain.** Every other job is a room where the rain is coming in and will not stop by itself. Pick the device up from the shop shelf, carry it there, and press **6** in that room. It takes about fifteen seconds and it is loud.
 
 **Throwing.** Bottles, vases and canisters turn up now and then. E picks one up, click throws it, E puts it down. It is loud where it lands, and creatures within about 30 metres that are not already watching somebody go and look. Glass breaks. A canister can be picked up and thrown again.
 

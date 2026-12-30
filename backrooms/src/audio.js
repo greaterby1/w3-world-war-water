@@ -8,7 +8,7 @@ export { count } from './sound/place.js';
 // Everything out there that has a throat
 export { warn, growl, hiss, gurgle, mumble, crackle, wail, blast, inhale, voice, tick, stomp, retch, spew } from './sound/creatures.js';
 // Staff, friends and you: voices that belong to somebody
-export { shout, shriek, ow, whimper, person, awake, meter, decode, again, speaking } from './sound/people.js';
+export { shout, babble, shriek, ow, whimper, person, awake, meter, decode, again, speaking } from './sound/people.js';
 // The place itself: doors, lamps, machines, things falling, and what you hear from far away
 export { plip, buzz, bang, scratch, thud, distant, wrong, gate, beep, lamp, shot, smash, clank, clang, chirp } from './sound/building.js';
 // What you hear from yourself: feet, cloth, the camera, and being hurt
