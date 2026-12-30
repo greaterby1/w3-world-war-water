@@ -94,6 +94,10 @@ can find the marks, and what you became.
 look away, and turns round if you get near. Every 30 to 70 seconds it makes the sound you made when you were hurt. Press *Let it learn your voice* on the menu and that is your real voice:
 three seconds of microphone, recorded only when something hurts you, kept in your browser. With friends and your microphone on, their games get the recording too. Otherwise the voice is made up.
 
+**Throwing.** Bottles, vases and canisters turn up now and then. E picks one up, click throws it, E puts it down. It is loud where it lands, and creatures within about 30 metres that are not already watching somebody go and look. Glass breaks. A canister can be picked up and thrown again.
+
+**What they can see.** 120 degrees in front of them, and nothing outside that. From behind they have to hear you or be close enough to touch.
+
 E or click opens doors, and hides you in lockers and wardrobes. Get in unseen and they will search, then leave. Get in while one is
 watching and it will drag you out. Crouching still under a desk hides you too, though not as well.
 

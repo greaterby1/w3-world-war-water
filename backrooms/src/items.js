@@ -1,5 +1,5 @@
 // What people left lying about, and the places where the building got it wrong.
-import { PROPS, FOOT, M, box, cyl, ghost, pad, tube } from './props.js'; import { hash, hash01, rng } from './rng.js';
+import { PROPS, FOOT, CARRY, M, box, cyl, ghost, pad, tube } from './props.js'; import { hash, hash01, rng } from './rng.js';
 const WHITE = [.78, .78, .76], DARK = [.05, .05, .055], STEEL = [.42, .43, .44], OAK = [.62, .49, .34], CARD = [.50, .38, .25];
 const CLO = [[.16, .19, .25], [.36, .33, .27], [.13, .20, .16], [.40, .36, .22], [.22, .20, .24], [.44, .42, .39]], KID = [[.62, .50, .12], [.14, .32, .50], [.17, .40, .22], [.56, .33, .12], [.62, .60, .54]];
 const ring = (r, y, n = 14, a0 = 0) => Array.from({ length: n + 1 }, (_, i) => [Math.cos(a0 + i / n * 6.2832) * r, y, Math.sin(a0 + i / n * 6.2832) * r]);
@@ -11,6 +11,9 @@ const ITEMS = {
   clothes(v) { return [lump(0, 0, .55, .12, .5, CLO[v % 6], v), lump(.16, .12, .4, .10, .34, CLO[(v + 2) % 6], v + 4), tube([[-.2, .03, .1], [-.34, .025, .2], [-.38, .02, .36]], [.05, .045, .035], M.fabric, CLO[v % 6], 7)]; },
   mattress(v) { return [box(0, 0, 0, .92, .17, 1.92, M.fabric, [.60, .58, .52]), lump(-.05, .25, .95, .32, 1.35, CLO[(v + 1) % 6], v, .03), pad(0, .17, -.74, .56, .12, .34, M.fabric, [.70, .69, .65], (a, b) => [a * .27, .235 + .03 * (1 - a * a), -.74 + b * .16], .055)]; },
   bottle(v) { const c = v & 1 ? [.30, .42, .44] : [.16, .24, .14]; return v % 3 ? [cyl(0, 0, 0, .034, .19, M.plastic, c), tube([[0, .19, 0], [0, .225, 0], [0, .26, 0]], [.034, .016, .013], M.plastic, c, 8), cyl(0, .258, 0, .015, .018, M.plastic, WHITE)] : [tube([[-.10, .035, 0], [.08, .035, 0], [.12, .035, 0], [.16, .035, 0]], [.034, .034, .015, .013], M.plastic, c, 9)]; },
+  vase(v) { const c = [[.52, .50, .45], [.16, .25, .31], [.36, .17, .11], [.24, .30, .22]][v % 4]; return [tube([[0, .004, 0], [0, .05, 0], [0, .12, 0], [0, .185, 0], [0, .235, 0], [0, .265, 0], [0, .29, 0]], [.046, .066, .084, .066, .034, .032, .046], M.tile, c, 14)]; },
+  canister(v) { const c = [[.40, .10, .07], [.20, .28, .22], [.46, .47, .46], [.44, .34, .09]][v % 4]; return [cyl(0, 0, 0, .064, .225, M.metal, c), tube([[0, .22, 0], [0, .245, 0], [0, .262, 0]], [.063, .046, .020], M.metal, c, 12), cyl(0, .258, 0, .016, .026, M.metal, STEEL), tube([[-.028, .290, 0], [.028, .290, 0]], .008, M.plastic, DARK, 6), cyl(0, .085, 0, .0650, .035, M.plastic, WHITE)]; },
+  shards(v) { const c = v < 50 ? (v & 1 ? [.30, .42, .44] : [.16, .24, .14]) : [[.52, .50, .45], [.16, .25, .31], [.36, .17, .11], [.24, .30, .22]][(v - 50) % 4], p = []; for (let i = 0; i < 17; i++) { const a = i * 2.4 + v, r = .03 + (i * 7 % 11) * .034, s = .012 + (i * 5 % 7) * .006; p.push(box(Math.sin(a) * r, .001, Math.cos(a) * r, s * 1.7, .004 + (i % 4) * .004, s, M.tile, c, { yaw: a * 1.9 })); } return p; },
   cans(v) { const p = [], n = 2 + v % 4; for (let i = 0; i < n; i++) p.push(cyl(Math.sin(i * 2.4 + v) * .09 * (i ? 1 : 0), i === n - 1 && n > 3 ? .11 : 0, Math.cos(i * 2.4 + v) * .09 * (i ? 1 : 0), .037, .11, M.metal, i % 2 ? [.55, .54, .50] : [.42, .45, .38])); return p; },
   books(v) { const p = []; let y = 0; for (let i = 0; i < 3 + v % 4; i++) { const h = .018 + (i * 7 + v) % 4 * .009, c = CLO[(i + v) % 6]; p.push(box(0, y, 0, .15 + (i + v) % 3 * .02, h, .22, M.ply, c, { yaw: Math.sin(i * 9 + v) * .35 })); y += h + .001; } return p; },
   phone(v) { const c = v & 1 ? [.60, .57, .48] : [.09, .09, .095], p = [box(0, 0, 0, .20, .05, .22, M.plastic, c), box(.03, .05, .02, .10, .006, .12, M.plastic, DARK)], off = v % 3 === 0; const h = off ? [.26, .03, .20] : [0, .085, -.07]; p.push(tube([[h[0] - .10, h[1] - (off ? 0 : .012), h[2]], [h[0] - .07, h[1] + .008, h[2]], [h[0] + .07, h[1] + .008, h[2]], [h[0] + .10, h[1] - (off ? 0 : .012), h[2]]], [.027, .016, .016, .027], M.plastic, c, 8)); const cd = []; for (let i = 0; i <= 26; i++) { const t = i / 26; cd.push([-.10 + (h[0]) * t + Math.cos(i * 1.6) * .012, .022 + Math.abs(Math.sin(i * 1.6)) * .014, .04 + (h[2] - .04) * t + (off ? .09 : .16) * Math.sin(t * 3.1)]); } p.push(tube(cd, .004, M.plastic, c, 4)); p.push(tube([[0, .02, -.11], [.05, .006, -.4], [-.12, .006, -.8], [.02, .006, -1.25]], .004, M.plastic, c, 4)); return p; },
@@ -41,7 +44,7 @@ Object.assign(PROPS, ITEMS); Object.assign(FOOT, { mattress: [.95, 1.95], tv: [.
 
 // ---- scattering. ctx: { H, ceil, inside, free, hang, wall }
 export function scatter(R, q, { H, inside, free, hang, roomy }) {
-  if (R.camp || R.kind === 'corridor' && q.p(.55)) return; const cl = R.D === 'classic', put = (k, x, z, yaw, o = {}) => { R.props.push({ k, x, z, y: H(x, z), yaw, s: 1, v: q.i(0, 97), rad: .3, ...o }); return R.props[R.props.length - 1]; };
+  if (R.camp || R.kind === 'corridor' && q.p(.55)) return; const cl = R.D === 'classic', put = (k, x, z, yaw, o = {}) => { if (k === 'bottle' && hash01(Math.round(x * 97), Math.round(z * 97), 507) > .12) k = 'cans'; /* a whole bottle is worth something */ R.props.push({ k, x, z, y: H(x, z), yaw, s: 1, v: q.i(0, 97), rad: .3, ...o }); return R.props[R.props.length - 1]; };
   const level = (x, z, r) => Math.abs(H(x + r, z) - H(x - r, z)) + Math.abs(H(x, z + r) - H(x, z - r)) < .07, spot = (rad, near = 0, nx, nz) => { for (let t = 0; t < 26; t++) { let x = near ? nx + q.r(-near, near) : q.r(R.x0, R.x1), z = near ? nz + q.r(-near, near) : q.r(R.z0, R.z1); if (free(x, z, rad) && level(x, z, rad)) return { x, z }; } return null; };
   const side = rad => { for (let t = 0; t < 20; t++) { const e = q.pick(R.edges), s = q.r(rad + .1, Math.max(rad + .11, e.len - rad - .1)), x = e.ax + e.ux * s + e.nx * (rad + .05), z = e.az + e.uz * s + e.nz * (rad + .05); if (s < e.len - rad && free(x, z, rad) && level(x, z, rad)) return { x, z, e, yaw: Math.atan2(e.nx, e.nz) }; } return null; };
   const few = (list, n, c, r) => { for (let i = 0; i < n; i++) { const s = spot(.16, r, c.x, c.z); if (s) put(q.pick(list), s.x, s.z, q.r(0, 6.28), { rad: .16 }); } };
@@ -63,6 +66,12 @@ export function scatter(R, q, { H, inside, free, hang, roomy }) {
   }
   { const n = Math.min(4, Math.floor(R.area / 26) + (q.p(cl ? .2 : .5) ? 1 : 0)), L = { office: ['books', 'bag', 'cable', 'bottle', 'bin', 'fan', 'boxes', 'umbrella', 'tiles', 'papers', 'trolley'], home: ['shoe', 'books', 'toys', 'clothes', 'fan', 'bottle', 'vacuum', 'radio'], warren: ['shoe', 'trolley', 'bag', 'cans', 'papers', 'umbrella', 'tiles', 'wet'], shaft: ['cable', 'reel', 'steps', 'tiles', 'bottle', 'cone', 'bag'], classic: ['bottle', 'shoe', 'tiles', 'papers', 'cans'], blank: ['shoe', 'umbrella', 'suitcase', 'phone', 'cone'] }[R.D] || ['bottle']; for (let i = 0; i < n; i++) if (q.p(cl ? .3 : .55)) { const s = spot(.3), k = q.pick(L); if (s) put(k, s.x, s.z, q.r(0, 6.28), { rad: ['steps', 'trolley'].includes(k) ? .5 : .26 }); } }
   if (R.D === 'home' ? q.p(.5) : q.p(.08)) for (let i = 0; i < q.i(1, 5); i++) hang('frame', 1.25 + q.r(-.08, .28), .45);
+}
+
+// once in a while, something you could throw
+export function loose(R, q, { H, free }) {
+  if (R.camp || R.area < 6 || !q.p(.055)) return; const k = q.w({ bottle: 4, vase: 3, canister: 3 }), r = CARRY[k][0] + .06;
+  for (let t = 0; t < 30; t++) { const e = q.pick(R.edges), a = t < 18 && e.len > 1, s = a ? q.r(.4, e.len - .4) : 0, x = a ? e.ax + e.ux * s + e.nx * (r + .06) : q.r(R.x0, R.x1), z = a ? e.az + e.uz * s + e.nz * (r + .06) : q.r(R.z0, R.z1); if (!free(x, z, r) || Math.abs(H(x + r, z) - H(x - r, z)) + Math.abs(H(x, z + r) - H(x, z - r)) > .05) continue; R.props.push({ k, x, z, y: H(x, z), yaw: q.r(0, 6.28), s: 1, v: k === 'bottle' ? q.pick([1, 4]) : q.i(0, 39), rad: r }); return; }
 }
 
 // ---- wrong places. Whole stretches of the building, a dozen rooms or so, where it lost its place

@@ -51,6 +51,7 @@ export function makeNet(X) { // X: what it needs from the rest of the game
     d(q, d) { if (Array.isArray(d)) for (const a of d.slice(0, 400)) if (Array.isArray(a) && typeof a[0] === 'string' && a[0].length < 40) door(a[0], num(a[1], 0, 2)); },
     s(q, d) { if (Array.isArray(d)) for (const i of d.slice(0, 3000)) if (typeof i === 'string' && RID.test(i)) { spent.add(i); told.add(i); } },
     i(q, d) { if (Array.isArray(d)) X.carry().got(d, num, q); },
+    th(q, d) { if (!Array.isArray(d) || performance.now() - (q.tt || -1e9) < 120) return; q.tt = performance.now(); X.carry().tossed(d, num, roomOf(d[8])); },
     c(q, d) { const s = text(d, 160); if (s) X.chat(q, s); },
     l(q, d) { const R = roomOf(d?.[0]); if (R) X.leak(R, num(d[1], 5, 200, 90)); },
     x(q, d) { if (typeof d?.[0] === 'string') change(d[0], num(d[1], 0, 5)); },
@@ -72,6 +73,7 @@ export function makeNet(X) { // X: what it needs from the rest of the game
   N.shot = (o, e) => { if (room && o.net) say('shot', [o.nid, r2(e.x), r2(e.z)], o.net); };
   N.power = (id, on) => { if (room) say('b', [id, on ? 1 : 0]); };
   N.board = l => { if (room) for (let i = 0; i < l.length; i += 900) say('bd', l.slice(i, i + 900)); };
+  N.toss = a => { if (room) say('th', a); };
   N.item = a => { if (room) say('i', a); };
   N.edit = (id, n) => { if (room) say('x', [id, n]); }; N.leak = (R, life) => { if (room) say('l', [R.id, Math.round(life)]); }; N.job = () => { if (room) say('j', X.jobs.pack()); }; N.killed = (o, by) => { if (room && o.net) say('k', [o.nid, by.kind, r2(by.x), r2(by.z)], o.net); };
   N.chat = s => { s = text(s, 160); if (s && room) say('c', s); return s; }; N.hello = () => { if (room) hello(); };
