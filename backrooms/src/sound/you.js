@@ -4,6 +4,7 @@ import { C, N, R, chain, dry, filt, gain, lastOut, noiseB, now, out, ready, src 
 
 export function step(mat, sp, wet, a) { // footsteps are the main instrument: hard floors ring, carpet swallows
   if (a && beyond(a, 24)) return; if (!ready) return; const t = now() + .005, v = (.26 + sp * .15) * (.85 + R() * .3) * FEET, d = a ? place(a, .8, 0, .9).g : out; const soft = mat === 1;
+  if (a && !wet && beyond(a, 9)) { burst(d, t, 'lowpass', soft ? 420 : 1700 + R() * 500, .7, v * (soft ? .40 : .52), .002, .07); return; } // from the next room only the thump of it arrives, and there may be a dozen people walking
   if (wet) { burst(d, t, 'bandpass', 900 + R() * 500, 1.2, v * .5, .01, .16); burst(d, t + .05, 'highpass', 2500, .7, v * .14, .02, .12); }
   ping(d, t, soft ? 85 : 120 + R() * 20, v * (soft ? .28 : .32), soft ? .07 : .06, 'sine', 48); burst(d, t, 'lowpass', soft ? 420 : 1500 + R() * 500, .7, v * (soft ? .28 : .34), .002, soft ? .07 : .045);
   if (!soft) burst(d, t + .001, 'bandpass', 2600 + R() * 900, 1.6, v * (mat === 4 ? .08 : .17), .001, .02); burst(d, t + .075 + R() * .02, soft ? 'lowpass' : 'bandpass', soft ? 500 : 1900, .9, v * .13, .012, .05); if (mat === 4 && R() < .07) ping(d, t + .04, 310 + R() * 160, .035, .22, 'triangle', 260); }
