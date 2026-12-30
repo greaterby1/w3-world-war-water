@@ -490,6 +490,7 @@ export function edit(R, n) {
     else if (k === 'tint') R.wall = R.wall.map((v, c) => v * r.r(.86, 1.03)); else if (k === 'up') { p.up = 1; p.y = ceilY(R, p.x, p.z) - .001; }
   }
 }
+const ROUND = [[0, 0], [0, -1], [-1, 0], [1, 0], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]];
 export class World {
   constructor() { this.m = new Map(); this.edits = {}; this.lit = {}; this.taken = {}; this.loose = new Map(); }
   // things people have carried off: which ones are gone from where the building put them, and what now stands in each room
@@ -497,8 +498,9 @@ export class World {
   take(id, i) { const L = this.taken[id] ||= []; if (!L.includes(i)) L.push(i); const p = id.split(','), c = this.m.get(p[0] + ',' + p[1]), R = c?.byId.get(id); if (R?.props[i]) { R.props[i].gone = 1; this.fresh(R); } }
   dressed(R) { for (const i of this.taken[R.id] || []) if (R.props[i]) R.props[i].gone = 1; R.loose = this.loose.get(R.id); }
   settle(R) { const n = this.edits['h' + R.id]; if (n || R.hm) { R.hm = n; furnish(R, n, (R, x, z, m) => inside(R, x, z, m) && !(R.hole && inHole(R.hole, x, z, .9)), floorY); this.fresh(R); } }
-  reroll(id, n) { if (id[0] === 'h') { this.edits[id] = n; const q = id.slice(1).split(','), R = this.m.get(q[0] + ',' + q[1])?.byId.get(id.slice(1)); if (R) this.settle(R); return; } const p = id.split(','), k = p[0] + ',' + p[1]; this.edits[id] = n; delete this.taken[id]; /* it remembers how it was */ const old = this.m.get(k); if (!old) return; const fresh = genChunk(+p[0], +p[1]).byId.get(id), R = old.byId.get(id); edit(fresh, n); for (const f of ['props', 'lights', 'wall', 'L0', 'sup']) R[f] = fresh[f]; if (R.pw) power(R, this.lit[R.pw]); R.occ = R.grid = R.amb = R.gl = R.dir = undefined; this.settle(R); }
-  chunk(i, j) { const k = i + ',' + j; let c = this.m.get(k); if (!c) { c = genChunk(i, j); this.m.set(k, c); for (const R of c.rooms) { if (this.edits[R.id]) edit(R, this.edits[R.id]); if (R.pw) power(R, this.lit[R.pw]); this.settle(R); this.dressed(R); } } return c; }
+  reroll(id, n) { if (id[0] === 'h') { this.edits[id] = n; const q = id.slice(1).split(','), R = this.m.get(q[0] + ',' + q[1])?.byId.get(id.slice(1)); if (R) this.settle(R); return; } const p = id.split(','), k = p[0] + ',' + p[1]; this.edits[id] = n; delete this.taken[id]; /* it remembers how it was */ const old = this.m.get(k), R = old?.byId.get(id); if (!R) return; /* not built yet, or a room that isn't in this building at all */ const fresh = genChunk(+p[0], +p[1]).byId.get(id); if (!fresh) return; edit(fresh, n); for (const f of ['props', 'lights', 'wall', 'L0', 'sup']) R[f] = fresh[f]; if (R.pw) power(R, this.lit[R.pw]); R.occ = R.grid = R.amb = R.gl = R.dir = undefined; this.settle(R); }
+  chunk(i, j) { return this.m.get(i + ',' + j) || this.adopt(genChunk(i, j)); }
+  adopt(c) { const k = c.ci + ',' + c.cj; { this.m.set(k, c); for (const R of c.rooms) { if (this.edits[R.id]) edit(R, this.edits[R.id]); if (R.pw) power(R, this.lit[R.pw]); this.settle(R); this.dressed(R); } } return c; }
   power(id, on) { this.lit[id] = on ? 1 : 0; const [i, j] = id.slice(1).split(',').map(Number), out = []; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const c = this.m.get((i + a) + ',' + (j + b)); if (c) for (const R of c.rooms) { if (R.pw === id) { power(R, on); this.settle(R); out.push(R); } R.amb = R.gl = R.dir = undefined; } } return out; }
   room(id) { const p = id.split(','); return this.chunk(+p[0], +p[1]).byId.get(id); }
   other(R, o) {
@@ -506,6 +508,6 @@ export class World {
     if (o.nb === undefined) { const [ax, i, j] = o.id.slice(1).split(',').map(Number), here = R.ci === i && R.cj === j, c = here ? (ax ? this.chunk(i - 1, j) : this.chunk(i, j - 1)) : this.chunk(i, j); o.nb = null; for (const q of c.rooms) if (q.opens.some(k => k.id === o.id)) { o.nb = q.id; break; } }
     return o.nb ? this.room(o.nb) : null;
   }
-  at(x, z, y) { let best = null; const i = Math.floor(x / S), j = Math.floor(z / S); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const R of this.chunk(i + a, j + b).rooms) if (inside(R, x, z, 0)) { if (y === undefined) { if (!R.lev) return R; } else if (floorY(R, x, z) < y + .8 && (!best || R.base > best.base)) best = R; } return best; }
-  prune(x, z, d, keep) { for (const [k, c] of this.m) if (!keep?.has(c) && Math.hypot((c.ci + .5) * S - x, (c.cj + .5) * S - z) > d) this.m.delete(k); }
+  at(x, z, y) { let best = null; const i = Math.floor(x / S), j = Math.floor(z / S); for (const [a, b] of ROUND) { if (best) return best; /* blocks do not overlap: once one has it, the others need not even be built */ for (const R of this.chunk(i + a, j + b).rooms) if (inside(R, x, z, 0)) { if (y === undefined) { if (!R.lev) return R; } else if (floorY(R, x, z) < y + .8 && (!best || R.base > best.base)) best = R; } } return best; }
+  prune(x, z, d, keep) { for (const [k, c] of this.m) if (k !== '0,0' && !keep?.has(c) && Math.hypot((c.ci + .5) * S - x, (c.cj + .5) * S - z) > d) this.m.delete(k); }
 }
