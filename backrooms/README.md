@@ -127,7 +127,8 @@ Rooms you have left may not be quite the same when you return.
 | `src/map.js` | The map and the camp's screen |
 | `src/shots.js`, `src/book.js` | The camera's pictures and film, and the notebook they go in |
 | `src/ragdoll.js` | What happens to a scout who doesn't make it |
-| `src/audio.js` | Room tone, footsteps, distant sounds, rain, voices |
+| `src/audio.js` | The list of every sound the game can ask for |
+| `src/sound/` | The sounds: `engine` (sound card, tools), `room` (echo, tone), `place` (distance, one mouth per creature), `creatures`, `people`, `building`, `you`, `rain` |
 | `src/main.js` | Streaming, visibility, movement, inhabitants, and the director that paces events |
 
 Add `?seed=123` to the address for a fixed building (progress is not saved), and `?relay=wss://...` to use a relay of your own.
