@@ -143,13 +143,13 @@ export const fleshVS = /* glsl */`
 in vec4 aW; in vec2 aC; uniform mat4 uB[24]; out vec3 vN,vP,vR; out vec2 vC;
 void main(){mat4 m=uB[int(aW.x)]*aW.z+uB[int(aW.y)]*aW.w;vec4 w=m*vec4(position,1.);vN=mat3(m)*normal;vP=w.xyz;vR=position;vC=aC;gl_Position=projectionMatrix*viewMatrix*w;}`;
 export const fleshFS = COMMON + AMB + /* glsl */`
-in vec3 vN,vP,vR; in vec2 vC; out vec4 o; uniform float uKind,uVar,uSoak; uniform vec4 uEy[3];
+in vec3 vN,vP,vR; in vec2 vC; out vec4 o; uniform float uKind,uVar,uSoak,uSuit; uniform vec4 uEy[3];
 void main(){vec3 N=normalize(vN),V=normalize(cameraPosition-vP);vec3 r=vR;bool cl=uKind==1.||uKind==4.||uKind==10.;
   bool hard=vC.x>1.5||uKind==12.;vec2 vD=hard?vec2(0.):vC;
   float pore=n3(r*150.),fold=n3(r*vec3(70.,26.,26.)),fold2=n3(r*vec3(24.,80.,24.)+9.),lump=n3(r*17.+3.);float near=smoothstep(7.,1.5,length(cameraPosition-vP));
   vec3 g=vec3(n3(r*58.),n3(r*58.+19.),n3(r*58.+43.))-.5;vec3 g2=vec3(fold,fold2,n3(r*vec3(30.,30.,85.)+5.))-.5;if(!hard)N=normalize(N+(g*.20+g2*.34)*(cl?.35:1.)*mix(.35,1.,near));
   float tight=clamp(-vD.y,0.,1.),crease=clamp(vD.y,0.,1.);float bl=n3(r*4.6),bl2=n3(r*9.+30.),vein=smoothstep(.045,.0,abs(n3(r*13.+lump*.6)-.5))*smoothstep(.35,.6,bl2);
-  float fo=1.;vec3 a,glowing=vec3(0.);if(uKind==10.){float uv=mod(uVar,4.),lost=step(3.5,uVar)*uSoak*smoothstep(-.01,.045,r.z);float mt=floor(vC.x+.004),pa=vC.y;fo=mt>9.5?clamp((vC.x-mt)/.96,0.,1.):1.;r.y+=mt>15.5?.10:0.;float ax=abs(r.x);vec3 st=uv<.5?vec3(.56,.36,.035):uv<1.5?vec3(.55,.235,.065):uv<2.5?vec3(.40,.45,.115):vec3(.47,.46,.41);if(uVar>7.5)st=vec3(.17,.185,.135);vec3 sk=uv<.5?vec3(.46,.33,.26):uv<1.5?vec3(.17,.10,.07):uv<2.5?vec3(.40,.27,.19):vec3(.27,.165,.11),hr=uv<.5?vec3(.05,.035,.025):uv<1.5?vec3(.018):uv<2.5?vec3(.13,.075,.035):vec3(.025,.02,.018);
+  float fo=1.;vec3 a,glowing=vec3(0.);if(uKind==10.){float uv=mod(uVar,4.),lost=step(3.5,uVar)*uSoak*smoothstep(-.01,.045,r.z);float mt=floor(vC.x+.004),pa=vC.y;fo=mt>9.5?clamp((vC.x-mt)/.96,0.,1.):1.;r.y+=mt>15.5?.10:0.;float ax=abs(r.x);vec3 st=uv<.5?vec3(.56,.36,.035):uv<1.5?vec3(.55,.235,.065):uv<2.5?vec3(.40,.45,.115):vec3(.47,.46,.41);if(uSuit>3.5)st=uSuit<4.5?vec3(.42,.035,.032):uSuit<5.5?vec3(.035,.125,.38):uSuit<6.5?vec3(.18,.075,.30):vec3(.52,.17,.27);else if(uSuit>-.5)st=uSuit<.5?vec3(.56,.36,.035):uSuit<1.5?vec3(.55,.235,.065):uSuit<2.5?vec3(.40,.45,.115):vec3(.47,.46,.41);if(uVar>7.5)st=vec3(.17,.185,.135);vec3 sk=uv<.5?vec3(.46,.33,.26):uv<1.5?vec3(.17,.10,.07):uv<2.5?vec3(.40,.27,.19):vec3(.27,.165,.11),hr=uv<.5?vec3(.05,.035,.025):uv<1.5?vec3(.018):uv<2.5?vec3(.13,.075,.035):vec3(.025,.02,.018);
     if(mt<9.5)a=mt<2.5?vec3(.046,.044,.041):mt<3.5?vec3(.060,.060,.058):mt<4.5?vec3(.075)*(.35+.65*step(.4,fract(length(vec2(ax-.052,r.y-1.633))*260.))):mt<5.5?vec3(.032,.031,.030):mt<6.5?vec3(.24,.235,.22):mt<7.5?vec3(.10):vec3(.01);
     else if(mt<12.5){a=st*(.84+.28*bl)*(1.-.30*smoothstep(.48,.85,bl2)*smoothstep(1.0,.30,r.y));float ink=0.,sm=0.;
       if(mt<10.5){if(r.z>0.&&r.y>.86&&r.y<1.50){float yy=r.y;sm=smoothstep(.0030,.0010,abs(r.x-.030));if(yy>.93){vec2 sn=vec2(r.x-.010,mod(yy,.085)-.0425);ink=smoothstep(.0062,.0050,length(sn));}
