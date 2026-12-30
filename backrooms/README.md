@@ -97,6 +97,12 @@ can find the marks, and what you became.
 **The turned one.** A pioneer or a scout the rain has finished with. Whatever killed them takes them by the ankles and drags them back to the rain, and some time later the same body gets up out of it. From behind it is one of you. It keeps to the dark and comes up on you backwards, so that all you ever see is its back. Once you have seen it, it stands perfectly still. Get near and it turns on you. Walk round until it can see you and it comes, because it knows you saw it. Leave, and after a few seconds it turns round: if you are gone, it has lost you. If you are still there, it has not. Every 30 to 70 seconds it makes the sound you made when you were hurt. Press *Let it learn your voice* on the menu and that is your real voice:
 three seconds of microphone, recorded only when something hurts you, kept in your browser. With friends and your microphone on, their games get the recording too. Otherwise the voice is made up.
 
+**Money.** The board at camp pays $1 for each room nobody else had handed in, $10 for closing off a wrong place, and $15 for stopping a bad patch of rain. Finished jobs pay everyone in the building; rooms pay whoever brings them in. Money and supplies survive you.
+
+**The shop.** A shelf in camp with SHOP over it. Look at a thing and press E to buy it. The number keys use what you have: **1** a bottle ($2), **2** a door wedge ($5: shuts the door you face and holds it against everything, you included, for 20 seconds), **3** a ladder ($30: up to about five metres, to a high doorway, a ledge or a hole in the ceiling; 3 again beside it takes it back; creatures don't use it), **4** the floodlight ($20: lights a whole room).
+
+**Stopping the rain.** Every other job is a room where the rain is coming in and will not stop by itself. Pick the device up from the shop shelf, carry it there, and press **5** in that room. It takes about fifteen seconds and it is loud.
+
 **Throwing.** Bottles, vases and canisters turn up now and then. E picks one up, click throws it, E puts it down. It is loud where it lands, and creatures within about 30 metres that are not already watching somebody go and look. Glass breaks. A canister can be picked up and thrown again.
 
 **What they can see.** 120 degrees in front of them, and nothing outside that. From behind they have to hear you or be close enough to touch. A sound that is close brings them. One a little further off makes them stop, turn and look your way. Crouching doesn't.
@@ -108,7 +114,7 @@ A shut door holds hiders and hounds, who bang and scratch at it. The stalker, fa
 time. Standing against the door makes it last about twice as long.
 
 F is the flashlight. Their eyes shine back in it. None of them see well in the dark, so standing still or ducking
-with the light off can hide you, but they can all hear you run, and a lit flashlight can be seen from across a room.
+with the light off can hide you, but they can all hear you run, and with a flashlight or floodlight on they see you as if you stood under a lamp.
 
 Rooms you have left may not be quite the same when you return.
 
@@ -117,6 +123,7 @@ Rooms you have left may not be quite the same when you return.
 | `src/gen.js` | The plan: cuts an infinite lattice into convex rooms, doors, slopes, light and furniture |
 | `src/trace.js`, `src/bake.js` | Ray tracer and lightmap baker, run per room in web workers |
 | `src/shaders.js` | Materials, floor reflections, both kinds of red, film grade |
+| `src/supplies.js` | Money, the shop shelf, wedges, ladders and the rain device |
 | `src/body.js` | The bodies: meshed from distance fields, animated without keyframes |
 | `src/sculpt.js`, `src/wire.js` | Creature anatomy, and the tangle |
 | `src/kill.js` | What each of them does when it catches you |

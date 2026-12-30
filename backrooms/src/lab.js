@@ -13,7 +13,7 @@ Object.assign(PROPS, {
   crate(v) { const c = [OLIVE, [.25, .25, .245], [.36, .30, .20]][v % 3], p = [box(0, 0, 0, .86, .44, .52, M.plastic, c), box(0, .44, 0, .88, .05, .54, M.plastic, c.map(q => q * .8))]; for (const s of [-1, 1]) p.push(box(s * .28, .36, .268, .06, .10, .02, M.metal, STEEL), box(s * .435, .24, 0, .02, .04, .18, M.metal, DARK)); return p; },
   pipes(v) { const p = []; for (let i = 0; i < 4; i++) p.push(tube([[-3, -.16 - (i % 2) * .05, (i - 1.5) * .17], [3, -.16 - (i % 2) * .05, (i - 1.5) * .17]], [.055, .034, .046, .026][i], M.metal, [GREY, STEEL, RED, STEEL][i], 8)); for (const x of [-2, 0, 2]) p.push(box(x, -.26, 0, .04, .03, .80, M.metal, DARK), box(x, -.26, .39, .02, .26, .02, M.metal, DARK), box(x, -.26, -.39, .02, .26, .02, M.metal, DARK)); return p; },
 });
-Object.assign(FOOT, { cot: [.74, 1.92], crate: [.88, .54], guns: [1.3, .34] });
+Object.assign(FOOT, { cot: [.74, 1.92], crate: [.88, .54], guns: [1.3, .34], shop: [2.44, .5] });
 const lamp = (x, z, y, ux, uz, hl, hw, L, v = 1) => ({ x, z, y, ux, uz, hl, hw, v, L });
 const plain = (R, wm, wall, fm, fc, cc) => { R.props = []; R.lights = []; R.wrong = ''; R.flick = false; R.shut = false; R.sup = null; R.mode = 'on'; R.wm = wm; R.wall = wall; R.fm = fm; R.fc = fc; R.cm = M.plaster; R.cc = cc; R.leak = R.fluid = R.old = null; R.nest = R.lost = R.figure = false; };
 const work = (R, p) => { const nx = Math.sin(p.yaw), nz = Math.cos(p.yaw), d = { console: .92, rack: .74, probe: .72 }[p.k]; return { x: p.x + nx * d, z: p.z + nz * d, lx: p.x, lz: p.z, ly: p.y + { console: 1.0, rack: 1.35, probe: 1.25 }[p.k], yaw: Math.atan2(-nx, -nz), k: p.k }; };
