@@ -12,24 +12,26 @@ export function H(x, z) { // one continuous ground, shared by every room, so doo
 const H1 = H;
 const corner = (i, j) => [i * S + (hash01(i, j, 11) - .5) * 9, j * S + (hash01(i, j, 12) - .5) * 9];
 
-const TYPES = { office: 24, warren: 13, home: 11, shaft: 8, blank: 11, classic: 18, archive: 10, hotel: 11, market: 9 }, ROOMY = 1.265;
+// How much there is of each kind of place. w: how often one is picked. size: how far across, against the rest. start: the two that are always there, at the door.
+// land: blocks (36 m) from the middle of one country to the next. tools/map.html moves these about and shows what comes of it
+export const TUNE = { land: 8, w: { office: 24, warren: 13, home: 11, shaft: 8, blank: 11, classic: 18, archive: 10, hotel: 11, market: 9 }, size: {}, start: { office: 1, classic: 1 }, bare: false };
+export const retune = () => lands.clear(); const ROOMY = 1.265;
 // Each kind of place is a country of its own: a couple of minutes to cross on foot, longer once you count the corners. The door opens into
 // the offices, and the famous rooms are always east of there. Inside a country the paint and the carpet change from wing to wing
-export const LAND = 8;
 export function district(ci, cj) {
   let c = cellOf(ci, cj); if (![[1, 0], [0, 1], [-1, 0], [0, -1]].some(([a, b]) => { const q = cellOf(ci + a, cj + b); return q[0] === c[0] && q[1] === c[1]; })) c = cellOf(ci + 1, cj); // no block on its own
   return { type: kindOf(c[0], c[1]), h: hash(c[0], c[1], 23, hash(Math.floor(ci / 3), Math.floor(cj / 3), 24)) };
 }
 function cellOf(ci, cj) {
-  const gi = Math.floor(ci / LAND), gj = Math.floor(cj / LAND); let best = 1e9, U = 0, V = 0;
-  for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) { const u = gi + a, v = gj + b, set = !v && (u === 0 || u === 1), x = (set ? u * .8 : u + (hash01(u, v, 21) - .5) * .44) * LAND, y = (set ? 0 : v + (hash01(u, v, 22) - .5) * .44) * LAND, d = (x - ci) ** 2 + (y - cj) ** 2; if (d < best) { best = d; U = u; V = v; } }
+  const LAND = TUNE.land, sized = Object.values(TUNE.size).some(q => q !== 1), n = sized ? 3 : 2, gi = Math.floor(ci / LAND), gj = Math.floor(cj / LAND); let best = 1e9, U = 0, V = 0;
+  for (let a = -n; a <= n; a++) for (let b = -n; b <= n; b++) { const u = gi + a, v = gj + b, set = !v && (u === 0 || u === 1), x = (set ? u * .8 : u + (hash01(u, v, 21) - .5) * .44) * LAND, y = (set ? 0 : v + (hash01(u, v, 22) - .5) * .44) * LAND, k = set ? TUNE.start[u ? 'classic' : 'office'] : sized ? TUNE.size[kindOf(u, v)] ?? 1 : 1, d = ((x - ci) ** 2 + (y - cj) ** 2) / (k * k); if (d < best) { best = d; U = u; V = v; } }
   return [U, V];
 }
 // no country has the same kind as a neighbour, so none of them run together or repeat
 const lands = new Map(); let landSeed = null;
 function kindOf(u, v) {
   const s = hash(9, 9, 25); if (s !== landSeed || lands.size > 4000) { lands.clear(); landSeed = s; } const key = u + ',' + v; if (lands.has(key)) return lands.get(key);
-  let t; if (!v && !u) t = 'office'; else if (!v && u === 1) t = 'classic'; else { const pass = (u & 1) + (v & 1) * 2, no = new Set(); if (Math.abs(u) < 2 && Math.abs(v) < 2) no.add('office'); if (Math.abs(u - 1) < 2 && Math.abs(v) < 2) no.add('classic'); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if ((a || b) && ((u + a) & 1) + ((v + b) & 1) * 2 < pass) no.add(kindOf(u + a, v + b)); const w = {}; for (const k in TYPES) if (!no.has(k)) w[k] = TYPES[k]; t = rng(hash(u, v, 23)).w(w); }
+  let t; if (!v && !u) t = 'office'; else if (!v && u === 1) t = 'classic'; else { const pass = (u & 1) + (v & 1) * 2, no = new Set(); if (Math.abs(u) < 2 && Math.abs(v) < 2) no.add('office'); if (Math.abs(u - 1) < 2 && Math.abs(v) < 2) no.add('classic'); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if ((a || b) && ((u + a) & 1) + ((v + b) & 1) * 2 < pass) no.add(kindOf(u + a, v + b)); const w = {}; for (const k in TUNE.w) if (!no.has(k) && TUNE.w[k] > 0) w[k] = TUNE.w[k]; t = rng(hash(u, v, 23)).w(Object.keys(w).length ? w : TUNE.w); }
   lands.set(key, t); return t;
 }
 
@@ -293,6 +295,7 @@ export function genChunk(ci, cj) {
     R.cx = gx; R.cz = gz; R.c0 = (R.kind === 'corridor' && R.hi - R.lo > 1.2 ? R.hi - .1 : R.hi) + R.h - (R.hi - R.lo > .55 && R.h > 5 ? 0 : 0) - gx * R.x - gz * R.z;
     for (const v of R.inner) R.c0 += Math.max(0, H(v.x, v.z) + R.base + Math.min(R.h, 2.2) - ceilY(R, v.x, v.z)); for (const f of R.foot) for (const a of [-1, 1]) R.c0 += Math.max(0, Math.min(f.y1, R.base + R.lo + 99) + .1 - ceilY(R, f.x + f.ux * f.hx * a, f.z + f.uz * f.hx * a)); }
   for (const R of rooms) for (const e of R.edges) for (const k of e.opens) for (const s of [k.s0, k.s1]) R.c0 += Math.max(0, k.o.y1 + .1 - ceilY(R, e.ax + e.ux * s, e.az + e.uz * s));
+  if (TUNE.bare) return { ci, cj, rooms, D }; // the plan and nothing in it
   if (start) { const w = LABW / 2, d = LABD / 2, p = [[-w, -d], [w, -d], [w, d], [-w, d]].map(([x, z], i) => ({ x: 18 + x, z: 18 + z, tag: 'lab' + i })); p.lab = 1; rooms.push(mkRoom(p, 900, -1, 'office')); }
   // and here and there somebody has taken a piece out of a floor. You can see into the room below. You can also get there
   if (!start) { const q = rng(hash(ci, cj, 978)); for (const U of rooms) { if (U.lev < 1 || !U.flat) continue; const L = cols[U.n % 100]?.find(q => q.lev === U.lev - 1); if (!L || !L.flat || !L.stacked || L.camp || L.way || L.odd === 'low' || U.odd === 'low' || U.area < 15 || U.kind === 'corridor' || !q.p(.42)) continue;

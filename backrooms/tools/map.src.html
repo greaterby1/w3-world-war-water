@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Room map tuner</title><style>
+*{box-sizing:border-box}html,body{height:100%;margin:0}body{display:flex;background:#0c0d10;color:#e9eaee;font:14px/1.4 system-ui,sans-serif;overflow:hidden}
+aside{width:340px;flex:none;overflow-y:auto;padding:16px;background:#16181d;border-right:1px solid #2a2d35}main{position:relative;flex:1;min-width:0}canvas{width:100%;height:100%;display:block;cursor:grab;touch-action:none}canvas:active{cursor:grabbing}
+h1{font-size:17px;margin:0 0 12px}h2{font-size:14px;margin:20px 0 8px}h3{font-size:14px;font-weight:600;margin:0 0 5px;display:flex;align-items:center;gap:8px}h3 b{margin-left:auto;font-variant-numeric:tabular-nums}h3 i{width:14px;height:14px;border-radius:3px}
+.kind{padding:10px 0;border-top:1px solid #2a2d35}.bar{height:5px;background:#24272f;border-radius:3px;margin-bottom:6px}.bar u{display:block;text-decoration:none;height:100%;border-radius:3px;width:0}
+.sl{display:grid;grid-template-columns:118px 1fr 50px;gap:8px;align-items:center;min-height:27px}.kind .sl{grid-template-columns:62px 1fr 50px}.sl span{color:#b4b8c2}.sl output{text-align:right;font-variant-numeric:tabular-nums}input[type=range]{width:100%;accent-color:#9fb4ff;margin:0}
+.row{display:flex;gap:8px;align-items:center}button,select,input[type=number],textarea{font:inherit;color:inherit;background:#24272f;border:1px solid #3a3e49;border-radius:6px;padding:6px 10px}button{cursor:pointer;white-space:nowrap}button:hover{background:#2f333d}:focus-visible{outline:2px solid #9fb4ff;outline-offset:1px}input[type=number]{width:100%;min-width:0}textarea{width:100%;height:84px;resize:vertical;font:12px/1.4 ui-monospace,monospace}
+p{margin:6px 0;color:#b4b8c2;font-size:13px}#copy{background:#9fb4ff;border-color:#9fb4ff;color:#10131c;font-weight:600}#copy:hover{background:#b7c7ff}#said{min-height:19px}
+.over{position:absolute;top:12px;left:12px;background:#0c0d10d9;padding:5px 10px;border-radius:6px;pointer-events:none}.over div:empty{display:none}.zoom{position:absolute;right:12px;top:12px;display:flex;gap:6px}
+@media(max-width:760px){body{flex-direction:column-reverse}aside{width:100%;height:52%;border-right:0;border-top:1px solid #2a2d35}}
+</style></head><body><aside><h1>Room map tuner</h1>
+<div class="row"><label for="seed">Seed</label><input id="seed" type="number"><button id="dice">Random</button></div>
+<h2>Area size</h2><div id="all"></div>
+<h2><label for="within">Share of each biome</label></h2><select id="within"><option value="300">Within 300 m of spawn</option><option value="600" selected>Within 600 m of spawn</option><option value="1200">Within 1.2 km of spawn</option><option value="3000">Within 3 km of spawn</option></select><p id="avg"></p><div id="kinds"></div>
+<h2><label for="nums">Your numbers</label></h2><textarea id="nums" spellcheck="false"></textarea><div class="row" style="margin-top:6px"><button id="copy">Copy</button><button id="load">Load pasted</button><button id="reset">Reset</button></div><p id="said" role="status"></p></aside>
+<main><canvas id="map"></canvas><div class="over"><div id="here">Drag to move, scroll to zoom</div><div id="busy"></div></div><div class="zoom"><button id="spawn">Spawn</button><button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button></div></main>
+<script>/*__BUNDLE__*/</script></body></html>
