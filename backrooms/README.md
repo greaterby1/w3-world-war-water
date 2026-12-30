@@ -19,6 +19,7 @@ Go out, map the place, write down what lives there, and find rooms people could 
 - **M** is the map; scroll to zoom. It shows only rooms you have walked through and your recent trail, and it never changes, even when the building does. What you draw is yours alone, in blue, until you walk back to camp and use the board: then it is on everyone's map for good, and the staff start going by it. Die first and it is lost.
 - Pick a **suit colour** in the menu, so your friends can tell who is who.
 - **N** is your notebook. The game never tells you what anything is: you name it and write down what it does. It does not pause while you write. Pictures and film stay in your browser. The screen in the camp shows your totals.
+- With friends: the map never shows where anybody else is, so talk to each other. Typed messages are silent. Creatures can hear your voice.
 - **Esc** opens the menu. Alone, that pauses the game. With friends nothing stops: whatever is hunting you still is.
 
 - **E** picks up chairs, stools, boxes, bins, plants, lamps and the like, and puts them down again (so does a click). Pile them in a doorway or
