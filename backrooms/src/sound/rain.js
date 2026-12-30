@@ -1,10 +1,10 @@
 // The rain, and what stands up out of it
 import { C, N, R, brownB, buf, chain, ease, filt, gain, noiseB, now, rainV, ready, src, st } from './engine.js';
-import { VB, VOX, take } from './creatures.js';
+import { VB, VOX, take, shriekStep } from './creatures.js';
 import { move, off, place } from './place.js';
 
 let dropB = null, wetB = null; const dropsOf = () => buf(3, (d, q) => { for (let k = 0; k < 1500; k++) { const i = Math.floor(R() * (q - 900)), f = 500 + R() * R() * 3600, m = R() * R() * R() * 1.5; for (let j = 0; j < 700; j++) d[i + j] += Math.sin(j / C.sampleRate * 6.283 * f * (1 + j * .0004)) * Math.exp(-j / 110) * m * .5; } }); // three seconds of drops landing. Worked out once: it takes long enough to be felt
-export const warm = () => { if (!ready) return false; if (!dropB) { dropB = dropsOf(); return false; } for (const k in VOX) if ((VB[k]?.length || 0) < VOX[k].n) { take(k); return false; } return true; }; // one thing a frame
+export const warm = () => { if (!ready) return false; if (!dropB) { dropB = dropsOf(); return false; } for (const k in VOX) if ((VB[k]?.length || 0) < VOX[k].n) { take(k); return false; } return shriekStep(); }; // one thing a frame
 export function rain(id, a, amt) { // real rain announces itself; you hear it rooms away
   if (!ready) return; let v = rainV[id]; if (amt <= 0) { if (v) { v.s.forEach(s => s.stop(now() + 1)); v.n.g.gain.last = undefined; st(v.n.g.gain, 0, .3); setTimeout(() => off(v.n), 2500); delete rainV[id]; } return; }
   if (!v) { const n = place(a, 0, 1), s1 = src(noiseB, 1, .9), s2 = src(brownB, 1, 1.5), gr = dropB ||= dropsOf(), s3 = src(gr, 1); chain(s1, filt('bandpass', 1500, .5), filt('lowpass', 3200), gain(.085), n.g); chain(s2, filt('lowpass', 420), gain(.42), n.g); chain(s3, gain(.60), n.g);[s1, s2, s3].forEach(s => s.start()); v = rainV[id] = { n, s: [s1, s2, s3] }; }
