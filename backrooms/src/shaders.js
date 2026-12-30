@@ -1,4 +1,4 @@
-export const COMMON = /* glsl */`
+const COMMON = /* glsl */`
 precision highp float; precision highp sampler2D;
 uniform sampler2D uNoise; uniform float uT;
 float n1(vec2 p){return texture(uNoise,p/256.).r;}
