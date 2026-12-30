@@ -27,7 +27,7 @@ Go out, map the place, write down what lives there, and find rooms people could 
 
 Some stretches have no power. Somewhere in each there is a breaker on a wall with a small red light on it: **E** brings the lamps back, room by room. Some single dark rooms only need the switch by the door. Smilers do not stay where the lights come on.
 
-Nothing follows you into the camp. One soldier is posted there. They stay close, shoot at anything dangerous in front of them, and go to the sound of somebody dying. Bullets kill a hound or a turned one; everything else only backs off. They can die too. Another one comes through about a minute later. Rooms you mark fit get beds and a work lamp once you are out of sight. That does not make them safe, but it is lit, and most things that are not from the rain keep away. A few scouts in yellow suits walk the rooms around it. Further out, one or two people from camp sometimes walk the rooms you have already mapped. They only see what is in front of them: if that is something bad they yell and run for the camp, and the creatures hunt them like they hunt you.
+Nothing follows you into the camp. One soldier is posted there. They stay close, shoot at anything dangerous in front of them, and go to the sound of somebody dying. Bullets kill a hound or a turned one; everything else only backs off. They can die too. Another one comes through about a minute later. For every fifty rooms on the board, fit or not, camp sends one more soldier through the portal. They walk the rooms on your map, come to anyone shouting nearby, and are replaced about three minutes after they die. Rooms you mark fit get beds and a work lamp. Two people come through and carry them there; if they die on the way, the supplies are left on the floor, and you can put them down in any room marked fit yourself for $5. Rooms they cannot walk to are done while you are out of sight. That does not make them safe, but it is lit, and most things that are not from the rain keep away. A few scouts in yellow suits walk the rooms around it. Further out, one or two people from camp sometimes walk the rooms you have already mapped. They only see what is in front of them: if that is something bad they yell and run for the camp, and the creatures hunt them like they hunt you.
 
 ## The lie of the land
 
@@ -126,6 +126,7 @@ Rooms you have left may not be quite the same when you return.
 | `src/trace.js`, `src/bake.js` | Ray tracer and lightmap baker, run per room in web workers |
 | `src/shaders.js` | Materials, floor reflections, both kinds of red, film grade |
 | `src/fans.js` | The fans: painted discs, all drawn at once |
+| `src/crew.js` | Soldiers on patrol along your map, and the pairs who furnish rooms |
 | `src/supplies.js` | Money, the shop shelf, wedges, ladders and the rain device |
 | `src/body.js` | The bodies: meshed from distance fields, animated without keyframes |
 | `src/sculpt.js`, `src/wire.js` | Creature anatomy, and the tangle |
