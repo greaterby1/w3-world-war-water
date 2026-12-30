@@ -99,6 +99,8 @@ three seconds of microphone, recorded only when something hurts you, kept in you
 
 **Money.** The board at camp pays $1 for each room nobody else had handed in, $10 for closing off a wrong place, and $15 for stopping a bad patch of rain. Finished jobs pay everyone in the building; rooms pay whoever brings them in. Money and supplies survive you.
 
+**Fans.** Look at the top of a standing fan and press E to turn it on or off. Look at its stand to pick it up. It keeps running while you carry it.
+
 **The shop.** A shelf in camp with SHOP over it. Look at a thing and press E to buy it. The number keys use what you have: **1** a bottle ($2), **2** a door wedge ($5: shuts the door you face and holds it against everything, you included, for 20 seconds), **3** a ladder ($30: up to about five metres, to a high doorway, a ledge or a hole in the ceiling; 3 again beside it takes it back; creatures don't use it), **4** the floodlight ($20: lights a whole room), **5** the lure ($10: a cardboard person that talks nonsense out loud where you stand it. Creatures within about 40 metres come for it, and the first to reach it knocks it over and breaks it), **7** the rain speaker ($15 for three goes of five seconds; a light on the back goes out each time. The three rain creatures and the centipede come to you; the mass cannot hear; everything else within about 40 metres runs).
 
 **Stopping the rain.** Every other job is a room where the rain is coming in and will not stop by itself. Pick the device up from the shop shelf, carry it there, and press **6** in that room. It takes about fifteen seconds and it is loud.
@@ -123,6 +125,7 @@ Rooms you have left may not be quite the same when you return.
 | `src/gen.js` | The plan: cuts an infinite lattice into convex rooms, doors, slopes, light and furniture |
 | `src/trace.js`, `src/bake.js` | Ray tracer and lightmap baker, run per room in web workers |
 | `src/shaders.js` | Materials, floor reflections, both kinds of red, film grade |
+| `src/fans.js` | The fans: painted discs, all drawn at once |
 | `src/supplies.js` | Money, the shop shelf, wedges, ladders and the rain device |
 | `src/body.js` | The bodies: meshed from distance fields, animated without keyframes |
 | `src/sculpt.js`, `src/wire.js` | Creature anatomy, and the tangle |

@@ -253,6 +253,10 @@ void main(){vec2 q=(v-.5)*2.;vec3 d=normalize(vP-cameraPosition);float az=dot(d.
   if(e<0.||abs(q.y)>tall)discard;float w=.50+.42*exp(-dot(q,q)*.7)+.12*fbm(vec2(az*3.+uT*.05,v.y*3.-uT*.11)*2.)+.06*(n1(vec2(v.y*90.,uT*11.))-.5);vec3 c=mix(vec3(.62,.80,.90),vec3(1.,1.02,1.),w)*w;
   float rim=smoothstep(.10+.1*(1.-uO),.0,e);c+=vec3(.75,.95,1.)*rim*(1.1+1.6*(1.-uO));o=vec4(c*1.7,1.);}`;
 export const flashFS = COMMON + `in vec2 v; in vec3 vP; out vec4 o; void main(){vec2 q=(v-.5)*2.;float r=length(q),a=atan(q.y,q.x);float k=smoothstep(1.,0.,r/(.35+.65*pow(abs(cos(a*2.5)),6.)));o=vec4(mix(vec3(5.,2.4,.7),vec3(9.,8.,6.),k)*k*k,k);}`;
+export const fanVS = `in vec2 aS; in vec3 aL; out vec2 v; out vec3 vP,vN,vL; flat out vec2 vS; void main(){v=position.xy/.21;vL=aL;vS=aS;vec4 w=instanceMatrix*vec4(position,1.);vP=w.xyz;vN=mat3(instanceMatrix)*vec3(0.,0.,1.);gl_Position=projectionMatrix*viewMatrix*w;}`;
+export const fanFS = COMMON + `in vec2 v; in vec3 vP,vN,vL; flat in vec2 vS; out vec4 o; void main(){float r=length(v);if(r>.99)discard;float b=atan(v.y,v.x)+vS.x+r*.55,w=fract(b*.63662)-.5; // four of them
+  float s=smoothstep(.12,.75,vS.y),e=fwidth(r)*2.+.02,k=smoothstep(.36+e,.36-e,abs(w)*(1.+.25*r)),sm=.42+.10*cos(b*4.);float a=mix(k*.96,sm,s)*smoothstep(.99,.95,r);float hub=smoothstep(.25,.22,r);a=max(a,hub);
+  vec3 N=normalize(vN),V=normalize(cameraPosition-vP);if(dot(N,V)<0.)N=-N;vec3 c=mix(vec3(.40,.44,.45)*(1.-.35*(1.-s)*(w+.5)),vec3(.55),hub);o=vec4(c*(vL+torch(vP,N,.25)),a);}`;
 export const dotFS = COMMON + `in vec2 v; in vec3 vP; out vec4 o; uniform float uOn; void main(){o=vec4(mix(vec3(.012,.006,.006),vec3(2.2,.34,.10),uOn),1.);}`; // a small square light
 export const tagFS = COMMON + `in vec2 v; in vec3 vP; out vec4 o; uniform sampler2D t; void main(){vec3 c=texture(t,v).rgb;o=vec4(c*c*.62,1.);}`; // painted, not lit from behind
 export const boardFS = COMMON + `in vec2 v; in vec3 vP; out vec4 o; uniform sampler2D t; void main(){vec3 c=texture(t,v).rgb;c*=c;c*=.90+.10*sin(v.y*900.);o=vec4(c*1.25+vec3(.010,.013,.012),1.);}`;
