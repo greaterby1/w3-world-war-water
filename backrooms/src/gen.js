@@ -1,7 +1,7 @@
 // Plan generator. The world is a lattice of irregular quads, each recursively cut into convex rooms.
 // Everything is ordinary Euclidean space: you could draw a map of it. Nobody would have built it.
 import { hash, hash01, rng, noise } from './rng.js';
-import { FOOT, M } from './props.js'; import { scatter, loose, wrong, wrongAt } from './items.js'; import { shop } from './shop.js'; import { lab, way, furnish, LABW, LABD, LABY } from './lab.js';
+import { gate, forget } from './shapes.js'; import { FOOT, M } from './props.js'; import { scatter, loose, wrong, wrongAt } from './items.js'; import { shop } from './shop.js'; import { lab, way, furnish, LABW, LABD, LABY } from './lab.js';
 export const S = 36, T = .11, RISE = .165, LV = 3.8; // LV: storey height
 
 export function H(x, z) { // one continuous ground, shared by every room, so doors always line up
@@ -10,17 +10,17 @@ export function H(x, z) { // one continuous ground, shared by every room, so doo
   return (i + t * t * (3 - 2 * t)) * 1.7 * q * q * (3 - 2 * q);
 }
 const H1 = H;
-const corner = (i, j) => [i * S + (hash01(i, j, 11) - .5) * 9, j * S + (hash01(i, j, 12) - .5) * 9];
+export const corner = (i, j) => [i * S + (hash01(i, j, 11) - .5) * 9, j * S + (hash01(i, j, 12) - .5) * 9];
 
 // How much there is of each kind of place. w: how often one is picked. size: how far across, against the rest. start: the two that are always there, at the door.
 // land: blocks (36 m) from the middle of one country to the next. tools/map.html moves these about and shows what comes of it
-export const TUNE = { land: 8, w: { office: 24, warren: 13, home: 11, shaft: 8, blank: 11, classic: 18, archive: 10, hotel: 11, market: 9 }, size: {}, start: { office: 1, classic: 1 }, bare: false };
-export const retune = () => lands.clear(); const ROOMY = 1.265;
+export const TUNE = { land: 8, w: { office: 24, warren: 13, home: 11, shaft: 8, blank: 11, classic: 18, archive: 10, hotel: 11, market: 9 }, size: {}, start: { office: 1, classic: 1 }, bare: false, shapes: false };
+export const retune = () => { lands.clear(); forget(); }; const ROOMY = 1.265;
 // Each kind of place is a country of its own: a couple of minutes to cross on foot, longer once you count the corners. The door opens into
 // the offices, and the famous rooms are always east of there. Inside a country the paint and the carpet change from wing to wing
 export function district(ci, cj) {
   let c = cellOf(ci, cj); if (![[1, 0], [0, 1], [-1, 0], [0, -1]].some(([a, b]) => { const q = cellOf(ci + a, cj + b); return q[0] === c[0] && q[1] === c[1]; })) c = cellOf(ci + 1, cj); // no block on its own
-  return { type: kindOf(c[0], c[1]), h: hash(c[0], c[1], 23, hash(Math.floor(ci / 3), Math.floor(cj / 3), 24)) };
+  return { type: kindOf(c[0], c[1]), lu: c[0], lv: c[1], land: c[0] + ',' + c[1], h: hash(c[0], c[1], 23, hash(Math.floor(ci / 3), Math.floor(cj / 3), 24)) };
 }
 function cellOf(ci, cj) {
   const LAND = TUNE.land, sized = Object.values(TUNE.size).some(q => q !== 1), n = sized ? 3 : 2, gi = Math.floor(ci / LAND), gj = Math.floor(cj / LAND); let best = 1e9, U = 0, V = 0;
@@ -41,6 +41,7 @@ function edgeOpenings(axis, i, j, up) {
   if (up && !(upland(i, j) && (axis ? upland(i - 1, j) : upland(i, j - 1)))) return [];
   const A = corner(i, j), B = axis ? corner(i, j + 1) : corner(i + 1, j), r = rng(hash(i, j, (up ? 61 : 31) + axis));
   const dx = B[0] - A[0], dz = B[1] - A[1], L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, out = [], n = r.p(.55) ? 2 : 3;
+  const G = TUNE.shapes ? gate(axis, i, j) : null; if (G) return up ? [] : G.map((g, k) => { const o = mkOpen(`e${axis},${i},${j},${k}`, A[0] + ux * L * g.t, A[1] + uz * L * g.t, ux, uz, 'normal', r); o.hw = g.hw; return o; }); // a side shared with somewhere that has its own shape
   for (let k = 0; k < n; k++) {
     const kind = k === 0 ? r.w({ normal: 6, wide: 3, giant: 1.6 }) : r.w({ normal: 5, wide: 2, tiny: 2, sliver: 1 });
     const t = (k + .5 + (r() - .5) * .45) / n * (L - 8) + 4;
