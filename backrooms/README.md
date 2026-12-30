@@ -64,7 +64,11 @@ All of them are rare, and rarer still near the camp. Screamers and stalkers only
 
 **Always here:** facelings (harmless, and they run from the rain), hounds (fast, fit through tiny doors, held off for a few seconds by a light in the eyes) and smilers (cannot leave the dark, but see you perfectly well in it). Lamps flicker near a smiler, and now and then one goes out.
 
-**The real rain creatures:** the flayed (fast), the swollen (slow, strong) and the joined. They come in with the rain, stand in it, and are not hurt by it. Their touch burns like it does.
+**The real rain creatures:** the flayed (fast), the swollen (huge and slow) and the joined. They come in with the rain, stand in it, and are not hurt by it. Their touch burns like it does.
+
+**The swollen** is well over two metres tall and never hurries. You hear its feet before you see it. It does not grab: it stops, heaves for
+a second, then throws up a stream of red about five metres long for two and a half. It can barely turn while it does, so go round it. If any of it reaches
+you, you have one second. Ten seconds after that you get up again where you fell, and it isn't you.
 
 They leave the mass behind them if nothing stops it: a red body that fills whole rooms, sends blood along the walls ahead of itself, dims the
 lights, and squeezes through doorways. Everything but the rain's own runs from it. So should you.
