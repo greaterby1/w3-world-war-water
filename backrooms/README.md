@@ -59,7 +59,7 @@ All of them are rare, and rarer still near the camp. Screamers and stalkers only
 
 - **The screaming ones** never touch you. One long head on two borrowed arms, and a tail behind. When it notices you it spends two seconds filling with air; then the head comes apart into four jaws and it screams, so loud you can see it, and everything within about seventy metres comes to that spot. Then it runs. Be more than eight metres away, or behind something, when the two seconds are up: any closer and you will not see or hear properly for a while. Real rain destroys them.
 - **The one that won't be looked at** clicks when it walks and leaves a dragged line with pinpricks either side. It crouches through doors, climbs walls and waits in high corners. Looking at it drives it off.
-- **The hiders** wander when you are far and hide when they hear you. If they see you, or you are loud up close, they attack. They hunt by ear: creep, or stand still.
+- **The hiders** wander when you are far and hide when they hear you. If they see you, or you are loud up close, they attack. They hunt by ear: creep, or stand still. When they have lost you they go back to somewhere dark that you have already been through, lie down beside the doorway or the crawl hole, and wait for you to come back. Listen for breathing.
 - **The still ones** only stand in the dark. Come too close and they try to warn you, and point at whatever is nearest. They are harmless.
 
 **Always here:** facelings (harmless, and they run from the rain), hounds (fast, fit through tiny doors, held off for a few seconds by a light in the eyes) and smilers (cannot leave the dark, but see you perfectly well in it). Lamps flicker near a smiler, and now and then one goes out.
