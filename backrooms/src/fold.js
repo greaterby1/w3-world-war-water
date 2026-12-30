@@ -23,19 +23,21 @@ const beside = t => t.nb ||= t.v.map((a, n) => { const b = t.v[(n + 1) % 4]; ret
 
 // ---- what is where
 const PLAIN = ['office', 'classic', 'warren', 'home', 'hotel', 'archive', 'blank', 'shaft'];
-function field(x, z, y) {
+const DEEP = [...PLAIN, 'basement'], many = k => k === 'basement' ? TUNE.basement?.w || 0 : TUNE.w[k], big = k => (k === 'basement' ? TUNE.basement?.size : TUNE.size[k]) ?? 1; // a basement is a place like any other, only never higher than two floors down
+function field(x, z, k0) {
+  const y = k0 * .42 + 3;
   const w = TUNE.land * 36, X = x + (noise(x / (w * .55), z / (w * .55), 1210) - .5) * w * .9, Z = z + (noise(x / (w * .55), z / (w * .55), 1211) - .5) * w * .9; let best = 'office', second = 'office', bv = -9, sv = -9; const mean = PLAIN.reduce((s, k) => s + TUNE.w[k], 0) / PLAIN.length || 1;
-  PLAIN.forEach((k, n) => { if (!TUNE.w[k]) return; const s = w * .62 * (TUNE.size[k] ?? 1), v = deep(X / s + n * 7.3, Z / s - n * 3.1, y, n) + Math.log(TUNE.w[k] / mean) * .13 + ((TUNE.size[k] ?? 1) - 1) * .1; if (v > bv) { second = best; sv = bv; best = k; bv = v; } else if (v > sv) { second = k; sv = v; } }); if (sv < -5) second = best;
+  (k0 <= -2 && k0 >= -5 ? DEEP : PLAIN).forEach((k, n) => { if (!many(k)) return; const s = w * .62 * big(k), v = deep(X / s + n * 7.3, Z / s - n * 3.1, y, n) + Math.log(many(k) / mean) * .13 + (big(k) - 1) * .1; if (v > bv) { second = best; sv = bv; best = k; bv = v; } else if (v > sv) { second = k; sv = v; } }); if (sv < -5) second = best;
   if (Math.abs(deep(X / (w * 1.15), Z / (w * 1.15), y, 40) - .5) < .021) { const k = PLAIN[Math.floor(noise(x / (w * 3), z / (w * 3), 1212) * 24) % 8]; return TUNE.w[k] ? k : best; } // one that winds through all the others
   const ring = deep(X / (w * .5), Z / (w * .5), y, 41); return ring > .80 ? best : ring > .69 ? second : best; // and some that close round the middle of another
 }
 const reachUp = (x, z, s) => { const v = noise(x / 95, z / 95, 1220 + s); return v < .42 ? 0 : v < .58 ? 1 : v < .69 ? 2 : v < .78 ? 3 : v < .84 ? 4 : 5; }; // three is where it tails off
 const campTile = () => camp ||= around(V(18, 18), 30).filter(t => area(t.p) > L * L * .8).sort((a, b) => Math.hypot(a.m.x - 18, a.m.z - 18) - Math.hypot(b.m.x - 18, b.m.z - 18))[0]; // the nearest fat one
 export const spawnAt = () => campTile().m;
-const cellar = (x, z, k) => k <= -2 && k >= -5 && deep(x / 78, z / 78, k * .3 + 9, 43) < .22 + (TUNE.cellar ?? .5) * .56 && (TUNE.cellar ?? .5) > 0; // concrete, and only that far down
-function place(x, z, k) { const d = Math.hypot(x - 18, z - 18); let q = null; if (cellar(x, z, k) && -k <= reachUp(x, z, 1) + 1) return 'basement'; if (!k && d < TUNE.land * 14 * TUNE.start.office) return 'office'; if (!k && Math.hypot(x - 18 - TUNE.land * 14 * (TUNE.start.office + TUNE.start.classic), z - 18) < TUNE.land * 14 * TUNE.start.classic) return 'classic';
-  if (!k || Math.abs(k) <= reachUp(x, z, k > 0 ? 0 : 1)) { q = field(x, z, k * .42 + 3); if (k > 0 && q === 'classic') q = 'blank'; if (d > 45 && deep(x / 62, z / 62, k * .8 + 2, 42) > 1 - (TUNE.rock ?? .3) * .95) q = 'gap'; } return q; }
-export function glance(x, z) { const p = V(x, z); for (const M of mallsNear(p, 1)) for (const q of M.P) if (Math.hypot(q.m.x - x, q.m.z - z) < q.r && holds(q.p, p)) return 'market'; return place(x, z, 0); } // from far off: what is here, without working out the tiles
+function place(x, z, k) { const d = Math.hypot(x - 18, z - 18); let q = null; if (!k && d < TUNE.land * 14 * TUNE.start.office) return 'office'; if (!k && Math.hypot(x - 18 - TUNE.land * 14 * (TUNE.start.office + TUNE.start.classic), z - 18) < TUNE.land * 14 * TUNE.start.classic) return 'classic';
+  if (!k || Math.abs(k) <= reachUp(x, z, k > 0 ? 0 : 1)) { q = field(x, z, k); if (k > 0 && q === 'classic') q = 'blank'; if (d > 45 && deep(x / 62, z / 62, k * .8 + 2, 42) > 1 - (TUNE.rock ?? .3) * .95) q = 'gap'; } return q; }
+export function glance(x, z) { const p = V(x, z); for (const M of mallsNear(p, 1)) for (const q of M.P) if (Math.hypot(q.m.x - x, q.m.z - z) < q.r && holds(q.p, p)) return 'market'; return place(x, z, 0); }
+export const glanceDown = (x, z) => place(x, z, -2); // from far off: what is here, without working out the tiles
 function first(t, k) {
   const key = t.id + '|' + k; let q = mem.get(key); if (q !== undefined) return q; cap(mem, 90000); q = !k && t.id === campTile().id ? 'camp' : k > 0 && k <= 2 + (noise(t.m.x / 90, t.m.z / 90, 1290) > .5) && first(t, 0) === 'hotel' ? 'hotel' : place(t.m.x, t.m.z, k); // a hotel is a tower
 
