@@ -21,9 +21,9 @@ let lastOut = null; export function init() {
   wetIn = gain(1); out.connect(wetIn); const hp = filt('highpass', 90), pre = N('Delay', { maxDelayTime: .2, delayTime: .02 }); chain(wetIn, hp); chain(hp, pre); preD = pre; rv = RT.map(t => { const g = gain(0), v = N('Convolver', { normalize: false }); v.buffer = tail(t); g.connect(v); v.connect(bus); g.on = 0; return g; }); // what the room gives back
   er = [0, 1].map(() => { const v = N('Convolver', { normalize: false }), g = gain(0); chain(hp, v, g, bus); return { v, g }; });
   farIn = gain(1); const fv = N('Convolver', { normalize: false }); fv.buffer = tail(1.1); chain(farIn, filt('lowpass', 1400), fv, gain(.5), bus); // everything that has already been round another room
-  // room tone: air moving somewhere behind the walls, and a chord you feel more than hear
-  tone = { g: gain(0), lp: filt('lowpass', 300), bp: filt('peaking', 180, 4), hum: gain(0) }; tone.bp.gain.value = 9; const s = src(brownB, 1, .8); chain(s, tone.lp, tone.bp, tone.g, bus); s.start(); const hs = src(noiseB, 1, .35); tone.air = gain(0); chain(hs, filt('bandpass', 2600, .5), tone.air, tone.g); hs.start();
-  tone.o = [1, 1.4983, 2.007, 2.67].map((m, i) => { const o = N('Oscillator', { type: 'sine' }), g = gain([.5, .16, .10, .05][i]); chain(o, g, tone.hum); o.m = m; o.frequency.value = 58 * m; o.start(); return o; }); chain(tone.hum, tone.g);
+  // room tone: a chord you feel more than hear. No air in it: through a room's own pitch that is somebody blowing down a pipe
+  tone = { g: gain(0), hum: gain(0) };
+  tone.o = [1, 1.4983, 2.007, 2.67].map((m, i) => { const o = N('Oscillator', { type: 'sine' }), g = gain([.5, .16, .10, .05][i]); chain(o, g, tone.hum); o.m = m; o.frequency.value = 58 * m; o.start(); return o; }); chain(tone.hum, tone.g, bus);
   sub = { g: gain(0), o: [N('Oscillator', { frequency: 37 }), N('Oscillator', { frequency: 37.7 }), N('Oscillator', { frequency: 55.3 })] }; sub.o.forEach((o, i) => { chain(o, gain(i === 2 ? .25 : .6), sub.g); o.start(); }); sub.g.connect(bus);
   
   ready = true;
