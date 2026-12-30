@@ -90,8 +90,7 @@ can find the marks, and what you became.
 
 **Worlds.** *Start a new world* on the menu keeps the one you were in. Every world you have started is listed there with its own map, notebook and photos.
 
-**The turned one.** A pioneer or a scout the rain has finished with. Whatever killed them takes them by the ankles and drags them back to the rain, and some time later the same body gets up out of it. From behind it is one of you. It keeps to the dark and shows you its back for as long as you watch, comes closer when you
-look away, and turns round if you get near. Every 30 to 70 seconds it makes the sound you made when you were hurt. Press *Let it learn your voice* on the menu and that is your real voice:
+**The turned one.** A pioneer or a scout the rain has finished with. Whatever killed them takes them by the ankles and drags them back to the rain, and some time later the same body gets up out of it. From behind it is one of you. It keeps to the dark and comes up on you backwards, so that all you ever see is its back. Once you have seen it, it stands perfectly still. Get near and it turns on you. Walk round until it can see you and it comes, because it knows you saw it. Leave, and after a few seconds it turns round: if you are gone, it has lost you. If you are still there, it has not. Every 30 to 70 seconds it makes the sound you made when you were hurt. Press *Let it learn your voice* on the menu and that is your real voice:
 three seconds of microphone, recorded only when something hurts you, kept in your browser. With friends and your microphone on, their games get the recording too. Otherwise the voice is made up.
 
 **Throwing.** Bottles, vases and canisters turn up now and then. E picks one up, click throws it, E puts it down. It is loud where it lands, and creatures within about 30 metres that are not already watching somebody go and look. Glass breaks. A canister can be picked up and thrown again.
