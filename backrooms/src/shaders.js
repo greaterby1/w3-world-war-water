@@ -217,17 +217,23 @@ void main(){vec3 p=P(v);vec3 a=P(v+vec2(px.x,0.))-p,a2=p-P(v-vec2(px.x,0.)),b=P(
  float hz=0.;if(uFp.w>0.){vec3 C=uCw[3].xyz,w=(uCw*vec4(p,1.)).xyz-C;float L=length(w);w/=L;L=min(L,13.);const int M=16;float j=fract(ph*.1592+.5/16.);for(int i=0;i<M;i++){float a=(float(i)+j)/float(M),t=L*a*a,dt=2.*a*L/float(M);vec3 q=C+w*t,l=q-uFp.xyz;float e=length(l),c=dot(l/e,uFd);if(c<.88)continue;float m=.35+1.3*n3(q*1.7+vec3(uT*.05,-uT*.03,uT*.02));hz+=cone(c)*shade(q,1)*m*dt/(1.6+.22*e*e)*smoothstep(.15,1.2,e)*(uFg<-.5?.6:1.);}hz*=uFp.w;}
  o=vec4(clamp(1.-s*.14,.25,1.),-p.z,min(hz,4.),1.);}`;
 export const finalFS = COMMON + /* glsl */`
-in vec2 v; out vec4 o; uniform sampler2D t,b; uniform sampler2D ao; uniform vec2 aopx; uniform float uTear,uExp,uHurt,uStain,uFade,uAsp,uGrab;
+in vec2 v; out vec4 o; uniform sampler2D t,b; uniform sampler2D ao; uniform vec2 aopx; uniform float uTear,uExp,uHurt,uStain,uFade,uAsp,uGrab; uniform vec4 uSk,uSkA;
 vec3 tm(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 vec3 grade(vec3 c){float l=dot(c,vec3(.3,.59,.11));c=mix(c,c*vec3(.90,1.02,.97),1.-smoothstep(.0,.55,l));return mix(c,c*vec3(1.02,1.,.94),smoothstep(.4,1.,l));}
 void main(){vec2 c=v-.5;float r=length(c*vec2(uAsp,1.)/max(uAsp,1.)*1.5);vec2 u=v;
   if(uTear>.01){float ln=floor(v.y*34.),tt=floor(uT*17.);if(h12(vec2(ln,tt))<uTear*.34)u.x+=(h12(vec2(ln*3.,tt+9.))-.5)*.11*uTear;if(h12(vec2(tt,4.))<uTear*.35)u.y+=.02*uTear;u=clamp(u,0.,1.);}
   float h=max(uHurt,uGrab);if(h>.001)u+=c*h*.05*sin(uT*31.+r*18.)*r+vec2(n1(vec2(uT*90.,v.y*30.))-.5,0.)*h*.006;
+  // a scream you can see: shells of squeezed air, one to a beat, and everything behind them bent
+  float sl=0.,sd=0.;if(uSk.w>0.){vec2 q=(v-uSk.xy)*vec2(uAsp,1.);float R=length(q)/uSk.z,T=uSkA.y,push=0.;vec2 dr=q/max(length(q),1e-4);float dep=texture(ao,v).g,n0=n1(dr*3.1+7.),P=floor(T/uSkA.w);
+    for(int i=0;i<6;i++){float b=(P-float(i))*uSkA.w;if(b<0.||b>uSkA.z-.05)continue;float a=T-b,rr=.30+a*5.6,w=.17+a*.42,lf=exp(-a*1.55)*smoothstep(0.,.05,a),x=(R-rr)/w,g=exp(-x*x),st=n1(vec2(R*(26.-min(a*9.,16.))-T*13.,n1(dr*1.7+b*3.)*5.+b*7.)),k=(.30+.95*n1(dr*(2.6+float(i))+b*9.+T*3.))*(.35+1.1*st);push+=x*g*lf*2.;sl+=(g*1.05+.5*exp(-x*x*9.))*k*lf;float y=(R-rr+w*1.05)/(w*.55);sd+=exp(-y*y)*lf*1.25*smoothstep(.42,.72,n1(dr*1.5+b*5.+T*2.));}
+    if(T<uSkA.z){float be=exp(-fract(T/uSkA.w)*2.2),x=(R-.98-.10*be)/.20,st=n1(vec2(R*31.-T*17.,dot(dr,vec2(2.,3.))*1.6+T*2.));sl+=exp(-x*x)*(.35+.9*be)*(.3+1.1*st);float y=(R-.80-.08*be)/.075;sd+=exp(-y*y)*1.3*smoothstep(.40,.62,n1(dr*1.4+vec2(T*2.3,-T*1.7)));} // held round the body the whole time, with holes in it
+    float m=smoothstep(uSkA.x-R*.7-1.6,uSkA.x-R*.7-.7,dep);push*=m;sl*=m;sd*=m;u=clamp(u-dr*vec2(1./uAsp,1.)*push*min(.055,.16*uSk.z),0.,1.);}
   vec3 s;if(h>.01){s=vec3(texture(t,u+c*h*.022).r,texture(t,u).g,texture(t,u-c*h*.022).b);}else s=texture(t,u).rgb;
   {vec2 c0=texture(ao,u).rg;float w=.001,q=c0.r*.001,bm=0.;for(int i=0;i<16;i++){vec2 d=vec2(float(i&3)-1.5,float(i>>2)-1.5);vec3 g=texture(ao,u+d*aopx).rgb;bm+=g.b;float k=smoothstep(.12*(1.+c0.g*.06),.0,abs(g.g-c0.g));q+=g.r*k;w+=k;}q/=w;q*=mix(q,1.,smoothstep(.02,.5,max(s.r,max(s.g,s.b))*uExp));float lm=max(s.r,max(s.g,s.b));s*=mix(q,1.,smoothstep(1.4,3.,lm));s+=vec3(1.,.95,.86)*bm/16.*.060;}
   s+=texture(b,u).rgb*.13;s*=uExp;s*=1.-.30*smoothstep(.35,1.05,r);
   {float y=dot(s,vec3(.3,.59,.11)),k=(y+.012)/(y+.046);s*=mix(k,1.,smoothstep(.05,.45,y));s=mix(mix(vec3(y*k),s,.72)*vec3(.88,.98,1.10),s,smoothstep(.0,.16,y));}s=tm(s*.80);s=mix(s,s*s*(3.-2.*s),.22);s=grade(s);s=pow(s,vec3(1./2.2));float l=dot(s,vec3(.3,.59,.11));s=mix(vec3(l),s,.93);
   float e=max(h,uStain*.42),vn=fbm(v*vec2(uAsp,1.)*26.+3.);float k=smoothstep(1.15-e*.95,1.5-e*.7,r+vn*.55);s=mix(s,vec3(.11,.0,.004)*(1.-uGrab*.6),k*min(1.,e*2.2)*.93);
+  s*=1.-min(.96,sd);s=mix(s,vec3(.86,.77,.72),min(.80,sl*.62));
   s+=(h12(gl_FragCoord.xy+fract(uT)*vec2(91.,57.))-.5)*(.018+.022*(1.-l));o=vec4(s*uFade,1.);}`;
 
 export const gateVS = `out vec2 v; out vec3 vP; void main(){v=uv;vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;

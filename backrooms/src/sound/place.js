@@ -20,4 +20,4 @@ function ping(dst, t, f, v, d, type = 'sine', to = f) { const o = N('Oscillator'
 export const count = () => [live1.length, mouths.length];
 
 // for the other sound files
-export { FEET, FOE, again1, beyond, burst, env, mouth, move, off, ping, place };
+export { FEET, FOE, again1, asleep, beyond, burst, env, mouth, move, off, ping, place };

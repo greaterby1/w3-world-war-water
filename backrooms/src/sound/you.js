@@ -1,6 +1,6 @@
 // What you hear from yourself: feet, cloth, the camera, and being hurt
 import { FEET, beyond, burst, env, ping, place } from './place.js';
-import { C, N, R, chain, filt, gain, lastOut, noiseB, now, out, ready, src } from './engine.js';
+import { C, N, R, chain, dry, filt, gain, lastOut, noiseB, now, out, ready, src } from './engine.js';
 
 export function step(mat, sp, wet, a) { // footsteps are the main instrument: hard floors ring, carpet swallows
   if (a && beyond(a, 24)) return; if (!ready) return; const t = now() + .005, v = (.26 + sp * .15) * (.85 + R() * .3) * FEET, d = a ? place(a, .8, 0, .9).g : out; const soft = mat === 1;
@@ -18,4 +18,5 @@ export function hit(v = 1) { if (!ready) return; const t = now(); ping(out, t, 8
 export function wet(v = 1) { if (!ready) return; let t = now(); for (let i = 0; i < 6; i++) { burst(out, t, 'bandpass', 320 + R() * 900, 3.5, .22 * v, .006, .05 + R() * .06); t += .03 + R() * .07; } }
 export function sting(v = 1) { if (!ready) return; const t = now(); v *= .7; ping(out, t, 52, 1.2 * v, 1.4, 'sine', 29); burst(out, t, 'bandpass', 240, 1.5, .5 * v, .004, .9, .5); }
 export function sizzle(v) { if (!ready) return; const t = now(), g = gain(0), am = gain(.5), l = N('Oscillator', { type: 'square', frequency: 70 }), d = gain(.5), s = src(noiseB, 1, 1.2), o = N('Oscillator', { type: 'sawtooth', frequency: 96 }); chain(l, d, am.gain); chain(s, filt('bandpass', 1300, 1), am); chain(o, gain(.3), am); chain(am, g, out); env(g, t, .02, .35 * v, .5);[l, s, o].forEach(q => { q.start(t); q.stop(t + .7); }); }
+export function ears(v) { if (!ready) return; const t = now(); for (const [f, k] of [[5230, 1], [6410, .45]]) { const o = N('Oscillator', { type: 'sine', frequency: f }), g = gain(0); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.022 * v * k, t + .5); g.gain.exponentialRampToValueAtTime(.0001, t + 6); chain(o, g, dry); o.start(t); o.stop(t + 6.1); } } // what is left when it stops
 export function pencil(v = 1) { if (!ready) return; let t = now(); for (let i = 0; i < 5; i++) { burst(out, t, 'bandpass', 3000 + R() * 1600, 2, .035 * v, .015, .05 + R() * .05); t += .09 + R() * .07; } }

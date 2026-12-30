@@ -6,12 +6,12 @@ export { room, mood, listener } from './sound/room.js';
 // Where a sound is. Distance, doorways, how many can play at once, and one mouth to a creature
 export { count } from './sound/place.js';
 // Everything out there that has a throat
-export { warn, growl, hiss, gurgle, mumble, crackle, wail, voice, tick } from './sound/creatures.js';
+export { warn, growl, hiss, gurgle, mumble, crackle, wail, blast, voice, tick } from './sound/creatures.js';
 // Staff, friends and you: voices that belong to somebody
 export { shout, shriek, ow, whimper, person, awake, meter, decode, again, speaking } from './sound/people.js';
 // The place itself: doors, lamps, machines, things falling, and what you hear from far away
 export { plip, buzz, bang, scratch, thud, distant, wrong, gate, beep, lamp, shot, smash, clank, clang, chirp } from './sound/building.js';
 // What you hear from yourself: feet, cloth, the camera, and being hurt
-export { step, tape, shutter, filmBeep, click, cloth, gulp, snap, hit, wet, sting, sizzle, pencil } from './sound/you.js';
+export { step, tape, shutter, filmBeep, click, cloth, gulp, snap, hit, wet, sting, sizzle, pencil, ears } from './sound/you.js';
 // The rain, and what stands up out of it
 export { warm, rain, rains, mass } from './sound/rain.js';

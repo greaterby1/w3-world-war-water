@@ -57,7 +57,7 @@ All of them are rare, and rarer still near the camp. Screamers and stalkers only
 
 **Made by the building**, from what it thinks the rain did to people:
 
-- **The screaming ones** attack on sight, and the scream wakes any others nearby. Shut doors, tiny doors and ladders stop them, unless there is another way round. Real rain destroys them.
+- **The screaming ones** never touch you. When one notices you it stands where it is and screams, so loud you can see it, and everything within about seventy metres comes to that spot. Then it runs. Your ears ring for a while. Real rain destroys them.
 - **The one that won't be looked at** clicks when it walks and leaves a dragged line with pinpricks either side. It crouches through doors, climbs walls and waits in high corners. Looking at it drives it off.
 - **The hiders** wander when you are far and hide when they hear you. If they see you, or you are loud up close, they attack. They hunt by ear: creep, or stand still.
 - **The still ones** only stand in the dark. Come too close and they try to warn you, and point at whatever is nearest. They are harmless.
@@ -76,7 +76,7 @@ door. It goes over the ceilings, and from room to room through the high gaps in 
 sound and movement, and it is slow. Look for a line of greenish drool on the floor, and listen for ticking above you. It reaches down and lifts you: the first
 time you tear loose, hurt; if you are already hurt, you do not. It gives up in very tall rooms. Crouch, or stand still.
 
-Screamers, stalkers and hiders attack the ones who were always here. The ones who were always here, and the stalker, attack the rain creatures, and the rain creatures attack them back. You can use that.
+Stalkers and hiders attack the ones who were always here. The ones who were always here, and the stalker, attack the rain creatures, and the rain creatures attack them back. You can use that.
 
 The first blow only hurts you: you are thrown back, slower, and bleeding for about forty seconds. Step sideways as it winds up and it misses. If
 anything reaches you again before the bleeding stops, or while the rain has you badly burned, it keeps hold.
@@ -100,7 +100,7 @@ three seconds of microphone, recorded only when something hurts you, kept in you
 E or click opens doors, and hides you in lockers and wardrobes. Get in unseen and they will search, then leave. Get in while one is
 watching and it will drag you out. Crouching still under a desk hides you too, though not as well.
 
-A shut door holds screamers, hiders and hounds, who bang and scratch at it. The stalker, facelings and rain creatures get through in
+A shut door holds hiders and hounds, who bang and scratch at it. The stalker, facelings and rain creatures get through in
 time. Standing against the door makes it last about twice as long.
 
 F is the flashlight. Their eyes shine back in it. None of them see well in the dark, so standing still or ducking
