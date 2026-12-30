@@ -3,7 +3,7 @@ precision highp float; precision highp sampler2D;
 uniform sampler2D uNoise; uniform float uT;
 float n1(vec2 p){return texture(uNoise,p/256.).r;}
 float fbm(vec2 p){return texture(uNoise,p/32.).b;} // baked once, reused by every surface
-float n3(vec3 p){float k=floor(p.y),f=p.y-k;f=f*f*(3.-2.*f);return mix(textureLod(uNoise,(p.xz+k*vec2(37.,17.))/256.,0.).g,textureLod(uNoise,(p.xz+(k+1.)*vec2(37.,17.))/256.,0.).g,f);}
+float n3(vec3 p){float k=floor(p.y),f=p.y-k;f=f*f*(3.-2.*f);vec2 q=textureLod(uNoise,(p.xz+k*vec2(37.,17.))/256.,0.).ga;return mix(q.x,q.y,f);} // the layer above is packed in alongside, so one look does for both
 uniform vec4 uFp; uniform vec3 uFd; uniform float uFb; // the flashlight: where, how bright, which way, and what comes back off the walls
 uniform float uFc; uniform mat4 uFm; uniform sampler2D uFz; uniform float uFg; uniform vec4 uFh; uniform vec3 uFt; // what stands in its way (uFg: 1 shadows, 0 none, -1 it isn't a torch at all), and the bright patch it makes, which is a light too
 float cone(float c){return smoothstep(.895,.968,c)*.62+smoothstep(.960,.992,c)*.55+smoothstep(.62,.94,c)*.085;}
@@ -25,7 +25,7 @@ out vec3 vP; out vec3 vN; out vec4 vL; flat out float vId; out vec3 vC; out vec2
 void main(){vP=position;vN=normal;vL=aL;vId=aM.x;vC=aM.yzw;vS=aS;vec4 e=viewMatrix*vec4(position,1.);vD=-e.z;gl_Position=projectionMatrix*e;}`;
 export const roomFS = COMMON + /* glsl */`
 in vec3 vP; in vec3 vN; in vec4 vL; flat in float vId; in vec3 vC; in vec2 vS; in float vD; out vec4 o;
-uniform sampler2D uLM,uSign; uniform float uGain,uAvg;
+uniform sampler2D uLM,uSign; uniform float uGain,uAvg,uDk;
 uniform vec4 uCt,uCs; uniform vec4 uW[8],uW2[8],uWr[8],uFr,uCr,uBox,uCeil,uYr,uAx; uniform int uN,uNL; uniform vec3 uWall,uWallB,uFloorC,uCeilC;
 uniform int uFk; uniform vec4 uLi[48]; uniform vec2 uLh; uniform vec3 uLc;
 // How much of the baked light here is left when some lamps are failing: each lamp's share by distance and angle
@@ -64,7 +64,9 @@ void main(){
   vec3 E=(vL.w<.5?lm(vL.xy):vL.rgb)*uGain*(LK=lamps(vP));
   if(N.y>.5)for(int i=0;i<4;i++)if(uSh[i].w>0.){float d=length(vP.xz-uSh[i].xy)/uSh[i].z;E*=1.-uSh[i].w*exp(-d*d*2.2);}
   float far=smoothstep(14.,3.,vD);
-  if(id==0||id==16||id==17||id==15||id==18){ // walls
+  // Too dark for you to make out what it is made of: below the film grain the pattern cannot show, so it is not worked out
+  bool dk=uDk>0.&&(id<2||id==5||id==6||id==7||id==10||id==13||id==15||id==17||id==18||id==20||id==21)&&dot(E*vC,vec3(.3,.59,.11))<uDk;
+  if(dk){}else if(id==0||id==16||id==17||id==15||id==18){ // walls
     vec2 s=vS;float peel=n1(s*150.)-.5;alb*=1.+peel*.05*far+(fbm(s*3.)-.5)*.045;
     if(id==16){float k=smoothstep(1.22-px,1.22+px,s.y);vec3 lo=uWallB*(1.+(fbm(s*5.)-.5)*.09);alb=mix(lo,alb,k);alb*=1.-.55*smoothstep(.013+px,.006,abs(s.y-1.225));spec=(1.-k)*.35;ro=.09;}
     if(id==17){float f=abs(fract(s.x/.052)-.5)*.052;float g=smoothstep(.017,.017+max(px,.002),f);float idx=floor(s.x/.052+.5),fw=fwidth(s.x);vec3 wd=vec3(.56,.42,.28)*(.8+.35*n1(vec2(idx*31.,s.y*9.))+.15*n1(vec2(s.x*400.,s.y*14.)));alb=mix(wd,vec3(.03),mix(g,.34,max(smoothstep(.008,.019,fw),smoothstep(.012,.03,px))));}
