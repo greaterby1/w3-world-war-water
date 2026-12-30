@@ -9,7 +9,7 @@ uniform float uFc; uniform mat4 uFm; uniform sampler2D uFz; uniform float uFg; u
 float cone(float c){return smoothstep(.895,.968,c)*.62+smoothstep(.960,.992,c)*.55+smoothstep(.62,.94,c)*.085;}
 float coneF(float c){return uFc>0.?smoothstep(.60,.84,c)*.95+smoothstep(.35,.7,c)*.12:cone(c);} // your own: the flashlight, or the floodlight
 float fz(vec2 u){float z=textureLod(uFz,u,0.).r*2.-1.;return 4.8/(30.08-z*29.92);}
-float shade(vec3 p,int n){if(uFg<.5)return 1.;vec4 q=uFm*vec4(p,1.);if(q.w<.1)return 1.;vec2 u=q.xy/q.w*.5+.5;vec2 m=min(u,1.-u);if(min(m.x,m.y)<.01)return 1.;float b=q.w-.012-.010*q.w,s=0.,a=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5)*6.2832;if(n<2)return step(b,fz(u));for(int i=0;i<n;i++){float t=a+float(i)*2.4;s+=step(b,fz(u+vec2(cos(t),sin(t))*sqrt((float(i)+.5)/float(n))*(.0014+.0035/q.w)));}return s/float(n);}
+float shade(vec3 p,int n){if(uFg<.5)return 1.;vec4 q=uFm*vec4(p,1.);if(q.w<.1)return 1.;vec2 u=q.xy/q.w*.5+.5;vec2 m=min(u,1.-u);if(min(m.x,m.y)<.01)return 1.;float b=q.w-.012-.010*q.w,s=0.,a=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5)*6.2832;if(n<2)return step(b,fz(u));for(int i=0;i<n;i++){if(i==4&&n>4&&(s<.5||s>3.5))return s*.25;/* the first four agree: not on an edge */float t=a+float(i)*2.4;s+=step(b,fz(u+vec2(cos(t),sin(t))*sqrt((float(i)+.5)/float(n))*(.0014+.0035/q.w)));}return s/float(n);}
 uniform vec4 uQp[3],uQd[3]; // other people's flashlights: no shadows, but they stop where the beam does
 vec3 others(vec3 p,vec3 n,float wrap){vec3 o=vec3(0.);for(int i=0;i<3;i++){if(uQp[i].w<=0.)continue;vec3 l=uQp[i].xyz-p;float d=length(l);l/=max(d,.001);float c=dot(-l,uQd[i].xyz);float s=cone(c)*smoothstep(uQd[i].w+.9,uQd[i].w+.15,d*c);o+=vec3(1.,.95,.84)*s*uQp[i].w*mix(max(dot(n,l),0.),1.,wrap)*4.3/(1.9+.14*d*d);o+=vec3(1.,.95,.84)*.05*uQp[i].w/(.6+d*d);}return o;}
 vec3 torch0(vec3 p,vec3 n,float wrap);
@@ -21,7 +21,7 @@ float h12(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return f
 `;
 export const roomVS = /* glsl */`
 in vec4 aL; in vec4 aM; in vec2 aS;
-out vec3 vP; out vec3 vN; out vec4 vL; flat out float vId; out vec3 vC; out vec2 vS; out float vD;
+out vec3 vP; out vec3 vN; out vec4 vL; flat out float vId; out vec3 vC; out vec2 vS; out float vD; invariant gl_Position;
 void main(){vP=position;vN=normal;vL=aL;vId=aM.x;vC=aM.yzw;vS=aS;vec4 e=viewMatrix*vec4(position,1.);vD=-e.z;gl_Position=projectionMatrix*e;}`;
 export const roomFS = COMMON + /* glsl */`
 in vec3 vP; in vec3 vN; in vec4 vL; flat in float vId; in vec3 vC; in vec2 vS; in float vD; out vec4 o;
@@ -133,6 +133,9 @@ void main(){
   float hz=1.-exp(-vD*.0045);c=mix(c,vec3(uAvg)*uGain*.12*uLc/max(uLc.g,.01),hz);
   o=vec4(max(c,0.),1.);
 }`;
+// Rooms with nothing but their distance: laid down first so hidden surfaces are never coloured in, and again from the flashlight
+export const depthVS = `in vec4 aM; in vec2 aS; flat out float vId; out vec2 vS; invariant gl_Position; void main(){vId=aM.x;vS=aS;vec4 e=viewMatrix*vec4(position,1.);gl_Position=projectionMatrix*e;}`;
+export const depthFS = COMMON + `uniform sampler2D uSign; flat in float vId; in vec2 vS; out vec4 o; void main(){int id=int(vId+.5);if(id>=116&&id<120&&textureLod(uSign,vec2(vS.x,1.-(float(id-99)-vS.y)/32.),0.).r<.02)discard;o=vec4(1.);}`;
 export const glassFS = COMMON + /* glsl */`
 in vec3 vP; in vec3 vN; in vec4 vL; flat in float vId; in vec3 vC; in vec2 vS; in float vD; out vec4 o; uniform float uAvg,uGain;
 void main(){vec3 V=normalize(cameraPosition-vP);float f=pow(1.-abs(dot(normalize(vN),V)),4.);float d=smoothstep(1.32,1.34,vS.y)*smoothstep(1.46,1.44,vS.y);float dots=d*step(.5,fract(vS.x/.09));o=vec4(vec3(uAvg*uGain*.30+.003),clamp(.035+f*.5+dots*.5+(fbm(vS*4.)-.5)*.03,0.,1.));float fl=glint(vP,reflect(-V,normalize(vN)),900.);o=vec4(mix(o.rgb,vec3(5.),min(1.,fl)),max(o.a,min(1.,fl)));}`;
