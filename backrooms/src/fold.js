@@ -32,10 +32,11 @@ function field(x, z, y) {
 const reachUp = (x, z, s) => { const v = noise(x / 95, z / 95, 1220 + s); return v < .42 ? 0 : v < .58 ? 1 : v < .69 ? 2 : v < .78 ? 3 : v < .84 ? 4 : 5; }; // three is where it tails off
 const campTile = () => camp ||= around(V(18, 18), 30).filter(t => area(t.p) > L * L * .8).sort((a, b) => Math.hypot(a.m.x - 18, a.m.z - 18) - Math.hypot(b.m.x - 18, b.m.z - 18))[0]; // the nearest fat one
 export const spawnAt = () => campTile().m;
+function place(x, z, k) { const d = Math.hypot(x - 18, z - 18); let q = null; if (!k && d < TUNE.land * 14 * TUNE.start.office) return 'office'; if (!k && Math.hypot(x - 18 - TUNE.land * 14 * (TUNE.start.office + TUNE.start.classic), z - 18) < TUNE.land * 14 * TUNE.start.classic) return 'classic';
+  if (!k || Math.abs(k) <= reachUp(x, z, k > 0 ? 0 : 1)) { q = field(x, z, k * .42 + 3); if (k > 0 && q === 'classic') q = 'blank'; if (d > 45 && deep(x / 62, z / 62, k * .8 + 2, 42) > 1 - (TUNE.rock ?? .3) * .95) q = 'gap'; } return q; }
+export function glance(x, z) { const p = V(x, z); for (const M of mallsNear(p, 1)) for (const q of M.P) if (Math.hypot(q.m.x - x, q.m.z - z) < q.r && holds(q.p, p)) return 'market'; return place(x, z, 0); } // from far off: what is here, without working out the tiles
 function first(t, k) {
-  const key = t.id + '|' + k; let q = mem.get(key); if (q !== undefined) return q; cap(mem, 90000); const { x, z } = t.m, d = Math.hypot(x - 18, z - 18); q = null;
-  if (!k && t.id === campTile().id) q = 'camp'; else if (!k && d < TUNE.land * 14 * TUNE.start.office) q = 'office'; else if (!k && Math.hypot(x - 18 - TUNE.land * 14 * (TUNE.start.office + TUNE.start.classic), z - 18) < TUNE.land * 14 * TUNE.start.classic) q = 'classic';
-  else if (!k || Math.abs(k) <= reachUp(x, z, k > 0 ? 0 : 1)) { q = field(x, z, k * .42 + 3); if (k > 0 && q === 'classic') q = 'blank'; if (d > 45 && deep(x / 62, z / 62, k * .8 + 2, 42) > 1 - (TUNE.rock ?? .3) * .95) q = 'gap'; }
+  const key = t.id + '|' + k; let q = mem.get(key); if (q !== undefined) return q; cap(mem, 90000); q = !k && t.id === campTile().id ? 'camp' : place(t.m.x, t.m.z, k);
   mem.set(key, q); return q;
 }
 export function kindOf(t, k = 0) { if (t.k?.has(k)) return t.k.get(k); let q = first(t, k); if (q && q !== 'camp') { const N = beside(t).map(o => o && first(o, k)); if (!N.includes(q)) q = N.find(o => o && o !== 'gap' && o !== 'camp') || q; } (t.k ||= new Map()).set(k, q); return q; } // one tile alone is not a place
