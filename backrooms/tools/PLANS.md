@@ -11,10 +11,12 @@
 
 # Still to do in the tuner, in this order
 
-1. **Half levels**: floors that sit half a storey (1.9 m) up or down from their neighbours, joined by short stairs.
-2. **Long ramps** between floors that creatures can walk as well as people. Never ladders for creatures.
-3. **Biomes that blend across floors**: stairs or a ramp that slowly turn into somewhere else, not a hard change at the door.
-4. Fix before it goes in the game: malls planned all at once (worst block about 900 ms when last measured), generation time overall, small shaft areas and upper hotel floors nobody can reach (0.2 to 2% of space on seeds 3, 7, 11), a few stairs joined at one end only.
-5. Brutalist area; better layouts for yellow rooms, warrens and basements. Then what is in the rooms. Then the game itself.
+Done: **half levels**, **long ramps**, **biomes that blend across floors**. For the game:
+- `plot` gives each tile `lev` (-1, 0, 1: half a storey, 1.9 m, the same for every floor of that tile), `steps` (`x,z` start, `dx,dz` direction, `w` half width, 3 m long or 1.5 m if `half`, `up` 1 if they climb towards the doorway) and `ramps`.
+- A ramp (`src/ramps.js`) is 3.4 m wide and 15 to 24 m long for one storey, flat landing at each end, walls along the sides. Floor `k` holds the bottom 60%, floor `k+1` the top 60%; the overlap is the same piece of ramp. Creatures walk it.
+- `turning(point, floor, kind)` says what a spot is turning into and how far (0 to .5): fade wallpaper, carpet, lamps and furniture by it.
+
+1. Fix before it goes in the game: malls planned all at once (worst block about 900 ms when last measured), generation time overall, small shaft areas and upper hotel floors nobody can reach (1.4 to 4.3% of space on seeds 3, 7, 11, worst in hotels where a half level cuts through), a few stairs joined at one end only.
+2. Brutalist area; better layouts for yellow rooms, warrens and basements. Then what is in the rooms. Then the game itself.
 
 Every change: same map whatever order it loads in, no doors to nowhere, the live generator untouched, flat floors only, nothing that repeats.
