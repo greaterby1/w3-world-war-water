@@ -78,7 +78,10 @@ const FILL = { office: [.0095, .0137, .0126], warren: [.0084, .0143, .0071], hom
 function bakeIndirect(W, R) {
   const N1 = R.aw * R.ah, ind = new Float32Array(N1 * 3), ok = new Uint8Array(N1);
   R.surf.forEach((r, k) => {
-    for (let j = 0; j < r.h; j++) for (let i = 0; i < r.w; i++) { if (!texel(R, k, i, j, P, N)) continue; const q = (r.y + j) * R.aw + r.x + i; ok[q] = 1; gather(W, R, P, N, ((i % 3) + (j % 3) * 3) / 9 * .7854 * 8, R.area > 160 ? 20 : 32); ind[q * 3] = G3[0]; ind[q * 3 + 1] = G3[1]; ind[q * 3 + 2] = G3[2]; }
+    const half = r.w > 7 && r.h > 7, sp = half ? 2 : 1, ns = R.area > 160 ? 16 : R.area > 40 ? 20 : 24; // what bounces is soft: every other point is worked out and the ones between are filled in
+    for (let j = 0; j < r.h; j += sp) for (let i = 0; i < r.w; i += sp) { if (!texel(R, k, i, j, P, N)) continue; const q = (r.y + j) * R.aw + r.x + i, a = i / sp, b = j / sp; ok[q] = 1; gather(W, R, P, N, ((a % 3) + (b % 3) * 3) / 9 * .7854 * 8, ns); ind[q * 3] = G3[0]; ind[q * 3 + 1] = G3[1]; ind[q * 3 + 2] = G3[2]; }
+    if (half) for (let j = 0; j < r.h; j++) for (let i = 0; i < r.w; i++) { if (!(i & 1) && !(j & 1)) continue; const q = (r.y + j) * R.aw + r.x + i; let c0 = 0, c1 = 0, c2 = 0, n = 0; for (let b = j & 1 ? -1 : 0; b <= (j & 1); b += 2 - !(j & 1)) for (let a = i & 1 ? -1 : 0; a <= (i & 1); a += 2 - !(i & 1)) { if (i + a >= r.w || j + b >= r.h) continue; const s = q + b * R.aw + a; if (!ok[s]) continue; c0 += ind[s * 3]; c1 += ind[s * 3 + 1]; c2 += ind[s * 3 + 2]; n++; } if (!texel(R, k, i, j, P, N)) continue; if (!n) { gather(W, R, P, N, 0, ns); c0 = G3[0]; c1 = G3[1]; c2 = G3[2]; n = 1; } ind[q * 3] = c0 / n; ind[q * 3 + 1] = c1 / n; ind[q * 3 + 2] = c2 / n; } /* marked further down, so none of these is used to make another */
+    if (half) for (let j = 0; j < r.h; j++) for (let i = 0; i < r.w; i++) if ((i & 1 || j & 1) && texel(R, k, i, j, P, N)) ok[(r.y + j) * R.aw + r.x + i] = 1;
   });
   const out = new Float32Array(N1 * 4), fill = FILL[R.D] || FILL.office;
   R.surf.forEach(r => {

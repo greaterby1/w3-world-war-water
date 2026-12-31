@@ -36,7 +36,7 @@ function field(x, z, k0) {
   const ring = deep(X / (w * .5), Z / (w * .5), y, 41); return ring > .80 ? best : ring > .69 ? second : best; // and some that close round the middle of another
 }
 const reachUp = (x, z, s) => { const v = noise(x / 95, z / 95, 1220 + s); return v < .42 ? 0 : v < .58 ? 1 : v < .69 ? 2 : v < .78 ? 3 : v < .84 ? 4 : 5; }; // three is where it tails off
-const campTile = () => camp ||= around(V(18, 18), 30).filter(t => area(t.p) > L * L * .8).sort((a, b) => Math.hypot(a.m.x - 18, a.m.z - 18) - Math.hypot(b.m.x - 18, b.m.z - 18))[0]; // the nearest fat one
+const campTile = () => camp ||= (q => q.some(t => area(t.p) > L * L * .8) ? q.filter(t => area(t.p) > L * L * .8) : [...q])(tilesIn(0, 0)).sort((a, b) => Math.hypot(a.m.x - 18, a.m.z - 18) - Math.hypot(b.m.x - 18, b.m.z - 18))[0]; // the nearest fat one
 export const spawnAt = () => campTile().m;
 const patches = makePatches({ around, beside: t => beside(t), mallsNear: (p, r) => mallsNear(p, r) }), seams = makeSeams();
 // near where two floors run into each other, one of them is the other for a while

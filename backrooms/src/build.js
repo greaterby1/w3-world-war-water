@@ -28,6 +28,7 @@ const turn = p => area(p) < 0 ? p.slice().reverse() : p;
 // everything a tile, or a mall, has on one floor. who: { t } or { m }
 function floor(who, k) {
   const id = (who.t ? who.t.id : 'm' + who.m.id) + '|' + k; let F = memo.get(id); if (F !== undefined) return F; if (memo.size > 6000) memo.clear(); F = null;
+  if (who.t && !k) mallsNear(who.t.m, 45).forEach(joinMall); // a mall may have knocked a way through into here, and has to have said so first
   const P = who.t ? plan(who.t, k) : mallFloor(who.m, k); if (P) {
     let L = P.rooms.filter(R => R.role !== 'solid' && R.area > .3).map(R => ({ n: R.n, role: R.role, tall: R.tall, key: R.key, poly: tidy(turn(R.poly)), area: R.area, segs: segsOf(R) })).filter(R => R.poly.length > 2);
     const base = k * LV + (who.t ? level(who.t) * HALF : 0), Zs = who.t ? rampsBy(who.t.m, 24, k) : []; F = { who, k, kind: P.kind || 'market', base, steps: P.steps || [], stairs: P.stairs || [], low: P.low, pipes: P.pipes };
@@ -63,7 +64,7 @@ function sky(R) { // what of the floor above is missing over it, and what of the
 function height(R) {
   const F = R.F; if (F.link) return R.role === 'crawl' ? 1.45 : 2.5; F.h ||= new Map(); let h = F.h.get(R.g); if (h) return h; const L = F.L.filter(q => q.g === R.g), kind = F.kind, wide = L.some(q => q.segs.some(s => s.what === 'out' && Math.hypot(s.a.x - s.b.x, s.a.z - s.b.z) > 2.3)); h = kind === 'hood' && !L.some(q => WET[q.role]) ? 2.6 : HIGH[kind] ?? 2.7;
   if (kind === 'gap' && L.some(q => q.role === 'cell')) h = 2.15; if (kind === 'basement' && L.some(q => q.role === 'tank')) h = LID; if (!wide && L.length < 4 && !['classic', 'hood', 'market', 'gap', 'camp'].includes(kind)) h += (hash01(hash(L[0].n, F.k, 1705), Math.round(R.F.who.t?.m.x || 0)) - .5) * .4;
-  const U = floor(F.who, F.k + 1); if (L.some(q => { sky(q); return q.over.length || q.role === 'void'; }) || F.steps.some(s => s.up > 0 && L.some(q => has(q.poly, s.x + s.dx * .4, s.z + s.dz * .4)))) h = LID; else if (U && trenches(U).some(s => L.some(q => [.2, 1.5, 2.8].some(d => has(q.poly, s.x + s.dx * d, s.z + s.dz * d, -.6))))) h = Math.min(h, LID - HALF); F.h.set(R.g, h); return h; }
+  const U = floor(F.who, F.k + 1); L.forEach(sky); if (L.some(q => q.over.length || q.role === 'void') || F.steps.some(s => s.up > 0 && L.some(q => has(q.poly, s.x + s.dx * .4, s.z + s.dz * .4)))) h = Math.max(LID, L.some(q => q.over.length) ? 0 : h); else if (U && trenches(U).some(s => L.some(q => [.2, 1.5, 2.8].some(d => has(q.poly, s.x + s.dx * d, s.z + s.dz * d, -.6))))) h = Math.min(h, LID - HALF); F.h.set(R.g, h); return h; }
 
 // ---- stairs. Always on top of one another when a stairwell goes on up, so there is somewhere to walk round
 const BARE = { landing: 1, bridge: 1, gallery: 1, crawl: 1 }, RUNS = [3.7, 3.2, 2.7], WIDE = .5, DROP = .48; // half the width of a flight; half the width of a hole with a ladder in it
