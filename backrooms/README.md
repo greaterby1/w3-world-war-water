@@ -5,6 +5,9 @@ An endless, solid, unreasonable building, and the last place it isn't raining.
 Open `index.html` in a browser. It is one self-contained file: no server or assets, and no network unless you play with friends.
 The flashlight casts real shadows, lights the dust in the air and bounces off what you point it at. Every room, texture, body and sound is generated in code. The echo is worked out from the shape and materials of the room you are standing in.
 
+`old.html` is the game as it was before the new map, kept whole and playable, with its own saves and its own multiplayer rooms. Its source is commit `13be642`.
+`SCARE_PLAN.md` lists what might change next.
+
 To change it, edit `src/` and run `npm install && npm run build`.
 
 ## What you are there to do

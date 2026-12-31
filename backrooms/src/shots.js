@@ -1,6 +1,6 @@
 // Pictures and film. They are kept in the browser's own database; if it has none, only until the page is closed
 const mem = new Map(), url = new Map(); let db = null;
-const open = new Promise(y => { try { const q = indexedDB.open('last-dry-place', 1); q.onupgradeneeded = () => q.result.createObjectStore('shots'); q.onsuccess = () => { db = q.result; y(); }; q.onerror = q.onblocked = () => y(); } catch { y(); } setTimeout(y, 2500); });
+const open = new Promise(y => { try { const q = indexedDB.open('last-dry-place-2', 1); q.onupgradeneeded = () => q.result.createObjectStore('shots'); q.onsuccess = () => { db = q.result; y(); }; q.onerror = q.onblocked = () => y(); } catch { y(); } setTimeout(y, 2500); });
 const run = (mode, f) => open.then(() => new Promise(y => { if (!db) return y(); try { const t = db.transaction('shots', mode), r = f(t.objectStore('shots')); t.oncomplete = () => y(r?.result); t.onerror = t.onabort = () => y(); } catch { y(); } }));
 export const keep = (id, blob) => { mem.set(id, blob); return run('readwrite', s => s.put(blob, id)); };
 export async function fetchShot(id) { if (url.has(id)) return url.get(id); const b = mem.get(id) || await run('readonly', s => s.get(id)); if (!b) return null; if (!url.has(id)) url.set(id, URL.createObjectURL(b)); return url.get(id); }
