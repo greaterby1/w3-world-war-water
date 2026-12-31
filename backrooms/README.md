@@ -165,3 +165,5 @@ Add `?seed=123` to the address for a fixed building (progress is not saved), and
 `src/moves.js`. Run at a table, a rail or a half wall and jump, and you go over it with your hands on it. It looks at what is in front of you first: nothing over 1.2 m, nothing deeper than 1.6 m, and there has to be somewhere to land. A rail beside a drop counts, and the drop is still there. You cannot vault with furniture in your arms. In gaps and passages under about .78 m you turn your shoulders, slow to about three quarters, and feel along the walls hand over hand for as long as it lasts. It lets you through nothing you could not already get through. Crouched, you are 15% narrower, and you get your full width back once there is room for it.
 
 You run at 4.4 m/s. The smiler hunts at 3.5, so it can be outrun. The turned one hunts at 4.3.
+
+Friends see all of it (`src/stunt.js`). When you vault, the whole move is sent once and their game plays it on your body: one hand planted, the body leaning over it, both legs swung past above the thing, and a landing on bent knees. In a narrow place you are seen sideways, chest to one wall, moving one hand after the other along it.

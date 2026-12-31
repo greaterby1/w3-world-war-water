@@ -1,6 +1,6 @@
 // What your own body does with the place: over a rail with a hand on it, and sideways through a gap that was not made for anybody.
 import * as THREE from 'three';
-import { inside, ceilY } from './gen.js'; import { occluders, trace, hit } from './trace.js'; import { PROPS, M, box, tube } from './props.js';
+import { inside, ceilY } from './gen.js'; import { occluders, trace, hit } from './trace.js'; import { PROPS, M, box, tube } from './props.js'; import { along } from './stunt.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = t => t * t * (3 - 2 * t), T = .11;
 const SUIT = [.60, .44, .05], GLOVE = [.045, .045, .05];
 // a hand, palm down at the origin, fingers along -z, and the sleeve going back along +z
@@ -21,11 +21,11 @@ export function makeMoves(X) { // X: { W, P, A, cam, scene, mk, geo, ambAt, top,
     return null; }
   function vault(far = 1.15) { if (V || !P.run || !P.alive || P.grab || P.hid || P.lift || P.under || P.crouch > .5 || X.busyHand()) return false; const q = plan(far); if (!q) return false;
     const R1 = q.Rs[q.Rs.length - 1], x1 = P.x + q.dx * q.e, z1 = P.z + q.dz * q.e, f = R1.air ? -1e9 : X.top(R1, x1, z1, .06, P.y, .5); V = { ...q, x0: P.x, z0: P.z, y0: P.y, y1: P.y - f < .6 ? f : P.y - .05, t: 0, T: clamp(q.e / 3.3, .5, 1) + q.H * .14 }; P.air = 0; P.vy = 0; side = -side; tilt = 0;
-    const px = -q.dz, pz = q.dx; for (const h of hands) { const g = (h.i ? 1 : -1) * (h.i === (side > 0 ? 1 : 0) ? .17 : .27), u = q.b - q.a > .5 ? Math.min(Math.max(q.a + .52, .72), q.b - .08) : (q.a + q.b) / 2 + .05; plant(h, P.x + q.dx * u + px * g, P.y + q.H + .012, P.z + q.dz * u + pz * g, 0, 1, 0); h.on = 1; } X.A.cloth(); X.note('vaulted'); return true; }
+    const px = -q.dz, pz = q.dx; for (const h of hands) { const g = (h.i ? 1 : -1) * (h.i === (side > 0 ? 1 : 0) ? .17 : .27), u = q.b - q.a > .5 ? Math.min(Math.max(q.a + .52, .72), q.b - .08) : (q.a + q.b) / 2 + .05; plant(h, P.x + q.dx * u + px * g, P.y + q.H + .012, P.z + q.dz * u + pz * g, 0, 1, 0); h.on = 1; } X.A.cloth(); X.tell([V.x0, V.z0, V.y0, V.y1, V.dx, V.dz, V.e, V.a, V.b, V.H, V.T, side]); X.note('vaulted'); return true; }
   function plant(h, x, y, z, nx, ny, nz) { h.from.copy(h.p); h.p.set(x, y, z); h.n.set(nx, ny, nz); h.t = h.on ? 0 : 1; }
   function step(dt) { // true while your feet are off the floor and it has charge of where you are
     if (early > 0) { early -= dt; if (P.air && !V) vault(.5); } if (!V) return false; if (!P.alive || P.grab || P.hid || P.lift) { V = null; P.tuck = 0; return false; }
-    const was = V.t; V.t = Math.min(1, V.t + dt / V.T); const t = V.t, s = t * .3 + ease(t) * .7, d = V.e * s, up = ease(clamp(t / .46, 0, 1)) * (1 - ease(clamp((t - .6) / .4, 0, 1))); if (was < .22 && t >= .22) { X.A.thud({ x: P.x, y: P.y + V.H, z: P.z, d: .8, hops: .3 }, .35); } P.R = V.Rs[Math.min(V.Rs.length - 1, Math.round(d / V.S))]; P.x = V.x0 + V.dx * d; P.z = V.z0 + V.dz * d; P.y = V.y0 + (V.y1 - V.y0) * ease(t) + V.H * up; P.sy = P.y; P.eye = 1.62 - (V.H * .62 + .10) * up; P.tuck = up * .8; tilt = side * .055 * up * X.sway(); dip = -.05 * up; nod = -.5 * Math.sin(Math.PI * Math.pow(t, .6)) * (1 - t * .4);
+    const was = V.t; V.t = Math.min(1, V.t + dt / V.T); const t = V.t, s = along(t), d = V.e * s, up = ease(clamp(t / .46, 0, 1)) * (1 - ease(clamp((t - .6) / .4, 0, 1))); if (was < .22 && t >= .22) { X.A.thud({ x: P.x, y: P.y + V.H, z: P.z, d: .8, hops: .3 }, .35); } P.R = V.Rs[Math.min(V.Rs.length - 1, Math.round(d / V.S))]; P.x = V.x0 + V.dx * d; P.z = V.z0 + V.dz * d; P.y = V.y0 + (V.y1 - V.y0) * ease(t) + V.H * up; P.sy = P.y; P.eye = 1.62 - (V.H * .62 + .10) * up; P.tuck = up * .8; tilt = side * .055 * up * X.sway(); dip = -.05 * up; nod = -.5 * Math.sin(Math.PI * Math.pow(t, .6)) * (1 - t * .4);
     P.vx = V.dx * 3.4; P.vz = V.dz * 3.4; if (t > .62) for (const h of hands) h.on = 0; if (t >= 1) { P.tuck = 0; V = null; P.thump = .5; P.dip = .07; X.A.step(P.R.fm, 1.6); } return true; }
   // ---- narrow places
   const reachTo = (x, y, z, dx, dz) => trace(W, P.R, x, y, z, dx, 0, dz, .7, X.shut) ? { t: hit.t } : null;
