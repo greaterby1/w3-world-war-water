@@ -159,3 +159,9 @@ Add `?seed=123` to the address for a fixed building (progress is not saved), and
 **Set pieces, crawlways and large creatures.** `src/scenes.js` gives a few rooms one lit thing worth stopping for (a furnace, a ring of chairs, a laid table, a red beacon) and turns the other lamps down. Narrow openings under the ceiling (`kind: 'slot'`) join some rooms: nothing on two legs can use them. The centipede goes through those and under doorways, and the Reach now counts ordinary large rooms as its own.
 
 **Doors.** A creature that cannot get at you gives up on the door after 20 seconds, walks away, and will not hear you for another 20. It still sees you if you let it.
+
+## Vaulting and squeezing
+
+`src/moves.js`. Run at a table, a rail or a half wall and jump, and you go over it with your hands on it. It looks at what is in front of you first: nothing over 1.2 m, nothing deeper than 1.6 m, and there has to be somewhere to land. A rail beside a drop counts, and the drop is still there. You cannot vault with furniture in your arms. In gaps and passages under about .78 m you turn your shoulders, slow to about three quarters, and feel along the walls hand over hand for as long as it lasts. It lets you through nothing you could not already get through. Crouched, you are 15% narrower, and you get your full width back once there is room for it.
+
+You run at 4.4 m/s. The smiler hunts at 3.5, so it can be outrun. The turned one hunts at 4.3.
