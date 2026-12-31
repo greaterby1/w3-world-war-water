@@ -53,6 +53,7 @@ export function build(R) {
   else { const y = V.y; box(0, y - .12, 0, V.flat, .12, V.hz * 2, { big: 1, deck: 1 }); for (const q of [-1, 1]) box(q * (V.flat + V.run) / 2, (y + R.lo) / 2 - .12, 0, V.run + .004, .12, V.hz * 2, { big: 1, sh: q * (R.lo - y) / V.run }); }
   R.props.push({ k: 'struct', x: V.x, z: V.z, y: 0, yaw, s: 1, v: 0, parts: P, rad: 0, hang: 1, lv: 1 }); R.occ = null; if (V.k === 'hall') return;
   if (R.fluid && dist(V, R.fluid.x, R.fluid.z) < 1.2) R.fluid = null;
+  if (V.k === 'stage') { const g = (V.run + .9) / 2, F = { ...V, x: V.x + g * V.c, z: V.z - g * V.s, hx: V.hx + g }; R.props = R.props.filter(p => p.hang || p.lv || p.up || (p.rad || 0) < .3 || dist(F, p.x, p.z) > p.rad + .85); } // always room to walk round it
   R.props = R.props.filter(p => !p.up || dist(V, p.x, p.z) > (p.rad || .4) + (V.up ? 1.2 : 0)); if (R.an) return;
   // somebody arranged it, or nobody did
   const q = rng(V.r), y = V.y, lo = V.k === 'pit' ? -V.hx : -V.hx, hi = V.k === 'pit' ? V.hx - V.run : V.hx, cx = (lo + hi) / 2, w = hi - lo, put = (k, a, b, ta, tb, o = {}) => { const [x, z] = at(V, a, b), [tx, tz] = at(V, ta, tb); R.props.push({ k, x, z, y, yaw: Math.atan2(tx - x, tz - z), s: 1, v: q.i(0, 97), rad: .4, lv: 1, ...o }); };

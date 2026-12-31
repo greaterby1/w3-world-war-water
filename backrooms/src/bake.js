@@ -74,7 +74,7 @@ function bakeDirect(W, R) {
   layout(R); if (!gatherLights(W, R).length) return; const ns = R.area > 160 ? 1 : 4;
   R.surf.forEach((r, k) => { for (let j = 0; j < r.h; j++) for (let i = 0; i < r.w; i++) { if (!texel(R, k, i, j, P, N)) continue; direct(W, R, P, N, (i * 7 + j * 13 + k * 5) % 64, ns); const o = ((r.y + j) * R.aw + r.x + i) * 3; R.dir[o] = E3[0]; R.dir[o + 1] = E3[1]; R.dir[o + 2] = E3[2]; } });
 }
-const FILL = { office: [.0095, .0137, .0126], warren: [.0084, .0143, .0071], home: [.0130, .0105, .0088], basement: [.0062, .0068, .0066], gap: [.0050, .0052, .0048], shaft: [.0080, .0115, .0147], classic: [.0151, .0130, .0055], blank: [.0105, .0126, .0122], archive: [.0098, .0116, .0098], hotel: [.0140, .0098, .0076], market: [.0098, .0130, .0118] }; // what is left when nothing is lit: enough to see that something is there, not what
+const FILL = { office: [.0095, .0137, .0126], warren: [.0084, .0143, .0071], home: [.0130, .0105, .0088], basement: [.0115, .0120, .0118], gap: [.0050, .0052, .0048], shaft: [.0125, .0165, .0200], classic: [.0151, .0130, .0055], blank: [.0105, .0126, .0122], archive: [.0098, .0116, .0098], hotel: [.0140, .0098, .0076], market: [.0098, .0130, .0118] }; // what is left when nothing is lit: enough to see that something is there, not what
 function bakeIndirect(W, R) {
   const N1 = R.aw * R.ah, ind = new Float32Array(N1 * 3), ok = new Uint8Array(N1);
   R.surf.forEach((r, k) => {

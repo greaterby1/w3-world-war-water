@@ -155,3 +155,5 @@ Rooms you have left may not be quite the same when you return.
 | `src/main.js` | Streaming, visibility, movement, inhabitants, and the director that paces events |
 
 Add `?seed=123` to the address for a fixed building (progress is not saved), and `?relay=wss://...` to use a relay of your own.
+
+**Set pieces, crawlways and large creatures.** `src/scenes.js` gives a few rooms one lit thing worth stopping for (a furnace, a ring of chairs, a laid table, a red beacon) and turns the other lamps down. Narrow openings under the ceiling (`kind: 'slot'`) join some rooms: nothing on two legs can use them. The centipede goes through those and under doorways, and the Reach now counts ordinary large rooms as its own.

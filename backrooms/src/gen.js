@@ -1,7 +1,7 @@
 // Plan generator. The world is a lattice of irregular quads, each recursively cut into convex rooms.
 // Everything is ordinary Euclidean space: you could draw a map of it. Nobody would have built it.
 import { hash, hash01, rng, noise } from './rng.js';
-import { gate, forget } from './shapes.js'; import { FOOT, M } from './props.js'; import { build as levels } from './levels.js'; import { scatter, loose, wrong, wrongAt } from './items.js'; import { shop } from './shop.js'; import { joined, lobby, zone, columns, beams, furnish as fitOut, islands, lampsDown, street } from './style.js'; import { make, floorOf, rebuild } from './build.js'; import { lab, way, furnish, LABW, LABD, LABY } from './lab.js';
+import { gate, forget } from './shapes.js'; import { FOOT, M } from './props.js'; import { bulkheads, scene } from './scenes.js'; import { build as levels } from './levels.js'; import { scatter, loose, wrong, wrongAt } from './items.js'; import { shop } from './shop.js'; import { along, joined, lobby, zone, columns, beams, furnish as fitOut, islands, lampsDown, street } from './style.js'; import { make, floorOf, rebuild } from './build.js'; import { lab, way, furnish, LABW, LABD, LABY } from './lab.js';
 import { S, T, LV } from './size.js'; export { S, T, LV }; export const RISE = .165; // LV: storey height
 
 export function H(x, z) { if (TUNE.shapes) return 0; // one continuous ground, shared by every room, so doors always line up
@@ -496,7 +496,7 @@ function dress0(R, r, start) {
   if (R.D === 'market' && R.kind === 'corridor' && !R.odd && !TUNE.shapes) for (let i = 0; i < 3; i++) hang('shutter', 0, 2.7, { v: (R.dh % 4) * 8 + r.i(0, 7) });
   else if (R.kind === 'blank' && r.p(.35) && roomy) wall(r.pick(['stool', 'lamp', 'plant', 'boxes', 'sofa']), 1);
   if (odd === 'crowd' && roomy && R.kind !== 'hall' && R.opens.length) { const o = R.opens[0]; for (let i = 0; i < 16; i++) { const x = r.r(R.x0, R.x1), z = r.r(R.z0, R.z1); if (free(x, z, .4)) add('chair', x, z, Math.atan2(o.x - x, o.z - z), { rad: .3, v: 1 }); } }
-  if (TUNE.shapes && !start) { islands(R, { add, free }); fitOut(R, { add, free, wall, hang }); }
+  if (TUNE.shapes && !start) { scene(R, { add, free }); bulkheads(R, along); islands(R, { add, free }); fitOut(R, { add, free, wall, hang }); }
   if (odd === 'up' && R.h < 4 && !R.cx) { for (const p of R.props) if (!p.hang) { p.up = 1; p.y = ceilY(R, p.x, p.z) - .001; }
     lampsDown(R, floorY, holed); }
   if (mess > .45 && roomy && R.kind !== 'corridor' && R.kind !== 'classic' && r.p(mess * .5)) { const x0 = r.r(R.x0, R.x1), z0 = r.r(R.z0, R.z1); for (let i = 0; i < 3 + mess * 7; i++) { const q = i ? r.r(.3, 1.9) : 0, t = r() * 6.28, x = x0 + Math.sin(t) * q, z = z0 + Math.cos(t) * q; if (free(x, z, .3)) add(r.pick(R.D === 'warren' ? ['stool', 'stool', 'boxes'] : ['chair', 'boxes', 'chair', 'stool']), x, z, r() * 6.28, { rad: .3 }); } } // pushed into a heap, and left
