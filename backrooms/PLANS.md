@@ -1,12 +1,12 @@
 # Agreed, not built yet
 
 ## Order
-1. Brutalist area in the map tuner. 2. The new map into the game, as one update (it resets everybody's maps). 3. The Reach.
+1. Brutalist area in the map tuner. 2. The new map into the game, as one update (it resets everybody's maps). 3. (The Reach is built; its homes still need extending to the new map's malls, lobbies, tanks and brutalist halls.)
 
 ## Smilers
 Only in basements (floors -2 to -5) once the new map is in.
 
-## The Reach
+## The Reach (built: `src/reach.js`)
 A normal backrooms creature. Very rare.
 
 **Body**

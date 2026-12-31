@@ -308,11 +308,11 @@ export const centiFS = COMMON + `in vec3 vN,vP,vC,vA,vR; in float vS; flat in fl
   if(k==1){float a=fb(q3*vec3(9.,9.,14.)),pit=n3(q3*vec3(34.,30.,40.)),gr=n1(vec2(vR.x*90.+a*16.,vR.z*9.+vS*50.));float cut=smoothstep(.66,.69,n3(q3*vec3(4.2,3.,3.)))*step(.45,n3(q3*1.3));h=a*.010-smoothstep(.55,.85,pit)*.0035+gr*.0012-cut*.012;
     c*=.55+.95*a;c=mix(c,c*vec3(1.9,1.2,.7),smoothstep(.52,.72,gr)*.35);c=mix(c,vec3(.15,.125,.085),smoothstep(.58,.80,fb(q3*vec3(6.,5.,8.)+11.))*.45);c=mix(c,vec3(.13,.013,.012)*(.6+.8*pit),cut);sh=mix(34.,90.,cut);sp=mix(.42,.8,cut)*(.5+.8*a);rim=.55;}
   else if(k==2){float a=fb(q3*vec3(12.,12.,12.)),v=abs(n3(q3*15.)-.5);h=a*.012;c*=.30+.60*a;c=mix(c,vec3(.12,.010,.030),smoothstep(.07,.0,v)*.6);sh=70.;sp=.75;rim=.6;}
-  else if(k==3){float a=fb(q3*vec3(7.,7.,7.)),cr=smoothstep(.030,.0,abs(n3(vR*9.+7.)-.5))*step(.4,n3(vR*3.));h=a*.006-cr*.006;c*=.58+.62*a;c=mix(c,c*vec3(.42,.27,.15),smoothstep(.48,.74,n3(vR*6.+2.))*.8);c*=1.-.6*cr;c=mix(c,vec3(.17,.030,.020),smoothstep(.62,.78,n3(vR*4.5+19.))*.55);sh=30.;sp=.22;rim=.22;}
+  else if(k==3||k==8){float a=fb(q3*vec3(7.,7.,7.)),cr=smoothstep(.030,.0,abs(n3(vR*9.+7.)-.5))*step(.4,n3(vR*3.));h=a*.006-cr*.006;c*=.58+.62*a;c=mix(c,c*vec3(.42,.27,.15),smoothstep(.48,.74,n3(vR*6.+2.))*.8);c*=1.-.6*cr;c=mix(c,vec3(.17,.030,.020),smoothstep(.62,.78,n3(vR*4.5+19.))*.55);sh=30.;sp=.22;rim=.22;}
   else if(k==4){float a=fb(q3*vec3(26.,9.,26.)),r=n1(vec2(vR.x*150.,vR.y*14.+vS*40.));h=a*.004+r*.001;c*=.55+.85*a;c=mix(c,c*.35,smoothstep(.62,.80,n3(q3*vec3(16.,7.,16.)+5.)));sh=48.;sp=.42;rim=.5;}
-  else if(k==6){sh=90.;sp=1.;rim=.6;}else if(k==7){sh=60.;sp=.5;rim=.05;}
+  else if(k==6){sh=90.;sp=1.;rim=.6;}else if(k==9){float a=fb(q3*vec3(5.,3.,5.));c*=.4+1.1*a;sh=16.;sp=.10+.10*a;rim=.16;}else if(k==7){sh=60.;sp=.5;rim=.05;}
   if(k<5){vec3 sx=dFdx(vP),sy=dFdy(vP),r1=cross(sy,N),r2=cross(N,sx);float dt=dot(sx,r1);vec3 g=sign(dt)*(dFdx(h)*r1+dFdy(h)*r2);vec3 B=abs(dt)*N-g*fine*1.6;N=normalize(mix(N,normalize(B+N*1e-9),.85));if(dot(N,V)<.02)N=normalize(N+V*(.04-dot(N,V)));}
   c=mix(c,vec3(.22,.02,.015),uPain*.3*step(vK,4.5));vec3 am=vA*(.60-.32*N.y+.12*N.z);vec3 t=torch(vP,N,.06);vec3 R=reflect(-V,N);float f=pow(1.-max(dot(N,V),0.),4.);float gl=glint(vP+N*.01,R,sh);
   vec3 q=c*(am+t)+vA*(.025+rim*f)*sp+vec3(1.,.95,.86)*gl*sp;
-  if(k==5){vec3 l=normalize(uFp.xyz-vP);q=c*(am+t*.6)+vec3(1.,.42,.06)*uFp.w*max(0.,smoothstep(.90,.97,dot(-l,uFd)))*pow(max(dot(normalize(vN),l),0.),.6)*1.8;}o=vec4(q,1.);}`;
+  if(k==5){vec3 l=normalize(uFp.xyz-vP);q=c*(am+t*.6)+vec3(1.,.42,.06)*uFp.w*max(0.,smoothstep(.90,.97,dot(-l,uFd)))*pow(max(dot(normalize(vN),l),0.),.6)*1.8;}if(k==8)q=q*.6+c*.30*(.35+.65*max(dot(N,V),0.));o=vec4(q,1.);}`;
 export const castIVS = `void main(){gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position,1.);}`;

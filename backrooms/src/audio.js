@@ -6,7 +6,7 @@ export { room, mood, listener } from './sound/room.js';
 // Where a sound is. Distance, doorways, how many can play at once, and one mouth to a creature
 export { count } from './sound/place.js';
 // Everything out there that has a throat
-export { warn, growl, hiss, gurgle, mumble, crackle, wail, blast, inhale, voice, tick, stomp, retch, spew } from './sound/creatures.js';
+export { warn, growl, hiss, gurgle, mumble, crackle, wail, blast, inhale, voice, tick, stomp, retch, spew, pat, knuckle, plant, gape, creak, breathe, gnash } from './sound/creatures.js';
 // Staff, friends and you: voices that belong to somebody
 export { shout, babble, falseRain, shriek, ow, whimper, person, awake, meter, decode, again, speaking } from './sound/people.js';
 // The place itself: doors, lamps, machines, things falling, and what you hear from far away

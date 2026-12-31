@@ -75,6 +75,8 @@ lights, and squeezes through doorways. Everything but the rain's own runs from i
 
 **Only in the yellow rooms:** the tangle, a tall thing made of cable. It stands still until it has noticed you. It will not cross out of the yellow.
 
+**In large rooms only, very rarely:** the Reach. A black bulk more than four metres long on ten heavy limbs, with a wide grin you can make out in the dark. It walks slowly over floors, walls and ceilings; lamps within 10 m of it go out and within 20 m they shake. It hears as well as the centipede and sees further than anything else, light or no light. It comes as close as it can fit. If you are somewhere it can't go, it puts its head in through the opening and looks at you, and then its mouth opens and four hands come out, up to 30 m, through windows, crawlways and open doors. They feel around where you were last seen or heard. If one finds something the rest come, but they only ever take one thing, and it may be a scientist or a rain creature instead of you. What it catches goes limp and is dragged back by the ankles the way the arm went, through any gap the hand could use, and eaten. You can hear the arms: knuckles cracking, and palms patting about. A shut door stops the hands, shutting one on an arm sends them all back, and so does a soldier's rifle. It can crush itself through a doorway to get to another large room, slowly, but never to follow you.
+
 **Overhead:** the centipede, some twenty metres of it, with something like a skull at the front. It never touches the floor and cannot use a
 door. It goes over the ceilings, and from room to room through the high gaps in the walls and windows with no glass in them. It finds you by
 sound and movement, and it is slow. Look for a line of greenish drool on the floor, and listen for ticking above you. It reaches down and lifts you: the first
@@ -132,6 +134,7 @@ Rooms you have left may not be quite the same when you return.
 | `src/sculpt.js`, `src/wire.js` | Creature anatomy, and the tangle |
 | `src/kill.js` | What each of them does when it catches you |
 | `src/mass.js` | The mass |
+| `src/reach.js` | The Reach: its body, its climbing, its four hands |
 | `src/centi.js` | The centipede: its body, its way over the ceilings, its reach |
 | `src/items.js` | Things left lying about, and what goes wrong in the wrong places |
 | `src/jobs.js` | Finding and marking them |
