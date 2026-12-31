@@ -135,7 +135,7 @@ function opened(t, k) { const F = raw(t, k); if (!F || F.way) return F; F.way = 
 // The land cuts through rooms wherever it likes, and leaves scraps. A scrap that goes nowhere is wall; one that people walk through belongs to the room next to it.
 // Worked out from how things stood before anything was changed, so it does not matter which side is asked first
 export const sameRoom = (a, b) => !!(a.base || a.key) && (a.base || a.key) === (b.base || b.key);
-const SCRAP = { home: 6, hotel: 2.6, office: 5, archive: 3.4, blank: 7, shaft: 6 }, FIXED = { ramp: 1, landing: 1, way: 1, camp: 1, pit: 1, void: 1, solid: 1 };
+const SCRAP = { home: 6, hotel: 3.6, office: 5, archive: 5, blank: 7, shaft: 6 }, FIXED = { ramp: 1, landing: 1, way: 1, camp: 1, pit: 1, void: 1, solid: 1 };
 function state(t, k) { const F = opened(t, k); if (!F) return null; if (F.was) return F.was; const was = F.was = { F, t, k, L: F.rooms.map(R => ({ R, t, k, id: t.id + '.' + R.n, role: R.role, ways: R.edges.flatMap((e, i) => e.opens.map(([a, b, what]) => ({ e, i, a, b, what, x: e.ax + e.ux * (a + b) / 2, z: e.az + e.uz * (a + b) / 2, nx: e.nx, nz: e.nz }))) })) }; for (const c of was.L) c.held = FIXED[c.role] || c.ways.some(w => w.what === 'rail' || w.what === 'edge') || [...F.st, ...F.steps || []].some(q => holds(c.R.poly, V(q.x, q.z), -.05)); return was; }
 function over(c, w) { if (w.c !== undefined) return w.c; const p = V(w.x - w.nx * .04, w.z - w.nz * .04), at = S => S && S.L.find(q => q !== c && q.role !== 'solid' && holds(q.R.poly, p, -.001)); let q = at(state(c.t, c.k)); if (!q) for (const o of beside(c.t)) if (o && (q = at(state(o, c.k)))) break; return w.c = q || null; }
 function patch(c) { // everything that is one space with this, unless that is plenty
