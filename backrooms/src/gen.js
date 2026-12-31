@@ -1,10 +1,10 @@
 // Plan generator. The world is a lattice of irregular quads, each recursively cut into convex rooms.
 // Everything is ordinary Euclidean space: you could draw a map of it. Nobody would have built it.
 import { hash, hash01, rng, noise } from './rng.js';
-import { gate, forget } from './shapes.js'; import { FOOT, M } from './props.js'; import { scatter, loose, wrong, wrongAt } from './items.js'; import { shop } from './shop.js'; import { lab, way, furnish, LABW, LABD, LABY } from './lab.js';
-export const S = 36, T = .11, RISE = .165, LV = 3.8; // LV: storey height
+import { gate, forget } from './shapes.js'; import { FOOT, M } from './props.js'; import { scatter, loose, wrong, wrongAt } from './items.js'; import { shop } from './shop.js'; import { make, floorOf, rebuild } from './build.js'; import { lab, way, furnish, LABW, LABD, LABY } from './lab.js';
+import { S, T, LV } from './size.js'; export { S, T, LV }; export const RISE = .165; // LV: storey height
 
-export function H(x, z) { // one continuous ground, shared by every room, so doors always line up
+export function H(x, z) { if (TUNE.shapes) return 0; // one continuous ground, shared by every room, so doors always line up
   const L = noise(x / 62 + 9.3, z / 62 - 4.1, 1) * 5 + noise(x / 24, z / 24, 2) * .55;
   const i = Math.floor(L), f = L - i, t = Math.min(1, Math.max(0, (f - .27) / .5)), q = Math.min(1, Math.max(0, (Math.hypot(x - 18, z - 18) - 17) / 16)); // they put the door in the one flat place
   return (i + t * t * (3 - 2 * t)) * 1.7 * q * q * (3 - 2 * q);
@@ -14,8 +14,8 @@ export const corner = (i, j) => [i * S + (hash01(i, j, 11) - .5) * 9, j * S + (h
 
 // How much there is of each kind of place. w: how often one is picked. size: how far across, against the rest. start: the two that are always there, at the door.
 // land: blocks (36 m) from the middle of one country to the next. tools/map.html moves these about and shows what comes of it
-export const TUNE = { land: 8, w: { office: 24, warren: 13, home: 11, shaft: 8, blank: 11, classic: 18, archive: 10, hotel: 11, market: 9 }, size: {}, start: { office: 1, classic: 1 }, bare: false, shapes: false };
-export const retune = () => { lands.clear(); forget(); }; const ROOMY = 1.265;
+export const TUNE = { land: 4, w: { office: 24, warren: 13, home: 11, hood: 5, shaft: 8, blank: 11, classic: 18, archive: 10, hotel: 11, market: 12 }, size: { market: 1.4 }, start: { office: 1, classic: 1 }, bare: false, shapes: true, rock: .25, basement: { w: 36, size: 1.6 }, wells: 1, pits: 1, halves: 1, ramps: 1, blend: 1 };
+export const retune = () => { lands.clear(); forget(); rebuild(); }; const ROOMY = 1.265;
 // Each kind of place is a country of its own: a couple of minutes to cross on foot, longer once you count the corners. The door opens into
 // the offices, and the famous rooms are always east of there. Inside a country the paint and the carpet change from wing to wing
 export function district(ci, cj) {
@@ -88,7 +88,21 @@ const CFG = {
 };
 
 const HALLS = .4;
-export function genChunk(ci, cj) {
+// One floor of one square of the board: the rooms the plan puts there, with everything in them
+function genFloor(ci, cj, k) {
+  const start = ci === 0 && cj === 0 && !k, rooms = make(ci, cj, k), D = { type: rooms[0]?.D || 'office' }, own = new Map(); for (const R of rooms) { const swap = o => own.get(o.id) || (own.set(o.id, o), o); R.opens = R.opens.map(swap); R.wells = R.wells.map(swap); for (const e of R.edges) for (const q of e.opens) q.o = swap(q.o); }
+  if (TUNE.bare) return { ci, cj, k, rooms, D }; const out = blackout(ci, cj) && !start; for (const R of rooms) { R.dark = out; dress2(R, rng(R.rs + 9), R.camp); if (R.way) way(R, R.opens.find(o => o.steel)); }
+  if (start) { const w = LABW / 2, d = LABD / 2, p = [[-w, -d], [w, -d], [w, d], [-w, d]].map(([x, z]) => ({ x: 18 + x, z: 18 + z })), n = 4, L = { id: '0,0,900', n: 900, ci, cj, lev: -1, base: LABY, lab: 1, poly: p, inner: p, area: LABW * LABD, x: 18, z: 18, ux: 1, uz: 0, wid: LABD, len: LABW, kind: 'office', D: 'office', dh: 1, h: 4.2, odd: '', edges: p.map((a, i) => { const b = p[(i + 1) % n], l = Math.hypot(b.x - a.x, b.z - a.z), ux = (b.x - a.x) / l, uz = (b.z - a.z) / l; return { ax: a.x, az: a.z, bx: b.x, bz: b.z, ux, uz, nx: -uz, nz: ux, len: l, t: T, opens: [] }; }), opens: [], struct: [], block: [], stairs: [], ramps: [], ladders: [], foot: [], holes: [], gaps: [], wells: [], rs: hash(0, 0, 52, 900), x0: 18 - w, x1: 18 + w, z0: 18 - d, z1: 18 + d, flat: true, step: false, lo: LABY, hi: LABY, cx: 0, cz: 0, c0: LABY + 4.2 }; dress0(L, rng(L.rs + 9), true); lab(L); rooms.push(L); }
+  for (const R of rooms) if (R.foot.length) clearStairs(R); wire(ci, cj, rooms, k); return { ci, cj, k, rooms, byId: new Map(rooms.map(R => [R.id, R])), D };
+}
+const open2 = (R, x, z, m) => R.gaps.some(h => inHole(h, x, z, m)) || R.over?.some(o => o.p.every((a, i) => { const b = o.p[(i + 1) % o.p.length], l = Math.hypot(b.x - a.x, b.z - a.z); return ((x - a.x) * -(b.z - a.z) + (z - a.z) * (b.x - a.x)) / l > -m; }));
+export const holed = (R, x, z, m = 0) => R.holes.some(h => inHole(h, x, z, m)); // is there a floor here
+function dress2(R, r, start) {
+  dress0(R, r, start); const up = l => !l.pt && open2(R, l.x, l.z, l.hl * .6); if (R.gaps.length || R.over) { for (const k of ['lights', 'sup', 'L0']) if (R[k]) R[k] = R[k].filter(l => !up(l)); R.props = R.props.filter(p => p.k === 'struct' || !(p.air || p.k === 'column') || !open2(R, p.x, p.z, .5)); }
+  if (R.holes.length) { R.fluid = null; R.props = R.props.filter(p => p.k === 'struct' || p.y > R.lo + 1.9 || !holed(R, p.x, p.z, (p.rad || .2) * .8)); }
+  if (R.D === 'hood') { const g = R.role === 'yard'; if (g || R.role === 'road') { R.fm = g ? M.carpet : M.concrete; R.fc = g ? rng(R.dh + 8).pick([[.17, .22, .11], [.20, .22, .12], [.15, .21, .12]]) : [.20, .20, .205]; R.wm = M.paint; R.wall = [.55, .60, .63]; R.cm = M.plaster; R.cc = [.55, .62, .67]; } }
+}
+export function genChunk(ci, cj, k = 0) { if (TUNE.shapes) return genFloor(ci, cj, k);
   const r = rng(hash(ci, cj, 41)), D = district(ci, cj), cfg = CFG[D.type], start = ci === 0 && cj === 0;
   const c = [corner(ci, cj), corner(ci + 1, cj), corner(ci + 1, cj + 1), corner(ci, cj + 1)], tags = ['S', 'E', 'N', 'W'];
   const poly = c.map((q, i) => ({ x: q[0], z: q[1], tag: tags[i] }));
@@ -311,7 +325,8 @@ export const ceilY = (R, x, z) => R.c0 + R.cx * x + R.cz * z;
 export const inHole = (h, x, z, m = 0) => { const a = x - h.x, b = z - h.z; return Math.abs(a * h.c - b * h.s) < h.hx + m && Math.abs(a * h.s + b * h.c) < h.hz + m; };
 const holeFoot = (R, h) => ({ x: h.x, z: h.z, ux: h.c, uz: -h.s, hx: h.hx + .25, hz: h.hz + .25, y0: R.lo - .3, y1: R.lo + R.h });
 export function inside(R, x, z, m = 0) { for (const e of R.edges) if ((x - e.ax) * e.nx + (z - e.az) * e.nz < m) return false; return true; }
-export function floorY(R, x, z) { if (R.flat) return R.lo; const y = H(x, z) + R.base; return R.step ? Math.floor(y / RISE + .001) * RISE : y; }
+export function floorY(R, x, z) {
+  if (R.fp) return Math.max(R.lo, Math.min(R.hi, R.fp.f0 + R.fp.fx * x + R.fp.fz * z)); if (R.dips) for (const d of R.dips) { const px = x - d.x, pz = z - d.z, a = px * d.c - pz * d.s, b = px * d.s + pz * d.c; if (Math.abs(a) < d.hx && Math.abs(b) < d.hz) return d.y + Math.max(0, Math.min(d.n, Math.floor((a + d.hx) / d.tr))) * d.rs; } if (R.air && !R.pit) return R.lo - 9; if (R.flat) return R.lo; const y = H(x, z) + R.base; return R.step ? Math.floor(y / RISE + .001) * RISE : y; }
 
 // ---- finishes, light, furniture ------------------------------------------------------------
 const PAL = {
@@ -323,6 +338,9 @@ const PAL = {
   archive: { w: [[.63, .62, .55], [.58, .61, .58]], f: [[M.concrete, [.38, .38, .36]], [M.lino, [.36, .37, .33]]], c: [[M.plaster, [.62, .62, .58]], [M.tile, [.68, .67, .62]]] },
   hotel: { w: [[.50, .36, .30], [.47, .42, .33], [.38, .42, .38]], f: [[M.carpet, [.30, .14, .12]], [M.carpet, [.17, .22, .18]], [M.carpet, [.33, .25, .15]]], c: [[M.plaster, [.72, .67, .58]]], dado: 1 },
   market: { w: [[.72, .71, .66], [.62, .69, .67]], f: [[M.lino, [.56, .55, .49]], [M.lino, [.50, .53, .50]]], c: [[M.tile, [.70, .70, .66]]] },
+  hood: { w: [[.62, .60, .55], [.55, .58, .56], [.60, .53, .47]], f: [[M.wood, [.40, .29, .20]], [M.carpet, [.33, .31, .28]]], c: [[M.plaster, [.77, .75, .7]]] },
+  basement: { w: [[.43, .425, .41], [.39, .39, .38]], f: [[M.concrete, [.30, .30, .29]], [M.concrete, [.25, .25, .245]]], c: [[M.concrete, [.36, .355, .345]]] },
+  gap: { w: [[.36, .355, .34]], f: [[M.concrete, [.27, .265, .25]]], c: [[M.concrete, [.30, .295, .28]]] },
   blank: { w: [[.78, .765, .72], [.70, .72, .73]], f: [[M.concrete, [.44, .435, .41]], [M.lino, [.62, .61, .57]]], c: [[M.plaster, [.82, .81, .79]]] },
 };
 function clearStairs(R) { if (!R.foot.length) return; const big = p => (({ table: .95, desk: .75, sofa: .9, bed: .95, boxes: .6 })[p.k] || .33) * (p.s || 1), under = p => !p.hang && p.k !== 'column' && R.foot.some(f => f.y0 < p.y + .8 && f.y1 > p.y + .3 && Math.abs((p.x - f.x) * f.ux + (p.z - f.z) * f.uz) < f.hx + big(p) && Math.abs(-(p.x - f.x) * f.uz + (p.z - f.z) * f.ux) < f.hz + big(p)), out = R.props.filter(p => under(p) && p.y < floorY(R, p.x, p.z) + .3); if (out.length) R.props = R.props.filter(p => !out.includes(p) && !out.some(o => p.y > o.y + .2 && p.y < o.y + 1.3 && p.k !== 'struct' && p.k !== 'column' && Math.hypot(p.x - o.x, p.z - o.z) < .8)); } // nothing stands on a staircase
@@ -386,11 +404,11 @@ function onWall(R, k, r, byDoor) { // a place for a hand to find it: on a bare b
   const w = byDoor ? .10 : .34; for (const [e, s] of L) { if (s < w + .06 || s > e.len - w - .06 || e.opens.some(q => s + w > q.s0 - .04 && s - w < q.s1 + .04)) continue; const x = e.ax + e.ux * s, z = e.az + e.uz * s, fy = floorY(R, x + e.nx * .4, z + e.nz * .4), px = x + e.nx * .55, pz = z + e.nz * .55; if (!inside(R, px, pz, .3) || ceilY(R, x, z) < fy + 1.95) continue;
     if (R.foot.some(f => f.y1 > fy - .3 && f.y0 < fy + 2 && Math.abs((px - f.x) * f.ux + (pz - f.z) * f.uz) < f.hx + .5 && Math.abs(-(px - f.x) * f.uz + (pz - f.z) * f.ux) < f.hz + .5)) continue; if (R.props.some(p => p.k !== 'struct' && (p.hang ? !p.air && Math.abs(p.y - fy - 1.3) < 1.2 && Math.hypot(p.x - x, p.z - z) < w + .4 : Math.hypot(p.x - px, p.z - pz) < .35 + (p.rad || .5)))) continue;
     R.props.push({ k, x, z, y: fy + (k === 'breaker' ? 1.05 : 1.12), yaw: Math.atan2(e.nx, e.nz), s: 1, v: 0, hang: 1 }); return { x, z, y: fy + 1.25, nx: e.nx, nz: e.nz }; } return null; }
-function wire(ci, cj, rooms) {
-  const id = 'b' + ci + ',' + cj, r = rng(hash(ci, cj, 979)); let put = null; if (blackout(ci, cj)) { const g = rooms.filter(R => !R.lev && !R.leak && !R.fluid && !R.nest && !R.an && !R.foot.length && !R.half && R.area > 7 && R.h > 2.1 && R.opens.some(o => o.pass)).sort((a, b) => a.rs - b.rs); for (const R of g.slice(0, 8)) if (put = onWall(R, 'breaker', r)) { R.ctl = { id, big: 1, ...put }; break; } }
-  for (const R of rooms) { if (put) R.pw = id; else if (R.shut && !R.camp && !R.an && Math.hypot(R.x - 18, R.z - 18) > 20 && rng(hash(R.rs, 981)).p(.6)) { const c = onWall(R, 'lswitch', rng(hash(R.rs, 983)), 1); if (c) { R.pw = 's' + R.id; R.ctl = { id: R.pw, ...c }; } } if (R.pw) { R.L0 = R.lights; R.mode0 = R.mode; power(R, 0); } } }
+function wire(ci, cj, rooms, k = 0) {
+  const id = 'b' + ci + ',' + cj + (k ? ',' + k : ''), r = rng(hash(ci, cj, 979, k)); let put = null; if (blackout(ci, cj)) { const g = rooms.filter(R => R.kind !== 'bare' && R.lev === k && !R.lab && !R.leak && !R.fluid && !R.nest && !R.an && !R.foot.length && !R.half && R.area > 7 && R.h > 2.1 && R.opens.some(o => o.pass)).sort((a, b) => a.rs - b.rs); for (const R of g.slice(0, 8)) if (put = onWall(R, 'breaker', r)) { R.ctl = { id, big: 1, ...put }; break; } }
+  for (const R of rooms) { if (R.lab || R.kind === 'bare' && !put) continue; if (put) R.pw = id; else if (R.shut && !R.camp && !R.an && Math.hypot(R.x - 18, R.z - 18) > 20 && rng(hash(R.rs, 981)).p(.6)) { const c = onWall(R, 'lswitch', rng(hash(R.rs, 983)), 1); if (c) { R.pw = 's' + R.id; R.ctl = { id: R.pw, ...c }; } } if (R.pw) { R.L0 = R.lights; R.mode0 = R.mode; power(R, 0); } } }
 export function power(R, on) { // the same lamps either way. Only what comes out of them changes
-  const big = R.pw[0] === 'b'; R.on = on ? 1 : 0; if (on) { R.lights = R.sup ? [...R.sup, ...R.L0.filter(l => l.pt)] : R.L0; R.mode = 'on'; } else if (big) { const n = R.L0.filter(l => !l.pt), keep = R.area > 24 && hash(R.rs, 985) % 3 === 0 ? hash(R.rs, 987) % n.length : -1; R.lights = n.map((l, i) => i === keep ? { ...l, v: l.v && .3, L: l.L.map(v => v * .07) } : { ...l, v: 0, L: [0, 0, 0] }); R.mode = 'off'; } else { R.lights = R.L0; R.mode = R.mode0; }
+  const big = R.pw[0] === 'b'; R.on = on ? 1 : 0; if (on) { R.lights = R.sup ? [...R.sup, ...R.L0.filter(l => l.pt)] : R.L0; R.mode = 'on'; } else if (big) { const n = R.L0.filter(l => !l.pt), keep = n.length && R.area > 24 && hash(R.rs, 985) % 3 === 0 ? hash(R.rs, 987) % n.length : -1; R.lights = n.map((l, i) => i === keep ? { ...l, v: l.v && .3, L: l.L.map(v => v * .07) } : { ...l, v: 0, L: [0, 0, 0] }); R.mode = 'off'; } else { R.lights = R.L0; R.mode = R.mode0; }
   for (const p of R.props) { if (p.k === 'lamp' && (p.lit || p.was)) { p.was = 1; p.lit = on || !big ? 1 : 0; } if (p.k === 'breaker' || p.k === 'lswitch') p.v = R.on; } }
 function dress(R, r, start) { const h = R.hole || R.gap; if (!h) return dress0(R, r, start); const n = R.foot.length; R.foot.push(holeFoot(R, h)); dress0(R, r, start); R.foot.splice(n, 1); clearHole(R, h); }
 function clearHole(R, h) { if (R.hole) R.fluid = null; const lit = l => l.pt || !inHole(h, l.x, l.z, l.hl + .1); if (R.gap) { const L = R.lights.filter(lit); if (L.length) R.lights = L; else for (const l of R.lights) { for (const k of [1, -1]) { const x = h.x + h.c * (h.hx + l.hl + .25) * k, z = h.z - h.s * (h.hx + l.hl + .25) * k; if (inside(R, x, z, .4)) { l.x = x; l.z = z; } } } if (R.sup) R.sup = R.sup.filter(lit); } R.props = R.props.filter(p => p.k === 'struct' || !inHole(h, p.x, p.z, (p.rad || .2) * .8) || (R.hole ? p.y > R.lo + 1.9 : p.y < R.lo + 1.5 && p.k !== 'column')); }
@@ -404,7 +422,7 @@ function dress0(R, r, start) {
   if (R.panes) { R.wm = M.paint; R.wall = R.yard.tint; R.fm = 25; R.fc = { grass: [.20, .235, .13], dry: [.25, .22, .14], gravel: [.32, .31, .29] }[R.yard.soil]; R.cm = M.plaster; R.cc = [.60, .55, .53]; }
   R.wallB = d.pick(R.D === 'hotel' ? [[.25, .13, .09], [.17, .16, .13]] : [[.44, .53, .47], [.40, .47, .48], [.50, .50, .42]]);
   // light
-  R.lights = []; const mode = R.panes ? r.pick(['gaps', 'on', 'on']) : start && R.kind !== 'corridor' ? 'on' : R.D === 'classic' ? r.w({ on: 62, gaps: 26, one: 6, off: 6 }) : r.w({ on: 36, gaps: 24, one: 16, dim: 14, off: R.kind === 'corridor' ? 9 : 11 });
+  R.lights = []; const mode = R.panes ? r.pick(['gaps', 'on', 'on']) : start && R.kind !== 'corridor' ? 'on' : R.D === 'basement' ? r.w({ on: 12, gaps: 34, one: 30, off: 24 }) : R.role === 'road' || R.role === 'yard' ? 'on' : R.D === 'classic' ? r.w({ on: 62, gaps: 26, one: 6, off: 6 }) : r.w({ on: 36, gaps: 24, one: 16, dim: 14, off: R.kind === 'corridor' ? 9 : 11 });
   const warm = R.D === 'classic' ? [1, .93, .60] : R.D === 'home' ? [1, .76, .50] : R.D === 'hotel' ? [1, .70, .42] : R.D === 'archive' ? [1, .96, .82] : R.D === 'warren' ? [.80, 1, .66] : R.D === 'shaft' ? [.80, .95, 1] : [.90, 1, .93], strip = d.p(R.D === 'market' || R.D === 'archive' ? .85 : .4) && R.D !== 'home' && R.D !== 'classic' && R.D !== 'hotel', round = R.D === 'home' || R.D === 'hotel';
   let lw = strip ? .14 : round ? .42 : .6, ll = strip ? 2.2 : round ? .42 : 1.2; if (R.wid < 1.6) { lw = Math.min(lw, .4); ll = Math.min(ll, .9); }
   if (R.panes) { lw = .62; ll = 1.24; warm[1] = .91; warm[2] = .78; }
@@ -421,6 +439,8 @@ function dress0(R, r, start) {
   R.mode = mode; for (const [x, z] of cand) { const v = !E || (!spent && cand.length > 1 && R.lights.length + 1 < cand.length && r.p(.12)) ? 0 : r.p(.12) ? r.r(.3, .5) : r.r(.78, 1.12); R.lights.push({ x, z, y: ceilY(R, x, z) - .02, ux: R.ux, uz: R.uz, hl: ll / 2, hw: lw / 2, v, L: v ? warm.map(q => q * Lm * v) : [0, 0, 0] }); }
   R.sup = null; R.shut = spent; if (spent || (!start && R.dark)) { const q = rng(hash(R.rs, 733)), Ls = Math.min(30, 1.3 * 4.0 / (lw * ll + .10) * Math.pow(Math.max(2.2, Math.min(R.h, 9)) / 2.7, 1.45)); R.sup = every.map(([x, z], i) => { const v = i && q.p(.14) ? 0 : q.r(.78, 1.08); return { x, z, y: ceilY(R, x, z) - .02, ux: R.ux, uz: R.uz, hl: ll / 2, hw: lw / 2, v, L: warm.map(w => w * Ls * v) }; }); } // the lamps are all there. Nobody has switched them on
   R.flick = R.lights.length < 5 && r.p(R.D === 'classic' ? .09 : .035);
+  if (R.kind === 'bare') { // nobody ever furnished these
+    R.props = [...R.struct]; const q = rng(R.rs + 41), top = !R.over || R.role !== 'void'; if (R.pit || !top || R.role === 'crawl' && !q.p(.12) || R.D === 'gap' && !q.p(.22) || R.area < 2.2 && !q.p(.3)) { R.lights = []; R.mode = 'off'; R.sup = null; R.shut = false; } R.mess = 0; R.wrong = ''; R.old = R.leak = R.fluid = null; R.nest = R.figure = R.lost = false; if (R.D === 'gap' || R.role === 'crawl') { const s = R.D === 'gap' && q.p(.3) && inside(R, R.x, R.z, .5); if (s) R.props.push({ k: q.pick(['boxes', 'stool', 'lamp', 'papers', 'boxes']), x: R.x, z: R.z, y: R.lo, yaw: q() * 6.28, s: 1, v: q.i(0, 97), rad: .3 }); } return; }
   // furniture
   R.props = []; const add = (k, x, z, yaw, o = {}) => { R.props.push({ k, x, z, y: floorY(R, x, z), yaw, s: 1, v: r.i(0, 97), ...o }); };
   const keep = [], kept = (x, z, rad) => keep.some(k => { const px = x - k.x, pz = z - k.z; return Math.hypot(Math.max(0, Math.abs(px * k.c - pz * k.s) - k.hx), Math.max(0, Math.abs(px * k.s + pz * k.c) - k.hz)) < rad; });
@@ -505,20 +525,22 @@ export class World {
   constructor() { this.m = new Map(); this.edits = {}; this.lit = {}; this.taken = {}; this.loose = new Map(); }
   // things people have carried off: which ones are gone from where the building put them, and what now stands in each room
   fresh(R) { R.occ = R.grid = R.amb = R.gl = R.dir = undefined; }
-  take(id, i) { const L = this.taken[id] ||= []; if (!L.includes(i)) L.push(i); const p = id.split(','), c = this.m.get(p[0] + ',' + p[1]), R = c?.byId.get(id); if (R?.props[i]) { R.props[i].gone = 1; this.fresh(R); } }
+  of(id) { const p = id.split(','), k = floorOf(+p[2]); return this.m.get(p[0] + ',' + p[1] + (k ? ',' + k : ''))?.byId.get(id); } // only if that part of the building is up
+  take(id, i) { const L = this.taken[id] ||= []; if (!L.includes(i)) L.push(i); const R = this.of(id); if (R?.props[i]) { R.props[i].gone = 1; this.fresh(R); } }
   dressed(R) { for (const i of this.taken[R.id] || []) if (R.props[i]) R.props[i].gone = 1; R.loose = this.loose.get(R.id); }
-  settle(R) { const n = this.edits['h' + R.id]; if (n || R.hm) { R.hm = n; furnish(R, n, (R, x, z, m) => inside(R, x, z, m) && !(R.hole && inHole(R.hole, x, z, .9)), floorY); this.fresh(R); } }
-  plan(R, n) { /* what furnishing it would add, without doing it */ const Q = Object.assign(Object.create(Object.getPrototypeOf(R)), R), old = R.props.filter(p => p.hm); furnish(Q, n, (q, x, z, m) => inside(R, x, z, m) && !(R.hole && inHole(R.hole, x, z, .9)), floorY); return Q.props.filter(p => p.hm && !old.some(o => o.k === p.k && Math.hypot(o.x - p.x, o.z - p.z) < .05)); }
-  reroll(id, n) { if (id[0] === 'h') { this.edits[id] = n; const q = id.slice(1).split(','), R = this.m.get(q[0] + ',' + q[1])?.byId.get(id.slice(1)); if (R) this.settle(R); return; } const p = id.split(','), k = p[0] + ',' + p[1]; this.edits[id] = n; delete this.taken[id]; /* it remembers how it was */ const old = this.m.get(k), R = old?.byId.get(id); if (!R) return; /* not built yet, or a room that isn't in this building at all */ const fresh = genChunk(+p[0], +p[1]).byId.get(id); if (!fresh) return; edit(fresh, n); for (const f of ['props', 'lights', 'wall', 'L0', 'sup']) R[f] = fresh[f]; if (R.pw) power(R, this.lit[R.pw]); R.occ = R.grid = R.amb = R.gl = R.dir = undefined; this.settle(R); }
-  chunk(i, j) { return this.m.get(i + ',' + j) || this.adopt(genChunk(i, j)); }
-  adopt(c) { const k = c.ci + ',' + c.cj; { this.m.set(k, c); for (const R of c.rooms) { if (this.edits[R.id]) edit(R, this.edits[R.id]); if (R.pw) power(R, this.lit[R.pw]); this.settle(R); this.dressed(R); } } return c; }
-  power(id, on) { this.lit[id] = on ? 1 : 0; const [i, j] = id.slice(1).split(',').map(Number), out = []; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const c = this.m.get((i + a) + ',' + (j + b)); if (c) for (const R of c.rooms) { if (R.pw === id) { power(R, on); this.settle(R); out.push(R); } R.amb = R.gl = R.dir = undefined; } } return out; }
-  room(id) { const p = id.split(','); return this.chunk(+p[0], +p[1]).byId.get(id); }
+  settle(R) { const n = this.edits['h' + R.id]; if (n || R.hm) { R.hm = n; furnish(R, n, (R, x, z, m) => inside(R, x, z, m) && !holed(R, x, z, .9), floorY); this.fresh(R); } }
+  plan(R, n) { /* what furnishing it would add, without doing it */ const Q = Object.assign(Object.create(Object.getPrototypeOf(R)), R), old = R.props.filter(p => p.hm); furnish(Q, n, (q, x, z, m) => inside(R, x, z, m) && !holed(R, x, z, .9), floorY); return Q.props.filter(p => p.hm && !old.some(o => o.k === p.k && Math.hypot(o.x - p.x, o.z - p.z) < .05)); }
+  reroll(id, n) { if (id[0] === 'h') { this.edits[id] = n; const R = this.of(id.slice(1)); if (R) this.settle(R); return; } const p = id.split(','); this.edits[id] = n; delete this.taken[id]; /* it remembers how it was */ const R = this.of(id); if (!R) return; /* not built yet, or a room that isn't in this building at all */ const fresh = genChunk(+p[0], +p[1], floorOf(+p[2])).byId.get(id); if (!fresh) return; edit(fresh, n); for (const f of ['props', 'lights', 'wall', 'L0', 'sup']) R[f] = fresh[f]; if (R.pw) power(R, this.lit[R.pw]); R.occ = R.grid = R.amb = R.gl = R.dir = undefined; this.settle(R); }
+  chunk(i, j, k = 0) { return this.m.get(i + ',' + j + (k ? ',' + k : '')) || this.adopt(genChunk(i, j, k)); }
+  adopt(c) { const k = c.ci + ',' + c.cj + (c.k ? ',' + c.k : ''); { this.m.set(k, c); for (const R of c.rooms) { if (this.edits[R.id]) edit(R, this.edits[R.id]); if (R.pw) power(R, this.lit[R.pw]); this.settle(R); this.dressed(R); } } return c; }
+  power(id, on) { this.lit[id] = on ? 1 : 0; const [i, j, n = 0] = id.slice(1).split(',').map(Number), k = id[0] === 's' ? floorOf(n) : n, out = []; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { for (const f of [k, k + 1, k - 1]) { const c = this.m.get((i + a) + ',' + (j + b) + (f ? ',' + f : '')); if (c) for (const R of c.rooms) { if (R.pw === id) { power(R, on); this.settle(R); out.push(R); } R.amb = R.gl = R.dir = undefined; } } } return out; }
+  room(id) { const p = id.split(','); return this.chunk(+p[0], +p[1], floorOf(+p[2])).byId.get(id); }
   other(R, o) {
     if (o.b) return this.room(o.a === R.id ? o.b : o.a);
     if (o.nb === undefined) { const [ax, i, j] = o.id.slice(1).split(',').map(Number), here = R.ci === i && R.cj === j, c = here ? (ax ? this.chunk(i - 1, j) : this.chunk(i, j - 1)) : this.chunk(i, j); o.nb = null; for (const q of c.rooms) if (q.opens.some(k => k.id === o.id)) { o.nb = q.id; break; } }
     return o.nb ? this.room(o.nb) : null;
   }
-  at(x, z, y) { let best = null; const i = Math.floor(x / S), j = Math.floor(z / S); for (const [a, b] of ROUND) { if (best) return best; /* blocks do not overlap: once one has it, the others need not even be built */ for (const R of this.chunk(i + a, j + b).rooms) if (inside(R, x, z, 0)) { if (y === undefined) { if (!R.lev) return R; } else if (floorY(R, x, z) < y + .8 && (!best || R.base > best.base)) best = R; } } return best; }
+  at(x, z, y) { // whose floor this is. Without a height: the ground
+    const i = Math.floor(x / S), j = Math.floor(z / S); if (y !== undefined && y < LABY / 2) return this.room('0,0,900'); const k1 = y === undefined ? 0 : Math.floor((y + .8 + 1.3) / LV); for (let k = k1; k > k1 - (y === undefined ? 1 : 5); k--) for (const [a, b] of ROUND) for (const R of this.chunk(i + a, j + b, k).rooms) if (!R.lab && inside(R, x, z, 0) && (y === undefined ? !R.air : (R.air ? R.lo : floorY(R, x, z)) < y + .8)) return R; return null; }
   prune(x, z, d, keep) { for (const [k, c] of this.m) if (k !== '0,0' && !keep?.has(c) && Math.hypot((c.ci + .5) * S - x, (c.cj + .5) * S - z) > d) this.m.delete(k); }
 }

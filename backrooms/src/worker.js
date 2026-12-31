@@ -2,7 +2,7 @@ import { setSeed } from './rng.js'; import { World, genChunk } from './gen.js'; 
 let W; self.onmessage = e => { const m = e.data;
   if (m.seed !== undefined) { setSeed(m.seed); W = new World(); return; }
   if (m.body !== undefined) { const raw = meshBody(m.body), send = b => postMessage({ body: m.body, ...b }, [b.pos.buffer, b.nor.buffer, b.W.buffer, b.C.buffer, b.I.buffer, ...(b.F ? [b.F.buffer] : []), ...(b.G ? [b.G.buffer] : []), ...(b.H ? [b.H.buffer] : [])]); thin(m.body, raw).catch(() => raw).then(send); return; }
-  if (m.chunk) { const c = genChunk(...m.chunk); postMessage({ chunk: c }); if (!W.m.has(c.ci + ',' + c.cj)) W.adopt(c); return; } // drawing up the next block before anybody gets there
+  if (m.chunk) { const c = genChunk(...m.chunk); postMessage({ chunk: c }); if (!W.m.has(c.ci + ',' + c.cj + (c.k ? ',' + c.k : ''))) W.adopt(c); return; } // drawing up the next block before anybody gets there
   if (m.lit) { for (const k in m.lit) W.power(k, m.lit[k]); return; }
   if (m.taken) { W.take(...m.taken); return; }
   if (m.all) { for (const [r, i] of m.all) W.take(r, i); return; }

@@ -46,6 +46,7 @@ function props(R, ox, oy, oz, dx, dy, dz, t0, best) {
   for (let k = 0; k < 90; k++) { const te = Math.min(tx, tz); if (i >= 0 && j >= 0 && i < G.w && j < G.h) { const l = G.c[j * G.w + i]; if (l.length) { best = boxes(l, ox, oy, oz, dx, dy, dz, t0, best); if (hitBox && best <= te) return best; } } if (te > best) return best; if (tx < tz) { i += si; tx += ax; } else { j += sj; tz += az; } }
   return best;
 }
+export const within = (p, x, z, m = 0) => { for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; if (((x - a.x) * -(b.z - a.z) + (z - a.z) * (b.x - a.x)) < m * Math.hypot(b.x - a.x, b.z - a.z)) return false; } return true; };
 export const hit = { R: null, t: 0, x: 0, y: 0, z: 0, s: 0, e: 0 }; // s: 0 floor 1 ceiling 2 wall 3 prop 4 void
 export function trace(W, R, ox, oy, oz, dx, dy, dz, maxT, doors) {
   let t0 = 0;
@@ -55,7 +56,8 @@ export function trace(W, R, ox, oy, oz, dx, dy, dz, maxT, doors) {
     if (tw < t0) tw = t0;
     let best = tw, kind = 2; const cd = dy - R.cx * dx - R.cz * dz;
     if (cd > 1e-7) { const t = (R.c0 + R.cx * ox + R.cz * oz - oy) / cd; if (t < best) { best = Math.max(t, t0); kind = 1; } }
-    if (R.flat) { if (dy < -1e-7) { const t = (R.lo - oy) / dy; if (t < best) { best = Math.max(t, t0); kind = 0; } } }
+    if (R.fp) { const fd = dy - R.fp.fx * dx - R.fp.fz * dz; if (fd < -1e-7) { const t = (R.fp.f0 + R.fp.fx * ox + R.fp.fz * oz - oy) / fd; if (t < best) { best = Math.max(t, t0); kind = 0; } } }
+    else if (R.flat) { if (dy < -1e-7) { const t = (R.lo - oy) / dy; if (t < best) { best = Math.max(t, t0); kind = 0; } } }
     else {
       const yb = oy + dy * Math.min(best, t0 + 40); if (Math.min(oy + dy * t0, yb) < R.hi) {
         const end = Math.min(best, maxT), st = Math.max(.25, (end - t0) / 40); let a = t0;
@@ -65,13 +67,16 @@ export function trace(W, R, ox, oy, oz, dx, dy, dz, maxT, doors) {
     { const b = props(R, ox, oy, oz, dx, dy, dz, t0, best); if (hitBox) { best = b; kind = 3; } }
     if (best >= maxT) { hit.t = maxT; hit.s = 4; hit.R = R; return false; }
     hit.R = R; hit.t = best; hit.s = kind; hit.e = we; hit.x = ox + dx * best; hit.y = oy + dy * best; hit.z = oz + dz * best;
-    if (kind < 2 && (kind ? R.gap : R.hole)) { // through the hole, if it goes in one side and comes out of the other
-      const h = kind ? R.gap : R.hole; if (inHole(h, hit.x, hit.z)) { const t2 = ((kind ? h.y1 : h.y0) - oy) / dy, x2 = ox + dx * t2, z2 = oz + dz * t2, N = inHole(h, x2, z2) && W.room(kind ? h.up : h.dn); if (N) { if (t2 >= maxT) { hit.t = maxT; hit.s = 4; return false; } R = N; t0 = t2 + 1e-4; continue; } hit.s = 3; } }
+    if (kind < 2 && (kind ? R.over : R.under)) { // where a floor was left out altogether
+      let N = null, t2 = 0; for (const o of kind ? R.over : R.under) if (within(o.p, hit.x, hit.z, -.01)) { N = W.room(o.id); break; } if (N) { t2 = ((kind ? N.lo + .002 : N.c0 - .002) - oy) / dy; if (t2 >= maxT) { hit.t = maxT; hit.s = 4; return false; } R = N; t0 = t2 + 1e-4; continue; } if (!kind) hit.s = 3; }
+    let h = null; if (kind < 2) for (const q of (kind ? R.gaps : R.holes) || []) if (inHole(q, hit.x, hit.z)) { h = q; break; }
+    if (h) { // through the hole, if it goes in one side and comes out of the other
+      if (h.dip) hit.s = 3; else { const t2 = ((kind ? h.y1 : h.y0) - oy) / dy, x2 = ox + dx * t2, z2 = oz + dz * t2, N = inHole(h, x2, z2) && W.room(kind ? h.up : h.dn); if (N) { if (t2 >= maxT) { hit.t = maxT; hit.s = 4; return false; } R = N; t0 = t2 + 1e-4; continue; } hit.s = 3; } }
     if (kind !== 2) return true;
     const e = R.edges[we], s = (hit.x - e.ax) * e.ux + (hit.z - e.az) * e.uz; let thru = null;
     for (const k of e.opens) if (s > k.s0 && s < k.s1 && hit.y > k.o.y0 && hit.y < k.o.y1) { thru = k; break; }
     if (!thru || (doors ? doors(thru.o) : thru.o.leaf && thru.o.ajar === 0)) return true;
-    const dn = -(dx * e.nx + dz * e.nz), t2 = best + 2 * T / Math.max(dn, .02), s2 = s + (dx * e.ux + dz * e.uz) * (t2 - best), y2 = oy + dy * t2;
+    const dn = -(dx * e.nx + dz * e.nz), t2 = best + 2 * (e.t ?? T) / Math.max(dn, .02), s2 = s + (dx * e.ux + dz * e.uz) * (t2 - best), y2 = oy + dy * t2;
     if (s2 < thru.s0 || s2 > thru.s1 || y2 < Math.max(thru.o.y0, thru.o.pass ? thru.o.yf - .1 : -1e9) || y2 > thru.o.y1) return true;
     const N = W.other(R, thru.o); if (!N) return true; R = N; t0 = t2 + 1e-4;
   }

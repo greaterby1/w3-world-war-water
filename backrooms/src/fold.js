@@ -23,7 +23,7 @@ export function tilesIn(i, j) {
   const key = i + ',' + j; let T = tiles.get(key); if (T) return T; cap(tiles, 6000); T = []; const s = 2.5 * L, cx = (i + .5) * BLOCK / s, cz = (j + .5) * BLOCK / s, rad = (BLOCK * .71 + 58) / s; for (let a = 0; a < 5; a++) for (let b = a + 1; b < 5; b++) { const ga = gam(a), gb = gam(b), oa = DIR[a].x * cx + DIR[a].z * cz + ga, ob = DIR[b].x * cx + DIR[b].z * cz + gb; for (let ka = Math.ceil(oa - rad); ka <= oa + rad; ka++) for (let kb = Math.ceil(ob - rad); kb <= ob + rad; kb++) { const t = make(a, b, ka, kb); if (Math.floor(t.m.x / BLOCK) === i && Math.floor(t.m.z / BLOCK) === j) T.push(t); } } tiles.set(key, T); return T;
 }
 const around = (p, r) => { const o = []; for (let i = Math.floor((p.x - r) / BLOCK); i <= Math.floor((p.x + r) / BLOCK); i++) for (let j = Math.floor((p.z - r) / BLOCK); j <= Math.floor((p.z + r) / BLOCK); j++) o.push(...tilesIn(i, j)); return o; };
-const beside = t => t.nb ||= t.v.map((a, n) => { const b = t.v[(n + 1) % 4]; return around(mix(t.p[n], t.p[(n + 1) % 4], .5), 19).find(q => q.id !== t.id && q.v.includes(a) && q.v.includes(b)) || null; });
+export const beside = t => t.nb ||= t.v.map((a, n) => { const b = t.v[(n + 1) % 4]; return around(mix(t.p[n], t.p[(n + 1) % 4], .5), 19).find(q => q.id !== t.id && q.v.includes(a) && q.v.includes(b)) || null; });
 
 // ---- what is where
 const PLAIN = ['office', 'classic', 'warren', 'hotel', 'archive', 'blank', 'shaft'];
@@ -168,3 +168,8 @@ export function plot(i, j, k) {
 }
 function linkEnd(M, l, a, b) { const on = R => R.edges.some(e => [a, b].every(p => Math.abs((p.x - e.ax) * e.nx + (p.z - e.az) * e.nz) < .01)); return on(M.F0.rooms[l.a]) || on(inside(l.tk).rooms[l.rn]); }
 export function kindAt(x, z, k = 0) { const p = V(x, z); for (const M of mallsNear(p, 1)) for (const q of storey(M, k)) if (q.role !== 'void' && holds(q.p, p)) return 'market'; for (const t of around(p, 24)) if (holds(t.p, p, -1e-6)) return kindOf(t, k); return null; }
+
+// for whoever builds it: a mall one floor at a time, whole, and its stairs
+export function mallFloor(M, k) { if (!k) { joinMall(M); return M.F0; } const L = storey(M, k); if (!L.length) return null; const U = M.U ||= new Map(); let F = U.get(k); if (!F) U.set(k, F = joinUp(L.map(q => ({ p: q.p, role: q.role })), 'market', ...M.id, k, [], true)); return F; }
+export function mallStairs(M, k) { const o = []; for (const q of M.st) { const p = V(q.s.A.x + q.s.d.x * q.t, q.s.A.z + q.s.d.z * q.t); if (k >= 0 && k + 1 < M.top) o.push({ ...p, d: 1 }); if (k > 0) o.push({ ...p, d: -1 }); } return o; }
+export const rampsBy = (p, r, k) => ramps.by(p, r, k);

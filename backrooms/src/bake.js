@@ -17,25 +17,27 @@ function layout(R) {
   const n = (d, t = ts) => Math.max(3, Math.ceil(d / t) + 1);
   let yt = -1e9; for (const v of R.inner) yt = Math.max(yt, ceilY(R, v.x, v.z)); R.yt = yt;
   surf.push(put(n(R.x1 - R.x0), n(R.z1 - R.z0)), put(n(R.x1 - R.x0), n(R.z1 - R.z0)));
-  for (const e of R.edges) surf.push(put(n(e.len), n(yt - R.lo, Math.max(ts, (yt - R.lo) / 60))));
+  for (const e of R.edges) surf.push(e.t === 0 ? put(3, 3) : put(n(e.len), n(yt - R.lo, Math.max(ts, (yt - R.lo) / 60))));
   R.surf = surf; R.aw = W; R.ah = y + rh; R.dir = new Float32Array(R.aw * R.ah * 3);
 }
+const flr = (R, x, z) => R.fp ? floorY(R, x, z) : R.flat ? R.lo : H(x, z) + R.base;
 function clampIn(R, p, m) { for (let k = 0; k < 3; k++) for (const e of R.edges) { const d = (p[0] - e.ax) * e.nx + (p[2] - e.az) * e.nz; if (d < m) { p[0] += e.nx * (m - d); p[2] += e.nz * (m - d); } } }
 function texel(R, k, i, j, p, n) { // world position + normal of a texel; false if far outside
   const r = R.surf[k], u = i / (r.w - 1), v = j / (r.h - 1);
+  if (k === 0 && R.air && !R.pit) return false; if (k > 1 && R.edges[k - 2].t === 0) return false;
   if (k < 2) {
     p[0] = R.x0 + (R.x1 - R.x0) * u; p[2] = R.z0 + (R.z1 - R.z0) * v; const m = 1.6 * Math.max((R.x1 - R.x0) / (r.w - 1), (R.z1 - R.z0) / (r.h - 1)); if (!inside(R, p[0], p[2], -m)) return false;
-    clampIn(R, p, .04); if (k === 0) { p[1] = H(p[0], p[2]) + R.base + .03; n[0] = 0; n[1] = 1; n[2] = 0; if (!R.flat) { const a = H(p[0] + .1, p[2]) + R.base - p[1] + .03, b = H(p[0], p[2] + .1) + R.base - p[1] + .03; const l = Math.hypot(a, .1, b); if (!R.step) { n[0] = -a / l; n[1] = .1 / l; n[2] = -b / l; } } }
+    clampIn(R, p, .04); if (k === 0) { p[1] = flr(R, p[0], p[2]) + .03; n[0] = 0; n[1] = 1; n[2] = 0; if (!R.flat) { const a = H(p[0] + .1, p[2]) + R.base - p[1] + .03, b = H(p[0], p[2] + .1) + R.base - p[1] + .03; const l = Math.hypot(a, .1, b); if (!R.step) { n[0] = -a / l; n[1] = .1 / l; n[2] = -b / l; } } }
     else { p[1] = ceilY(R, p[0], p[2]) - .05; n[0] = 0; n[1] = -1; n[2] = 0; }
   } else {
     const e = R.edges[k - 2], s = Math.min(e.len - .04, Math.max(.04, u * e.len)); p[0] = e.ax + e.ux * s + e.nx * .02; p[2] = e.az + e.uz * s + e.nz * .02;
-    p[1] = Math.min(ceilY(R, p[0], p[2]) - .04, Math.max(H(p[0], p[2]) + R.base + .04, R.lo + (R.yt - R.lo) * v)); n[0] = e.nx; n[1] = 0; n[2] = e.nz;
+    p[1] = Math.min(ceilY(R, p[0], p[2]) - .04, Math.max(flr(R, p[0], p[2]) + .04, R.lo + (R.yt - R.lo) * v)); n[0] = e.nx; n[1] = 0; n[2] = e.nz;
   }
   return true;
 }
 function gatherLights(W, R) { // own lights, then those that could shine in through an opening or two
   if (R.gl) return R.gl; const out = R.lights.filter(l => l.L[1] > 0).map(l => [l, R]), seen = new Set([R.id]);
-  const rec = (Q, d, ox, oz) => { for (const o of Q.opens) { const N = W.other(Q, o); if (!N || seen.has(N.id)) continue; seen.add(N.id); const c = []; for (const l of N.lights) if (l.L[1] > 0) { const q = Math.hypot(l.x - o.x, l.z - o.z); if (q < 11) c.push([q, l]); } c.sort((a, b) => a[0] - b[0]); for (const [, l] of c.slice(0, d ? 3 : 7)) out.push([l, N]); if (d < 1 && o.hw > .7) rec(N, d + 1); } };
+  const rec = (Q, d, ox, oz) => { for (const o of Q.opens) { const N = W.other(Q, o); if (!N || seen.has(N.id)) continue; seen.add(N.id); const c = []; for (const l of N.lights) if (l.L[1] > 0) { const q = Math.hypot(l.x - o.x, l.z - o.z); if (q < 11) c.push([q, l]); } c.sort((a, b) => a[0] - b[0]); for (const [, l] of c.slice(0, d ? 3 : 7)) out.push([l, N]); if (d < 1 && o.hw > .7) rec(N, d + 1); } for (const o of [...Q.over || [], ...Q.under || []]) { const N = W.room(o.id); if (!N || seen.has(N.id)) continue; seen.add(N.id); const x = o.p.reduce((s, v) => s + v.x, 0) / o.p.length, z = o.p.reduce((s, v) => s + v.z, 0) / o.p.length; N.lights.filter(l => l.L[1] > 0).map(l => [Math.hypot(l.x - x, l.z - z), l]).filter(q => q[0] < 14).sort((a, b) => a[0] - b[0]).slice(0, 9).forEach(q => out.push([q[1], N])); if (d < 2) rec(N, d + 1); } };
   rec(R, 0); return R.gl = out;
 }
 const E3 = [0, 0, 0];
@@ -72,7 +74,7 @@ function bakeDirect(W, R) {
   layout(R); if (!gatherLights(W, R).length) return; const ns = R.area > 160 ? 1 : 4;
   R.surf.forEach((r, k) => { for (let j = 0; j < r.h; j++) for (let i = 0; i < r.w; i++) { if (!texel(R, k, i, j, P, N)) continue; direct(W, R, P, N, (i * 7 + j * 13 + k * 5) % 64, ns); const o = ((r.y + j) * R.aw + r.x + i) * 3; R.dir[o] = E3[0]; R.dir[o + 1] = E3[1]; R.dir[o + 2] = E3[2]; } });
 }
-const FILL = { office: [.0095, .0137, .0126], warren: [.0084, .0143, .0071], home: [.0130, .0105, .0088], shaft: [.0080, .0115, .0147], classic: [.0151, .0130, .0055], blank: [.0105, .0126, .0122], archive: [.0098, .0116, .0098], hotel: [.0140, .0098, .0076], market: [.0098, .0130, .0118] }; // what is left when nothing is lit: enough to see that something is there, not what
+const FILL = { office: [.0095, .0137, .0126], warren: [.0084, .0143, .0071], home: [.0130, .0105, .0088], basement: [.0062, .0068, .0066], gap: [.0050, .0052, .0048], shaft: [.0080, .0115, .0147], classic: [.0151, .0130, .0055], blank: [.0105, .0126, .0122], archive: [.0098, .0116, .0098], hotel: [.0140, .0098, .0076], market: [.0098, .0130, .0118] }; // what is left when nothing is lit: enough to see that something is there, not what
 function bakeIndirect(W, R) {
   const N1 = R.aw * R.ah, ind = new Float32Array(N1 * 3), ok = new Uint8Array(N1);
   R.surf.forEach((r, k) => {
@@ -101,13 +103,16 @@ function clipCell(poly, x0, x1, z0, z1) { let p = poly; const cl = (ax, k, v) =>
 function ringOf(poly, h) { // the floor, less the piece somebody took out of it
   const loc = poly.map(([x, z]) => [(x - h.x) * h.c - (z - h.z) * h.s, (x - h.x) * h.s + (z - h.z) * h.c]), B = 1e3, { hx, hz } = h, on = (p, a) => { const o = []; p.forEach((q, i) => { const n = p[(i + 1) % p.length]; o.push(q); if (Math.abs(q[0] - a) < 1e-6 && Math.abs(n[0] - a) < 1e-6) for (const v of n[1] > q[1] ? [-hz, hz] : [hz, -hz]) if ((v - q[1]) * (v - n[1]) < 0) o.push([a, v]); }); return o; };
   return [on(clipCell(loc, -B, -hx, -B, B), -hx), on(clipCell(loc, hx, B, -B, B), hx), clipCell(loc, -hx, hx, -B, -hz), clipCell(loc, -hx, hx, hz, B)].filter(p => p.length > 2).map(p => p.map(([a, b]) => [h.x + a * h.c + b * h.s, h.z - a * h.s + b * h.c])); }
+const less = (polys, q) => polys.flatMap(p => { // what is left of a floor once a shape has been taken out of it
+  const o = []; let r = p; for (let i = 0; i < q.length && r.length > 2; i++) { const a = q[i], b = q[(i + 1) % q.length], l = Math.hypot(b.x - a.x, b.z - a.z), nx = -(b.z - a.z) / l, nz = (b.x - a.x) / l, cl = k => { const g = []; for (let j = 0; j < r.length; j++) { const u = r[j], v = r[(j + 1) % r.length], d = k * ((u[0] - a.x) * nx + (u[1] - a.z) * nz), e = k * ((v[0] - a.x) * nx + (v[1] - a.z) * nz); if (d >= 0) g.push(u); if ((d >= 0) !== (e >= 0)) { const t = d / (d - e); g.push([u[0] + (v[0] - u[0]) * t, u[1] + (v[1] - u[1]) * t]); } } return g; }, out = cl(-1); if (out.length > 2) o.push(out); r = cl(1); } return o; });
+const rectOf = h => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => ({ x: h.x + a * h.hx * h.c + b * h.hz * h.s, z: h.z - a * h.hx * h.s + b * h.hz * h.c }));
 const clamp01 = v => Math.max(0, Math.min(1, v));
 export function buildRoom(W, R) {
-  const H = (x, z) => H9(x, z) + R.base;
+  const H = (x, z) => R.fp ? floorY(R, x, z) : H9(x, z) + R.base;
   const ms = new Mesh(), gl = new Mesh(), uvS = (k, u, v) => { const r = R.surf[k]; return [(r.x + .5 + u * (r.w - 1)) / R.aw, (r.y + .5 + v * (r.h - 1)) / R.ah, 0, 0]; };
   const fuv = (k, x, z) => uvS(k, (x - R.x0) / (R.x1 - R.x0), (z - R.z0) / (R.z1 - R.z0)), poly = R.inner.map(p => [p.x, p.z]);
   // floor
-  if (R.flat) for (const pl of R.hole ? ringOf(poly, R.hole) : [poly]) { const b = pl.map(p => ms.vert(p[0], R.lo, p[1], 0, 1, 0, fuv(0, p[0], p[1]), R.fm, R.fc, 0, 0)); for (let i = 1; i < b.length - 1; i++) ms.i.push(b[0], b[i + 1], b[i]); }
+  if (R.flat) for (const pl of R.air && !R.pit ? [] : R.holes ? R.holes.reduce((L, h) => less(L, rectOf(h)), [poly]) : R.hole ? ringOf(poly, R.hole) : [poly]) { const b = pl.map(p => ms.vert(p[0], R.fp ? H(p[0], p[1]) : R.lo, p[1], 0, 1, 0, fuv(0, p[0], p[1]), R.fm, R.fc, 0, 0)); for (let i = 1; i < b.length - 1; i++) ms.i.push(b[0], b[i + 1], b[i]); }
   else {
     const g = R.area > 300 ? .9 : .5, nrm = (x, z) => { const a = (H(x + .1, z) - H(x - .1, z)) / .2, b = (H(x, z + .1) - H(x, z - .1)) / .2, l = Math.hypot(a, 1, b); return [-a / l, 1 / l, -b / l]; };
     for (let x = Math.floor(R.x0 / g) * g; x < R.x1; x += g) for (let z = Math.floor(R.z0 / g) * g; z < R.z1; z += g) {
@@ -124,11 +129,11 @@ export function buildRoom(W, R) {
       }
     }
   }
-  for (const pl of R.gap ? ringOf(poly, R.gap) : [poly]) { const b = pl.map(p => ms.vert(p[0], ceilY(R, p[0], p[1]), p[1], 0, -1, 0, fuv(1, p[0], p[1]), R.cm, R.cc, 0, 0)); for (let i = 1; i < b.length - 1; i++) ms.i.push(b[0], b[i], b[i + 1]); }
+  for (const pl of R.gaps ? [...R.gaps.map(rectOf), ...(R.over || []).map(o => o.p)].reduce(less, [poly]) : R.gap ? ringOf(poly, R.gap) : [poly]) { const b = pl.map(p => ms.vert(p[0], ceilY(R, p[0], p[1]), p[1], 0, -1, 0, fuv(1, p[0], p[1]), R.cm, R.cc, 0, 0)); for (let i = 1; i < b.length - 1; i++) ms.i.push(b[0], b[i], b[i + 1]); }
   // light at a free point, for anything that isn't a lightmapped surface
   const pt = [0, 0, 0], nn = [0, 0, 0], vl = (x, y, z, nx, ny, nz) => { if (R.bare) return [1, 1, 1, 1]; pt[0] = x + nx * .025; pt[1] = y + ny * .025; pt[2] = z + nz * .025; nn[0] = nx; nn[1] = ny; nn[2] = nz; const Q = R; clampIn(R, pt, .015); pt[1] = Math.max(pt[1], H(pt[0], pt[2]) + .02); direct(W, Q, pt, nn, 5, R.lights.length > 6 ? 1 : 2); const a = E3[0], b = E3[1], c = E3[2]; gather(W, Q, pt, nn, 0, 8); return [a + G3[0], b + G3[1], c + G3[2], 1]; };
-  if (R.hole) { const h = R.hole, c = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [h.x + a * h.hx * h.c + b * h.hz * h.s, h.z - a * h.hx * h.s + b * h.hz * h.c]); // the thickness of the floor, seen from the cut
-    for (let i = 0; i < 4; i++) { const [ax, az] = c[i], [bx, bz] = c[(i + 1) % 4], l = Math.hypot(bx - ax, bz - az), nx = -(bz - az) / l, nz = (bx - ax) / l, v = (x, y, z, d, s) => { const L = vl(x + nx * .2, h.y1 + .1, z + nz * .2, nx, 0, nz).map((q, i) => i < 3 ? q * d : q); return ms.vert(x, y, z, nx, 0, nz, L, M.concrete, [.34, .335, .32], s, y - h.y1 + 2); }; ms.quad(v(ax, h.y0, az, .55, 0), v(bx, h.y0, bz, .55, l), v(bx, h.y1, bz, 1, l), v(ax, h.y1, az, 1, 0)); } }
+  for (const h of R.holes || (R.hole ? [R.hole] : [])) { const c = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [h.x + a * h.hx * h.c + b * h.hz * h.s, h.z - a * h.hx * h.s + b * h.hz * h.c]); // the thickness of the floor, seen from the cut
+    for (let i = 0; i < 4; i++) { if (h.dip && i & 1) continue; const [ax, az] = c[i], [bx, bz] = c[(i + 1) % 4], l = Math.hypot(bx - ax, bz - az), nx = -(bz - az) / l, nz = (bx - ax) / l, v = (x, y, z, d, s) => { const L = vl(x + nx * .2, h.y1 + .1, z + nz * .2, nx, 0, nz).map((q, i) => i < 3 ? q * d : q); return ms.vert(x, y, z, nx, 0, nz, L, M.concrete, [.34, .335, .32], s, y - h.y1 + 2); }; ms.quad(v(ax, h.y0, az, .55, 0), v(bx, h.y0, bz, .55, l), v(bx, h.y1, bz, 1, l), v(ax, h.y1, az, 1, 0)); } }
   // walls
   R.edges.forEach((e, k) => {
     const cu = [0, e.len], vs = []; for (const o of e.opens) cu.push(Math.max(0, o.s0), Math.min(e.len, o.s1)); if (!R.flat) for (let s = 1; s < e.len; s++) cu.push(s); cu.sort((a, b) => a - b);
@@ -138,7 +143,7 @@ export function buildRoom(W, R) {
       for (const [y0, y1] of hs) { if (y0 > y) ms.quad(V(a, y, -.004), V(a, y0, -.004), V(b, y0, .004), V(b, y, .004)); y = Math.max(y, y1); }
       ms.quad(V(a, y, -.004), V(a, ca + .005, -.004), V(b, cb + .005, .004), V(b, y, .004)); // a hair of overlap, or light leaks through the seams
     }
-    for (const { o, s0, s1 } of e.opens) { // our half of the wall's thickness
+    if (e.t !== 0) for (const { o, s0, s1 } of e.opens) { // our half of the wall's thickness
       const [x0, z0] = pos(s0), [x1, z1] = pos(s1), ox = -e.nx * T, oz = -e.nz * T, c = R.wall.map(v => v * .97), y0 = o.pass ? o.yf - .3 : o.y0, y1 = o.y1;
       const q = (p, n, mat, col, st) => { const mx = (p[0][0] + p[2][0]) / 2, my = o.pass ? Math.max((p[0][1] + p[2][1]) / 2, o.yf + .3) : (p[0][1] + p[2][1]) / 2, mz = (p[0][2] + p[2][2]) / 2; const l = p.map(v => vl((v[0] * .8 + mx * .2) - ox * .5, Math.max(o.yf + .05, v[1] * .85 + my * .15), (v[2] * .8 + mz * .2) - oz * .5, ...n)); ms.quad(...p.map((v, i) => ms.vert(v[0], v[1], v[2], ...n, l[i], mat, col, st ? v[0] : 0, v[1] - o.yf))); };
       q([[x0, y0, z0], [x0 + ox, y0, z0 + oz], [x0 + ox, y1, z0 + oz], [x0, y1, z0]], [e.ux, 0, e.uz], M.paint, c); q([[x1, y0, z1], [x1, y1, z1], [x1 + ox, y1, z1 + oz], [x1 + ox, y0, z1 + oz]], [-e.ux, 0, -e.uz], M.paint, c);
