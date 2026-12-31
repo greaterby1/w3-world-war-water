@@ -1,7 +1,7 @@
 // Plan generator. The world is a lattice of irregular quads, each recursively cut into convex rooms.
 // Everything is ordinary Euclidean space: you could draw a map of it. Nobody would have built it.
 import { hash, hash01, rng, noise } from './rng.js';
-import { gate, forget } from './shapes.js'; import { FOOT, M } from './props.js'; import { scatter, loose, wrong, wrongAt } from './items.js'; import { shop } from './shop.js'; import { joined, zone, columns, beams, furnish as fitOut, islands, lampsDown, street } from './style.js'; import { make, floorOf, rebuild } from './build.js'; import { lab, way, furnish, LABW, LABD, LABY } from './lab.js';
+import { gate, forget } from './shapes.js'; import { FOOT, M } from './props.js'; import { build as levels } from './levels.js'; import { scatter, loose, wrong, wrongAt } from './items.js'; import { shop } from './shop.js'; import { joined, lobby, zone, columns, beams, furnish as fitOut, islands, lampsDown, street } from './style.js'; import { make, floorOf, rebuild } from './build.js'; import { lab, way, furnish, LABW, LABD, LABY } from './lab.js';
 import { S, T, LV } from './size.js'; export { S, T, LV }; export const RISE = .165; // LV: storey height
 
 export function H(x, z) { if (TUNE.shapes) return 0; // one continuous ground, shared by every room, so doors always line up
@@ -106,8 +106,9 @@ export const holed = (R, x, z, m = 0) => R.holes.some(h => inHole(h, x, z, m)); 
 function dress2(R, r, start) {
   dress0(R, r, start); const up = l => !l.pt && [[0, 0], [1, 1], [1, -1], [-1, 1], [-1, -1], [1, 0], [-1, 0], [.5, 0], [-.5, 0]].some(([a, b]) => open2(R, l.x + l.ux * a * l.hl - l.uz * b * l.hw, l.z + l.uz * a * l.hl + l.ux * b * l.hw, .03)); if (R.gaps.length || R.over) { for (const k of ['lights', 'sup', 'L0']) if (R[k]) R[k] = R[k].filter(l => !up(l)); R.props = R.props.filter(p => p.k === 'struct' || !(p.air || p.k === 'column') || !open2(R, p.x, p.z, .5)); }
   if (R.holes.length) { R.fluid = null; R.props = R.props.filter(p => p.k === 'struct' || p.y > R.lo + 1.9 || !holed(R, p.x, p.z, (p.rad || .2) * .8)); }
-  if (R.D === 'hood') { const g = R.role === 'yard'; if (g || R.role === 'road') { R.fm = g ? 25 : M.concrete; R.fc = g ? rng(R.dh + 8).pick([[.10, .125, .075], [.125, .13, .075], [.09, .115, .07]]) : [.20, .20, .205]; R.wm = M.paint; R.wall = [.55, .60, .63]; R.cm = M.plaster; R.cc = [.55, .62, .67]; street(R); } }
-  if (!R.air && !R.camp && !R.lab) beams(R); if (R.gaps.length || R.over) unhang(R);
+  if (R.D === 'hood') { const g = R.role === 'yard'; if (g || R.role === 'road') { R.fm = g ? 25 : M.concrete; R.fc = g ? rng(R.dh + 8).pick([[.10, .125, .075], [.125, .13, .075], [.09, .115, .07]]) : [.20, .20, .205]; R.wm = M.paint; R.wall = [.36, .43, .53]; R.cm = M.plaster; R.cc = [.16, .21, .30]; // always just after sunset. Next to nothing comes from above
+    R.lights = R.lights.filter((l, i) => l.pt || hash(R.rs, 2610, i) % 7 === 0).map(l => l.pt ? l : { ...l, v: .3, hl: .16, hw: .16, L: [16, 21, 30] }); R.sup = null; R.shut = false; R.mode = 'on'; street(R); } }
+  if (R.lv) levels(R); if (!R.air && !R.camp && !R.lab) beams(R); if (R.gaps.length || R.over) unhang(R);
 }
 export function genChunk(ci, cj, k = 0) { if (TUNE.shapes) return genFloor(ci, cj, k);
   const r = rng(hash(ci, cj, 41)), D = district(ci, cj), cfg = CFG[D.type], start = ci === 0 && cj === 0;
@@ -333,7 +334,7 @@ export const inHole = (h, x, z, m = 0) => { const a = x - h.x, b = z - h.z; retu
 const holeFoot = (R, h) => ({ x: h.x, z: h.z, ux: h.c, uz: -h.s, hx: h.hx + .25, hz: h.hz + .25, y0: R.lo - .3, y1: R.lo + R.h });
 export function inside(R, x, z, m = 0) { for (const e of R.edges) if ((x - e.ax) * e.nx + (z - e.az) * e.nz < m) return false; return true; }
 export function floorY(R, x, z) {
-  if (R.fp) return Math.max(R.lo, Math.min(R.hi, R.fp.f0 + R.fp.fx * x + R.fp.fz * z)); if (R.dips) for (const d of R.dips) { const px = x - d.x, pz = z - d.z, a = px * d.c - pz * d.s, b = px * d.s + pz * d.c; if (Math.abs(a) < d.hx && Math.abs(b) < d.hz) return d.y + Math.max(0, Math.min(d.n, Math.floor((a + d.hx) / d.tr))) * d.rs; } if (R.air && !R.pit) return R.lo - 9; if (R.flat) return R.lo; const y = H(x, z) + R.base; return R.step ? Math.floor(y / RISE + .001) * RISE : y; }
+  if (R.fp) return Math.max(R.lo, Math.min(R.hi, R.fp.f0 + R.fp.fx * x + R.fp.fz * z)); if (R.dips) for (const d of R.dips) { const px = x - d.x, pz = z - d.z, a = px * d.c - pz * d.s, b = px * d.s + pz * d.c; if (Math.abs(a) < d.hx && Math.abs(b) < d.hz) return d.sl ? d.y + d.sl * a : d.y + Math.max(0, Math.min(d.n, Math.floor((a + d.hx) / d.tr))) * d.rs; } if (R.air && !R.pit) return R.lo - 9; if (R.flat) return R.lo; const y = H(x, z) + R.base; return R.step ? Math.floor(y / RISE + .001) * RISE : y; }
 
 // ---- finishes, light, furniture ------------------------------------------------------------
 const PAL = {
@@ -350,7 +351,7 @@ const PAL = {
   gap: { w: [[.36, .355, .34]], f: [[M.concrete, [.27, .265, .25]]], c: [[M.concrete, [.30, .295, .28]]] },
   blank: { w: [[.78, .765, .72], [.70, .72, .73]], f: [[M.concrete, [.44, .435, .41]], [M.lino, [.62, .61, .57]]], c: [[M.plaster, [.82, .81, .79]]] },
 };
-function clearStairs(R) { if (!R.foot.length) return; const big = p => (({ table: .95, desk: .75, sofa: .9, bed: .95, boxes: .6 })[p.k] || .33) * (p.s || 1), under = p => !p.hang && p.k !== 'column' && R.foot.some(f => f.y0 < p.y + .8 && f.y1 > p.y + .3 && Math.abs((p.x - f.x) * f.ux + (p.z - f.z) * f.uz) < f.hx + big(p) && Math.abs(-(p.x - f.x) * f.uz + (p.z - f.z) * f.ux) < f.hz + big(p)), out = R.props.filter(p => under(p) && p.y < floorY(R, p.x, p.z) + .3); if (out.length) R.props = R.props.filter(p => !out.includes(p) && !out.some(o => p.y > o.y + .2 && p.y < o.y + 1.3 && p.k !== 'struct' && p.k !== 'column' && Math.hypot(p.x - o.x, p.z - o.z) < .8)); } // nothing stands on a staircase
+function clearStairs(R) { if (!R.foot.length) return; const big = p => (({ table: .95, desk: .75, sofa: .9, bed: .95, boxes: .6 })[p.k] || .33) * (p.s || 1), under = p => !p.hang && !p.lv && p.k !== 'column' && R.foot.some(f => f.y0 < p.y + .8 && f.y1 > p.y + .3 && Math.abs((p.x - f.x) * f.ux + (p.z - f.z) * f.uz) < f.hx + big(p) && Math.abs(-(p.x - f.x) * f.uz + (p.z - f.z) * f.ux) < f.hz + big(p)), out = R.props.filter(p => under(p) && p.y < floorY(R, p.x, p.z) + .3); if (out.length) R.props = R.props.filter(p => !out.includes(p) && !out.some(o => p.y > o.y + .2 && p.y < o.y + 1.3 && p.k !== 'struct' && p.k !== 'column' && Math.hypot(p.x - o.x, p.z - o.z) < .8)); } // nothing stands on a staircase
 // Where you come in. The only room in the building that people brought anything to
 // the board, and a desk under it, before anything else is given a wall. The desk is what keeps the rest of the furniture off it
 function mapDesk(R, r, add, kept, H) {
@@ -431,8 +432,9 @@ function dress0(R, r, start) {
   if (R.panes) { R.wm = M.paint; R.wall = R.yard.tint; R.fm = 25; R.fc = { grass: [.20, .235, .13], dry: [.25, .22, .14], gravel: [.32, .31, .29] }[R.yard.soil]; R.cm = M.plaster; R.cc = [.60, .55, .53]; }
   R.wallB = d.pick(R.D === 'hotel' ? [[.25, .13, .09], [.17, .16, .13]] : [[.44, .53, .47], [.40, .47, .48], [.50, .50, .42]]);
   // light
-  R.lights = []; const mode = TUNE.shapes && !start && R.role !== 'road' && R.role !== 'yard' && zone(R, rng(R.rs + 1801)) || (R.panes ? r.pick(['gaps', 'on', 'on']) : start && R.kind !== 'corridor' ? 'on' : R.D === 'basement' ? r.w({ on: 12, gaps: 34, one: 30, off: 24 }) : R.role === 'road' || R.role === 'yard' ? 'on' : R.D === 'classic' ? r.w({ on: 62, gaps: 26, one: 6, off: 6 }) : r.w({ on: 36, gaps: 24, one: 16, dim: 14, off: R.kind === 'corridor' ? 9 : 11 }));
+  R.lights = []; let mode = TUNE.shapes && !start && R.role !== 'road' && R.role !== 'yard' && zone(R, rng(R.rs + 1801)) || (R.panes ? r.pick(['gaps', 'on', 'on']) : start && R.kind !== 'corridor' ? 'on' : R.D === 'basement' ? r.w({ on: 12, gaps: 34, one: 30, off: 24 }) : R.role === 'road' || R.role === 'yard' ? 'on' : R.D === 'classic' ? r.w({ on: 62, gaps: 26, one: 6, off: 6 }) : r.w({ on: 36, gaps: 24, one: 16, dim: 14, off: R.kind === 'corridor' ? 9 : 11 }));
   const warm = R.D === 'classic' ? [1, .93, .60] : R.D === 'home' ? [1, .76, .50] : R.D === 'hotel' ? [1, .70, .42] : R.D === 'archive' ? [1, .96, .82] : R.D === 'warren' ? [.80, 1, .66] : R.D === 'shaft' ? [.80, .95, 1] : [.90, 1, .93], strip = d.p(R.D === 'market' || R.D === 'archive' ? .85 : .4) && R.D !== 'home' && R.D !== 'classic' && R.D !== 'hotel', round = R.D === 'home' || R.D === 'hotel';
+  const hall = !start && TUNE.shapes && lobby(R);
   let lw = strip ? .14 : round ? .42 : .6, ll = strip ? 2.2 : round ? .42 : 1.2; if (R.wid < 1.6) { lw = Math.min(lw, .4); ll = Math.min(ll, .9); }
   if (R.panes) { lw = .62; ll = 1.24; warm[1] = .91; warm[2] = .78; }
   const [a, b, c, e] = extent(R.inner, R.ux, R.uz), sp = R.kind === 'hall' || R.panes ? r.r(6, 9) : R.D === 'classic' ? 4.4 : R.kind === 'corridor' ? r.r(4.4, 7.5) : r.r(3.9, 5.2), side = R.kind === 'corridor' && R.wid > 1.7 && r.p(.4) ? r.pick([-1, 1]) : 0;
@@ -442,6 +444,7 @@ function dress0(R, r, start) {
     if (inside(R, x, z, Math.max(.3, ll * .55))) cand.push([x, z]);
   }
   if (!cand.length) { lw = ll = .32; cand = [[R.inner.reduce((s, v) => s + v.x, 0) / R.inner.length, R.inner.reduce((s, v) => s + v.z, 0) / R.inner.length]]; }
+  if (hall) mode = r.p(.12) ? 'gaps' : 'on';
   const every = cand; if (mode === 'one') cand = [r.pick(cand)]; if (mode === 'gaps') { const k = r.pick(cand); cand = cand.filter(q => q === k || r.p(.42)); }
   // Every fitting is as strong as a fitting is. Nothing makes up for a big room or a missing lamp, so light pools underneath and gives out in between
   const spent = mode === 'off'; if (spent) cand = [r.pick(cand)]; const E = { on: 1, dim: .34, one: 1.1, off: r.p(.2) ? 0 : .09, gaps: 1 }[mode] * r.r(.85, 1.15) * (TUNE.shapes ? { archive: 1.55, basement: 1.5, blank: 1.3, office: 1.25, warren: 1.3, shaft: 1.35, market: 1.6 }[R.D] || 1.1 : 1) * (R.panes ? 1.5 : 1), Lm = Math.min(R.panes ? 42 : 30, E * 4.0 / (lw * ll + .10) * Math.pow(Math.max(2.2, Math.min(R.h, 9)) / 2.7, 1.45));

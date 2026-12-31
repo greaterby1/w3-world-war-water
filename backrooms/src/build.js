@@ -2,7 +2,7 @@
 // A room is convex, has walls with a thickness, and knows by name what is on the other side of every opening.
 // One floor of one square of the board at a time, and the answer never depends on what was asked first.
 import { hash, hash01, noise, rng } from './rng.js'; import { S, T, LV } from './size.js';
-import { tilesIn, inside as plan, level, beside, mallsNear, mallFloor, mallStairs, joinMall, rampsBy } from './fold.js';
+import { lay } from './levels.js'; import { tilesIn, inside as plan, level, beside, mallsNear, mallFloor, mallStairs, joinMall, rampsBy } from './fold.js';
 import { M as MAT } from './props.js';
 
 export const HALF = 1.3, LID = LV - .35, CLEAR = 1.72; // half a storey, near enough: any more and you would crack your head on the way up
@@ -124,6 +124,7 @@ function room(P, ci, cj) {
   const who = F.who, st = F.link ? [] : who.t ? F.stairs : mallStairs(who.m, k); for (const s of st) { if (s.ramp) continue; const f = flight(who, s, s.d > 0 ? k : k - 1); if (!f || (s.d > 0 ? f.low : f.up) !== P) continue; climb(R, f, s.d > 0, idOf(f.low), idOf(f.up)); }
   if (!F.link) for (const s of F.steps) if (under(F, s.x + s.dx * .3, s.z + s.dz * .3) === P) few(R, s, base);
   for (const e of R.edges) for (const o of e.opens) if (o.o.kind === 'rail' && !R.air) banister(R, e, o); else if (o.o.kind === 'edge' && !R.pit) lip(R, e, o);
+  if (who.t && !F.link) lay(R, K => { const B = floor(who, k - 1), q = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => ({ x: K.x + a * (K.hx + .1) * K.c + b * (K.hz + .1) * K.s, z: K.z - a * (K.hx + .1) * K.s + b * (K.hz + .1) * K.c })); let d = 1.6; if (B) for (const o of B.L) { const p = both(o.poly, area(q) < 0 ? q.slice().reverse() : q); if (p && Math.abs(area(p)) > .02) d = Math.min(d, o.slope || o.role === 'ramp' ? 0 : LV - height(o) - .16); } return d; });
   R.hole = R.holes.find(h => h.dn) || null; R.gap = R.gaps[0] || null; return R; }
 function edgesOf(P) { const o = []; P.poly.forEach((a, i) => { const b = P.poly[(i + 1) % P.poly.length], l = Math.hypot(b.x - a.x, b.z - a.z); o.push({ a, b, nx: -(b.z - a.z) / l, nz: (b.x - a.x) / l, what: 'door' }); }); return o; }
 

@@ -46,6 +46,14 @@ function props(R, ox, oy, oz, dx, dy, dz, t0, best) {
   for (let k = 0; k < 90; k++) { const te = Math.min(tx, tz); if (i >= 0 && j >= 0 && i < G.w && j < G.h) { const l = G.c[j * G.w + i]; if (l.length) { best = boxes(l, ox, oy, oz, dx, dy, dz, t0, best); if (hitBox && best <= te) return best; } } if (te > best) return best; if (tx < tz) { i += si; tx += ax; } else { j += sj; tz += az; } }
   return best;
 }
+// a floor with a piece of it lower than the rest: down through the opening, and on to whatever is at the bottom or at the side
+function sunk(R, ox, oy, oz, dx, dy, dz, t0, best) {
+  const V = R.lv, px = ox - V.x, pz = oz - V.z, a = px * V.c - pz * V.s, b = px * V.s + pz * V.c, u = dx * V.c - dz * V.s, v = dx * V.s + dz * V.c; let t = t0;
+  if (oy + dy * t0 >= R.lo) { t = Math.max(t0, (R.lo - oy) / dy); if (t >= best) return best; if (Math.abs(a + u * t) > V.hx || Math.abs(b + v * t) > V.hz) return t; } else if (Math.abs(a + u * t0) > V.hx + .06 || Math.abs(b + v * t0) > V.hz + .06) return dy < 0 ? t0 : best;
+  const side = Math.min(u > 1e-9 ? (V.hx - a) / u : u < -1e-9 ? (-V.hx - a) / u : 1e9, v > 1e-9 ? (V.hz - b) / v : v < -1e-9 ? (-V.hz - b) / v : 1e9), out = dy > 1e-9 ? (R.lo - oy) / dy : 1e9, end = Math.min(best, side, out);
+  const fl = t => floorY(R, ox + dx * t, oz + dz * t); if (dy < 0 || oy + dy * t < V.y + 2) { const m = Math.min(end, dy < -1e-7 ? (V.y - oy) / dy : end), n = Math.max(1, Math.min(24, Math.ceil((m - t) * Math.hypot(dx, dz) / .28))); let p = t; for (let i = 1; i <= n; i++) { const q = t + (m - t) * i / n - 1e-4; if (oy + dy * q < fl(q) - .004 && q > p) { let lo = p, hi = q; for (let k = 0; k < 5; k++) { const c = (lo + hi) / 2; if (oy + dy * c < fl(c) - .004) hi = c; else lo = c; } return lo; } p = q; } if (dy < -1e-7 && (V.y - oy) / dy <= end) return (V.y - oy) / dy; }
+  return side < out && side < best ? Math.max(t, side) : best;
+}
 export const within = (p, x, z, m = 0) => { for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; if (((x - a.x) * -(b.z - a.z) + (z - a.z) * (b.x - a.x)) < m * Math.hypot(b.x - a.x, b.z - a.z)) return false; } return true; };
 export const hit = { R: null, t: 0, x: 0, y: 0, z: 0, s: 0, e: 0 }; // s: 0 floor 1 ceiling 2 wall 3 prop 4 void
 export function trace(W, R, ox, oy, oz, dx, dy, dz, maxT, doors) {
@@ -57,6 +65,7 @@ export function trace(W, R, ox, oy, oz, dx, dy, dz, maxT, doors) {
     let best = tw, kind = 2; const cd = dy - R.cx * dx - R.cz * dz;
     if (cd > 1e-7) { const t = (R.c0 + R.cx * ox + R.cz * oz - oy) / cd; if (t < best) { best = Math.max(t, t0); kind = 1; } }
     if (R.fp) { const fd = dy - R.fp.fx * dx - R.fp.fz * dz; if (fd < -1e-7) { const t = (R.fp.f0 + R.fp.fx * ox + R.fp.fz * oz - oy) / fd; if (t < best) { best = Math.max(t, t0); kind = 0; } } }
+    else if (R.flat && R.lv && R.lv.y < R.lo && (dy < -1e-7 || oy + dy * t0 < R.lo)) { const t = sunk(R, ox, oy, oz, dx, dy, dz, t0, best); if (t < best) { best = Math.max(t, t0); kind = 0; } }
     else if (R.flat) { if (dy < -1e-7) { const t = (R.lo - oy) / dy; if (t < best) { best = Math.max(t, t0); kind = 0; } } }
     else {
       const yb = oy + dy * Math.min(best, t0 + 40); if (Math.min(oy + dy * t0, yb) < R.hi) {
@@ -71,7 +80,7 @@ export function trace(W, R, ox, oy, oz, dx, dy, dz, maxT, doors) {
       let N = null, t2 = 0; for (const o of kind ? R.over : R.under) if (within(o.p, hit.x, hit.z, -.01)) { N = W.room(o.id); break; } if (N) { t2 = ((kind ? N.lo + .002 : N.c0 - .002) - oy) / dy; if (t2 >= maxT) { hit.t = maxT; hit.s = 4; return false; } R = N; t0 = t2 + 1e-4; continue; } if (!kind) hit.s = 3; }
     let h = null; if (kind < 2) for (const q of (kind ? R.gaps : R.holes) || []) if (inHole(q, hit.x, hit.z)) { h = q; break; }
     if (h) { // through the hole, if it goes in one side and comes out of the other
-      if (h.dip) hit.s = 3; else { const t2 = ((kind ? h.y1 : h.y0) - oy) / dy, x2 = ox + dx * t2, z2 = oz + dz * t2, N = inHole(h, x2, z2) && W.room(kind ? h.up : h.dn); if (N) { if (t2 >= maxT) { hit.t = maxT; hit.s = 4; return false; } R = N; t0 = t2 + 1e-4; continue; } hit.s = 3; } }
+      if (h.pan || h.dip) { if (!R.lv) hit.s = 3; } else { const t2 = ((kind ? h.y1 : h.y0) - oy) / dy, x2 = ox + dx * t2, z2 = oz + dz * t2, N = inHole(h, x2, z2) && W.room(kind ? h.up : h.dn); if (N) { if (t2 >= maxT) { hit.t = maxT; hit.s = 4; return false; } R = N; t0 = t2 + 1e-4; continue; } hit.s = 3; } }
     if (kind !== 2) return true;
     const e = R.edges[we], s = (hit.x - e.ax) * e.ux + (hit.z - e.az) * e.uz; let thru = null;
     for (const k of e.opens) if (s > k.s0 && s < k.s1 && hit.y > k.o.y0 && hit.y < k.o.y1) { thru = k; break; }

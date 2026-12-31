@@ -49,7 +49,7 @@ function direct(W, R, p, n, sd, ns) {
     for (let k = 0; k < m; k++) {
       const h = m === 1 ? .5 : m === 2 ? .25 + k * .5 : [.375, .875, .125, .625][k], g = m === 1 ? .5 : m === 2 ? .3 + k * .4 : [.125, .375, .625, .875][k], a = (h * 2 - 1) * l.hl, b = (g * 2 - 1) * l.hw;
       let x = cx + l.ux * a - l.uz * b, y = cy, v = 0, z = cz + l.uz * a + l.ux * b; const r2 = x * x + y * y + z * z, r = Math.sqrt(r2); x /= r; y /= r; z /= r;
-      const c = x * n[0] + y * n[1] + z * n[2]; if (c <= 0) continue; const w = c * (l.pt ? (y < -.2 ? 1.25 : y > .75 ? .9 : .42) : (v = l.fl ? -y : y) * (.16 + 1.24 * v * v)) * A / (r2 + A * .15) / m; if (w * l.L[1] < .001) continue;
+      const c = x * n[0] + y * n[1] + z * n[2]; if (c <= 0) continue; const w = c * (l.pt === 2 ? (y < -.02 ? .07 : y > .3 ? 2.1 : .9) : l.pt ? (y < -.2 ? 1.25 : y > .75 ? .9 : .42) : (v = l.fl ? -y : y) * (.16 + 1.24 * v * v)) * A / (r2 + A * .15) / m; if (w * l.L[1] < .001) continue;
       if (trace(W, R, p[0], p[1], p[2], x, y, z, r - .06)) continue; E3[0] += w * l.L[0]; E3[1] += w * l.L[1]; E3[2] += w * l.L[2];
     }
   }
@@ -83,7 +83,7 @@ function bakeIndirect(W, R) {
     if (half) for (let j = 0; j < r.h; j++) for (let i = 0; i < r.w; i++) { if (!(i & 1) && !(j & 1)) continue; const q = (r.y + j) * R.aw + r.x + i; let c0 = 0, c1 = 0, c2 = 0, n = 0; for (let b = j & 1 ? -1 : 0; b <= (j & 1); b += 2 - !(j & 1)) for (let a = i & 1 ? -1 : 0; a <= (i & 1); a += 2 - !(i & 1)) { if (i + a >= r.w || j + b >= r.h) continue; const s = q + b * R.aw + a; if (!ok[s]) continue; c0 += ind[s * 3]; c1 += ind[s * 3 + 1]; c2 += ind[s * 3 + 2]; n++; } if (!texel(R, k, i, j, P, N)) continue; if (!n) { gather(W, R, P, N, 0, ns); c0 = G3[0]; c1 = G3[1]; c2 = G3[2]; n = 1; } ind[q * 3] = c0 / n; ind[q * 3 + 1] = c1 / n; ind[q * 3 + 2] = c2 / n; } /* marked further down, so none of these is used to make another */
     if (half) for (let j = 0; j < r.h; j++) for (let i = 0; i < r.w; i++) if ((i & 1 || j & 1) && texel(R, k, i, j, P, N)) ok[(r.y + j) * R.aw + r.x + i] = 1;
   });
-  const out = new Float32Array(N1 * 4), fill = FILL[R.D] || FILL.office;
+  const out = new Float32Array(N1 * 4), fill = R.D === 'hood' && (R.role === 'yard' || R.role === 'road') ? [.024, .032, .046] : FILL[R.D] || FILL.office;
   R.surf.forEach(r => {
     const f = (j, i, src, rad, c) => { let s = 0, w = 0; for (let b = -rad; b <= rad; b++) for (let a = -rad; a <= rad; a++) { const x = i + a, y = j + b; if (x < 0 || y < 0 || x >= r.w || y >= r.h) continue; const q = (r.y + y) * R.aw + r.x + x; if (!ok[q]) continue; s += src[q * 3 + c]; w++; } return w ? s / w : 0; };
     for (let j = 0; j < r.h; j++) for (let i = 0; i < r.w; i++) { const q = (r.y + j) * R.aw + r.x + i; for (let c = 0; c < 3; c++) out[q * 4 + c] = fill[c] + f(j, i, ind, 2, c) + (ok[q] ? R.dir[q * 3 + c] * .5 + f(j, i, R.dir, 1, c) * .5 : f(j, i, R.dir, 1, c)); }
