@@ -167,3 +167,7 @@ Add `?seed=123` to the address for a fixed building (progress is not saved), and
 You run at 4.4 m/s. The smiler hunts at 3.5, so it can be outrun. The turned one hunts at 4.3.
 
 Friends see all of it (`src/stunt.js`). When you vault, the whole move is sent once and their game plays it on your body: one hand planted, the body leaning over it, both legs swung past above the thing, and a landing on bent knees. In a narrow place you are seen sideways, chest to one wall, moving one hand after the other along it.
+
+## One floor, not pieces of one
+
+The yellow rooms are drawn as a building with a ruler (`classic` in `src/plans.js`), like the offices, and no longer cut up tile by tile. A big floor that meets the end of its land is built square, in steps (`square`), and a room that would lose most of itself is not built. Thin posts left between open spans are taken away unless a door needs them. The other pieces of an open floor flicker, dim and stain together (`floorOf`, `lend` in `src/main.js`), and are lit by the same lamps (`gatherLights` in `src/bake.js`). A wall stops at its own end, for feet (`past`) and for light (`runsOn` in `src/trace.js`).

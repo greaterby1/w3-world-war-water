@@ -56,11 +56,19 @@ function sunk(R, ox, oy, oz, dx, dy, dz, t0, best) {
 }
 export const within = (p, x, z, m = 0) => { for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; if (((x - a.x) * -(b.z - a.z) + (z - a.z) * (b.x - a.x)) < m * Math.hypot(b.x - a.x, b.z - a.z)) return false; } return true; };
 export const hit = { R: null, t: 0, x: 0, y: 0, z: 0, s: 0, e: 0 }; // s: 0 floor 1 ceiling 2 wall 3 prop 4 void
+// where a splinter of wall was taken away: on into whichever room comes next, if one does
+export const freeAt = (R, x, z, m = 0) => { if (R.free) for (const g of R.free) if ((x - g.x) ** 2 + (z - g.z) ** 2 < (g.r + m) ** 2) return g; return null; };
+// a wall that carries on in the same line as an open side. It is a little thicker than nothing, so past its end it must not be there at all
+const runsOn = (R, e) => e.on = R.edges.some(q => q !== e && q.t !== e.t && q.nx * e.nx + q.nz * e.nz > .985 && Math.min(Math.hypot(q.ax - e.ax - e.ux * e.len, q.az - e.az - e.uz * e.len), Math.hypot(e.ax - q.ax - q.ux * q.len, e.az - q.az - q.uz * q.len)) < .35);
+let slipT = 0; function slip(W, R, ox, oy, oz, dx, dy, dz, t) {
+  const g = freeAt(R, ox + dx * t, oz + dz * t), y = oy + dy * t; if (!g || y > g.y1 || y < R.lo - .2) return null; let B = null, bt = t + 1.1;
+  for (const id of g.L) { const N = W.room(id); if (!N) continue; let a = t + 1e-4, b = 1e9; for (const e of N.edges) { const dn = dx * e.nx + dz * e.nz, d = (ox - e.ax) * e.nx + (oz - e.az) * e.nz; if (dn > 1e-7) a = Math.max(a, -d / dn); else if (dn < -1e-7) b = Math.min(b, -d / dn); else if (d < 0) { b = -1; break; } } if (b - a < .002 || a >= bt || !freeAt(R, ox + dx * a, oz + dz * a, .1)) continue; bt = a; B = N; }
+  slipT = bt + 1e-4; return B; }
 export function trace(W, R, ox, oy, oz, dx, dy, dz, maxT, doors) {
   let t0 = 0;
   for (let hop = 0; hop < 14; hop++) {
     let tw = 1e9, we = -1;
-    for (let i = 0; i < R.edges.length; i++) { const e = R.edges[i], dn = dx * e.nx + dz * e.nz; if (dn < -1e-7) { const t = -((ox - e.ax) * e.nx + (oz - e.az) * e.nz) / dn; if (t < tw) { tw = t; we = i; } } }
+    for (let i = 0; i < R.edges.length; i++) { const e = R.edges[i], dn = dx * e.nx + dz * e.nz; if (dn < -1e-7) { const t = -((ox - e.ax) * e.nx + (oz - e.az) * e.nz) / dn; if (t < tw) { if (e.on === undefined ? runsOn(R, e) : e.on) { const s = (ox + dx * t - e.ax) * e.ux + (oz + dz * t - e.az) * e.uz; if (s < -.01 || s > e.len + .01) continue; } tw = t; we = i; } } }
     if (tw < t0) tw = t0;
     let best = tw, kind = 2; const cd = dy - R.cx * dx - R.cz * dz;
     if (cd > 1e-7) { const t = (R.c0 + R.cx * ox + R.cz * oz - oy) / cd; if (t < best) { best = Math.max(t, t0); kind = 1; } }
@@ -84,9 +92,10 @@ export function trace(W, R, ox, oy, oz, dx, dy, dz, maxT, doors) {
     if (kind !== 2) return true;
     const e = R.edges[we], s = (hit.x - e.ax) * e.ux + (hit.z - e.az) * e.uz; let thru = null;
     for (const k of e.opens) if (s > k.s0 && s < k.s1 && hit.y > k.o.y0 && hit.y < k.o.y1) { thru = k; break; }
+    if (!thru && R.free) { const N = slip(W, R, ox, oy, oz, dx, dy, dz, best); if (N) { if (slipT >= maxT) { hit.t = maxT; hit.s = 4; return false; } R = N; t0 = slipT; continue; } }
     if (!thru || (doors ? doors(thru.o) : thru.o.leaf && thru.o.ajar === 0)) return true;
     const dn = -(dx * e.nx + dz * e.nz), t2 = best + 2 * (e.t ?? T) / Math.max(dn, .02), s2 = s + (dx * e.ux + dz * e.uz) * (t2 - best), y2 = oy + dy * t2;
-    if (s2 < thru.s0 || s2 > thru.s1 || y2 < Math.max(thru.o.y0, thru.o.pass ? thru.o.yf - .1 : -1e9) || y2 > thru.o.y1) return true;
+    if (s2 < thru.s0 || s2 > thru.s1 || y2 < Math.max(thru.o.y0, thru.o.pass ? thru.o.yf - .1 : -1e9) || y2 > thru.o.y1) { const N = R.free && slip(W, R, ox, oy, oz, dx, dy, dz, best); if (!N) return true; if (slipT >= maxT) { hit.t = maxT; hit.s = 4; return false; } R = N; t0 = slipT; continue; }
     const N = W.other(R, thru.o); if (!N) return true; R = N; t0 = t2 + 1e-4;
   }
   return true;
