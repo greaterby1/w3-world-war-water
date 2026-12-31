@@ -1,5 +1,5 @@
 // Furniture as lists of primitive parts in local space (x right, y up, z = the way it faces).
-export const M = { paint: 0, carpet: 1, concrete: 2, lino: 3, wood: 4, tile: 5, plaster: 6, ply: 7, plastic: 8, metal: 9, fabric: 10, screen: 11, light: 12, leaf: 13, sign: 14, board: 15, dado: 16, slat: 17, paper: 18, glow: 19, led: 23, scope: 22, grille: 20 };
+export const M = { paint: 0, carpet: 1, concrete: 2, lino: 3, wood: 4, tile: 5, plaster: 6, ply: 7, plastic: 8, metal: 9, fabric: 10, screen: 11, light: 12, leaf: 13, sign: 14, board: 15, dado: 16, slat: 17, paper: 18, glow: 19, steel: 26, led: 23, scope: 22, grille: 20 };
 export const box = (x, y, z, w, h, d, m, c, o = {}) => ({ x, y, z, w, h, d, m, c, ...o });
 export const cyl = (x, y, z, r, h, m, c, o = {}) => ({ x, y, z, w: r * 2, h, d: r * 2, m, c, cyl: 1, ...o });
 // Curved parts. ghost: what light and feet bump into; pad: a cushion bent over a surface f(u,w) with half-thickness t; tube: a bent rod.

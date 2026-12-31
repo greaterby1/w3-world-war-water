@@ -14,7 +14,7 @@ export const corner = (i, j) => [i * S + (hash01(i, j, 11) - .5) * 9, j * S + (h
 
 // How much there is of each kind of place. w: how often one is picked. size: how far across, against the rest. start: the two that are always there, at the door.
 // land: blocks (36 m) from the middle of one country to the next. tools/map.html moves these about and shows what comes of it
-export const TUNE = { land: 4, w: { office: 24, warren: 13, home: 11, hood: 5, shaft: 8, blank: 11, classic: 18, archive: 10, hotel: 11, market: 12 }, size: { market: 1.4 }, start: { office: 1, classic: 1 }, bare: false, shapes: true, rock: .25, basement: { w: 36, size: 1.6 }, wells: 1, pits: 1, halves: 1, ramps: 1, blend: 1 };
+export const TUNE = { land: 4, w: { office: 24, warren: 13, home: 11, hood: 5, shaft: 6.8, blank: 11, classic: 18, archive: 10, hotel: 11, market: 12 }, size: { market: 1.4 }, start: { office: 1, classic: 1 }, bare: false, shapes: true, rock: .25, basement: { w: 36, size: 1.6 }, wells: 1, pits: 1, halves: 1, ramps: 1, blend: 1 };
 export const retune = () => { lands.clear(); forget(); rebuild(); }; const ROOMY = 1.265;
 // Each kind of place is a country of its own: a couple of minutes to cross on foot, longer once you count the corners. The door opens into
 // the offices, and the famous rooms are always east of there. Inside a country the paint and the carpet change from wing to wing
@@ -91,7 +91,7 @@ const HALLS = .4;
 // One floor of one square of the board: the rooms the plan puts there, with everything in them
 function genFloor(ci, cj, k) {
   const start = ci === 0 && cj === 0 && !k, rooms = make(ci, cj, k), D = { type: rooms[0]?.D || 'office' }, own = new Map(); for (const R of rooms) { const swap = o => own.get(o.id) || (own.set(o.id, o), o); R.opens = R.opens.map(swap); R.wells = R.wells.map(swap); for (const e of R.edges) for (const q of e.opens) q.o = swap(q.o); }
-  if (TUNE.bare) return { ci, cj, k, rooms, D }; const out = blackout(ci, cj) && !start; for (const R of rooms) { R.dark = out; dress2(R, rng(R.rs + 9), R.camp); if (R.way) way(R, R.opens.find(o => o.steel)); }
+  if (TUNE.bare) return { ci, cj, k, rooms, D }; const out = blackout(ci, cj) && !start; for (const R of rooms) { R.dark = out; dress2(R, rng(R.rs + 9), R.camp); if (R.D === 'shaft' && !R.drum) R.props = R.props.filter(p => p.k !== 'blind'); /* false doors are for the round rooms: anywhere else here they only get people lost */ if (R.way) way(R, R.opens.find(o => o.steel)); }
   if (start) { const w = LABW / 2, d = LABD / 2, p = [[-w, -d], [w, -d], [w, d], [-w, d]].map(([x, z]) => ({ x: 18 + x, z: 18 + z })), n = 4, L = { id: '0,0,900', n: 900, ci, cj, lev: -1, base: LABY, lab: 1, poly: p, inner: p, area: LABW * LABD, x: 18, z: 18, ux: 1, uz: 0, wid: LABD, len: LABW, kind: 'office', D: 'office', dh: 1, h: 4.2, odd: '', edges: p.map((a, i) => { const b = p[(i + 1) % n], l = Math.hypot(b.x - a.x, b.z - a.z), ux = (b.x - a.x) / l, uz = (b.z - a.z) / l; return { ax: a.x, az: a.z, bx: b.x, bz: b.z, ux, uz, nx: -uz, nz: ux, len: l, t: T, opens: [] }; }), opens: [], struct: [], block: [], stairs: [], ramps: [], ladders: [], foot: [], holes: [], gaps: [], wells: [], rs: hash(0, 0, 52, 900), x0: 18 - w, x1: 18 + w, z0: 18 - d, z1: 18 + d, flat: true, step: false, lo: LABY, hi: LABY, cx: 0, cz: 0, c0: LABY + 4.2 }; dress0(L, rng(L.rs + 9), true); lab(L); rooms.push(L); }
   for (const R of rooms) if (R.foot.length) clearStairs(R); wire(ci, cj, rooms, k); return { ci, cj, k, rooms, byId: new Map(rooms.map(R => [R.id, R])), D };
 }
@@ -334,7 +334,7 @@ const PAL = {
   office: { w: [[.76, .755, .71], [.70, .73, .72]], f: [[M.carpet, [.235, .25, .255]], [M.carpet, [.30, .29, .27]], [M.concrete, [.36, .355, .34]], [M.wood, [.47, .36, .24]]], c: [[M.tile, [.78, .78, .76]], [M.plaster, [.8, .8, .78]]] },
   warren: { w: [[.68, .70, .59], [.64, .70, .63]], f: [[M.lino, [.40, .43, .37]], [M.lino, [.47, .44, .37]]], c: [[M.tile, [.74, .74, .69]]], dado: 1 },
   home: { w: [[.60, .59, .60], [.63, .57, .55]], f: [[M.carpet, [.33, .31, .32]], [M.wood, [.40, .29, .20]]], c: [[M.plaster, [.77, .75, .7]]] },
-  shaft: { w: [[.56, .56, .54]], f: [[M.concrete, [.42, .42, .41]]], c: [[M.plaster, [.55, .55, .53]]], board: 1 },
+  shaft: { w: [[.44, .47, .47], [.47, .46, .43], [.40, .45, .42]], f: [[M.concrete, [.34, .34, .33]], [M.concrete, [.29, .30, .30]]], c: [[M.plaster, [.40, .41, .40]]], board: 1 },
   classic: { w: [[.74, .665, .40], [.75, .67, .375]], f: [[21, [.47, .405, .255]]], c: [[M.tile, [.76, .74, .63]]], paper: 1 },
   archive: { w: [[.63, .62, .55], [.58, .61, .58]], f: [[M.concrete, [.38, .38, .36]], [M.lino, [.36, .37, .33]]], c: [[M.plaster, [.62, .62, .58]], [M.tile, [.68, .67, .62]]] },
   hotel: { w: [[.50, .36, .30], [.47, .42, .33], [.38, .42, .38]], f: [[M.carpet, [.30, .14, .12]], [M.carpet, [.17, .22, .18]], [M.carpet, [.33, .25, .15]]], c: [[M.plaster, [.72, .67, .58]]], dado: 1 },
@@ -419,7 +419,9 @@ function dress0(R, r, start) {
   const pw = d.pick(P.w), pf = d.pick(P.f), pc = d.pick(P.c), own = r.p(.05) && !joined(R);
   R.wall = own ? r.pick(P.w) : pw;[R.fm, R.fc] = own ? r.pick(P.f) : pf;[R.cm, R.cc] = pc;
   if (R.D === 'hood' && R.role === 'house') R.kind = 'home'; if (R.kind === 'hall' && R.fm === M.carpet && !TUNE.shapes) { R.fm = M.concrete; R.fc = [.37, .365, .35]; }
-  R.wm = P.paper ? M.paper : P.board ? M.board : P.dado ? M.dado : M.paint; if (R.D === 'office' && r.p(.1)) R.wm = M.slat;
+  const steel = R.D === 'shaft' && (R.drum || R.role === 'hall' || hash(R.dh, ...R.pk.match(/-?\d+/g)?.map(Number) || [0]) % 100 < 22); // plate for the big rooms and the odd small one, bare concrete for the rest
+  if (R.D === 'shaft') { if (!steel) R.wall = [.56, .56, .54]; else if (R.role === 'hall') R.wall = [.50, .27, .15]; } // the walk round is painted, so you can tell you are back at one
+  R.wm = P.paper ? M.paper : P.board ? steel ? M.steel : M.board : P.dado ? M.dado : M.paint; if (R.D === 'office' && r.p(.1)) R.wm = M.slat;
   if (R.panes) { R.wm = M.paint; R.wall = R.yard.tint; R.fm = 25; R.fc = { grass: [.20, .235, .13], dry: [.25, .22, .14], gravel: [.32, .31, .29] }[R.yard.soil]; R.cm = M.plaster; R.cc = [.60, .55, .53]; }
   R.wallB = d.pick(R.D === 'hotel' ? [[.25, .13, .09], [.17, .16, .13]] : [[.44, .53, .47], [.40, .47, .48], [.50, .50, .42]]);
   // light
@@ -477,7 +479,7 @@ function dress0(R, r, start) {
     const t = r.w({ class: 3, file: 3, wait: 3, empty: 2 });
     if (t === 'file') wall('cabinet', r.i(3, 9)); else if (t === 'wait') { wall('bench', r.i(1, 3)); hang('clock', 2, .4); } else if (t === 'class') { for (let s = a + 1; s < b - .7; s += 1.3) for (let q = c + 1; q < e - .7; q += 1.3) { const x = s * R.ux - q * R.uz, z = s * R.uz + q * R.ux; if (free(x, z, .35) && R.props.length < 30) add('stool', x, z, face(x, z, gyaw), { rad: .3, s: sc }); } hang('whiteboard', 0, 2.3); }
     if (r.p(.4)) hang('sign', 1.6, .7, { v: r.i(0, 15) });
-  } else if (R.kind === 'shaft') { const n = r.i(1, 6); for (let i = 0; i < n; i++) hang('blind', r.pick([0, r.r(2.5, R.h - 2.5), r.r(2.5, R.h - 2.5)]), 1); if (r.p(.15) && roomy) wall('stool', 1); }
+  } else if (R.D === 'shaft' && R.drum) { const n = r.i(1, 6); for (let i = 0; i < n; i++) hang('blind', r.pick([0, r.r(2.5, R.h - 2.5), r.r(2.5, R.h - 2.5)]), 1); if (r.p(.15) && roomy) wall('stool', 1); }
   else if (R.kind === 'classic') { if (r.p(.14)) wall('stool', 1); if (R.area > 30 && r.p(.5)) for (let i = 0; i < 3; i++) { const x = r.r(R.x0, R.x1), z = r.r(R.z0, R.z1); if (free(x, z, .9)) R.props.push({ k: 'column', x, z, y: H(x, z) - .3, yaw: Math.atan2(R.ux, R.uz), s: 1, v: 1, paper: 1, r: r.r(.2, .45), h: ceilY(R, x, z) - H(x, z) + .3, rad: .6 }); } }
   else if (R.kind === 'archive') { const ya = Math.atan2(R.ux, R.uz) + (R.wid > 5 && r.p(.4) ? 0 : Math.PI / 2), cu = Math.cos(ya), su = Math.sin(ya); let n = 0; const run = Math.hypot(b - a, e - c) / 2; if (roomy) for (let i = -9; i < 10; i++) for (let j = -12; j < 13; j++) { const u = j * 1.02, w = i * 2.05 + .5, x = R.x + cu * u + su * w, z = R.z - su * u + cu * w; if (Math.abs(u) > run || n > (TUNE.shapes ? 34 : 20) || j % 5 === 0 || !r.p(.9 - mess * .35) || !inside(R, x, z, .8) || !free(x, z, .3) || Math.abs(H(x + .5, z) - H(x - .5, z)) + Math.abs(H(x, z + .5) - H(x, z - .5)) > .08) continue; const off = r.p(mess * .3); add('shelf', x, z, ya + (off ? r.r(-.35, .35) : 0), { rad: .49 }); n++; } if (n < 3) wall('shelf', r.i(2, 6)); if (r.p(.4)) wall('table', 1); if (r.p(.3)) wall('cabinet', r.i(1, 5)); if (r.p(.35 + mess * .4)) for (let i = 0; i < 1 + mess * 5; i++) { const x = r.r(R.x0, R.x1), z = r.r(R.z0, R.z1); if (free(x, z, .35)) add('boxes', x, z, r() * 6.28, { rad: .35 }); } }
   else if (R.kind === 'hotel' && roomy) { const t = r.w({ room: 6, sit: 2, bare: 1.4 }); if (t === 'room') { wall('bed', R.area > 40 ? r.i(2, 4) : r.i(1, 2)); wall('wardrobe', 1); wall('lamp', r.i(1, 2)); if (r.p(.5)) wall('tv', 1); } else if (t === 'sit') { wall('sofa', r.i(1, 3)); wall('lamp', 1); wall('plant', 1); } else wall('stool', 1); if (r.p(.5)) hang('frame', 1.35, .5); if (r.p(.2)) hang('clock', 2, .4); }
