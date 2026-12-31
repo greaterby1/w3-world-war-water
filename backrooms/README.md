@@ -158,4 +158,4 @@ Add `?seed=123` to the address for a fixed building (progress is not saved), and
 
 **Set pieces, crawlways and large creatures.** `src/scenes.js` gives a few rooms one lit thing worth stopping for (a furnace, a ring of chairs, a laid table, a red beacon) and turns the other lamps down. Narrow openings under the ceiling (`kind: 'slot'`) join some rooms: nothing on two legs can use them. The centipede goes through those and under doorways, and the Reach now counts ordinary large rooms as its own.
 
-**Doors.** A creature that cannot get at you gives up on the door after 20 to 30 seconds, walks away, and will not hear you for a minute or two. It still sees you if you let it.
+**Doors.** A creature that cannot get at you gives up on the door after 20 seconds, walks away, and will not hear you for another 20. It still sees you if you let it.

@@ -10,7 +10,7 @@ export { warn, growl, hiss, gurgle, mumble, crackle, wail, blast, inhale, voice,
 // Staff, friends and you: voices that belong to somebody
 export { shout, babble, falseRain, shriek, ow, whimper, person, awake, meter, decode, again, speaking } from './sound/people.js';
 // The place itself: doors, lamps, machines, things falling, and what you hear from far away
-export { plip, bang, scratch, thud, distant, wrong, gate, beep, lamp, shot, smash, clank, clang, chirp, whir } from './sound/building.js';
+export { plip, bang, latch, scratch, thud, distant, wrong, gate, beep, lamp, shot, smash, clank, clang, chirp, whir } from './sound/building.js';
 // What you hear from yourself: feet, cloth, the camera, and being hurt
 export { step, tape, shutter, filmBeep, click, cloth, gulp, snap, hit, wet, sting, sizzle, pencil, ears } from './sound/you.js';
 // The rain, and what stands up out of it
