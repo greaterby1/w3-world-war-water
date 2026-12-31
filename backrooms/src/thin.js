@@ -1,7 +1,7 @@
 // Fewer triangles for the same body. The shape is worked out very finely, then every edge that hardly bends is folded away.
 // What is left keeps the fine shape's normals, so it still catches the light as if it were smooth. meshoptimizer does the folding.
 import { MeshoptSimplifier as S } from 'meshoptimizer/simplifier';
-const NEAR = { 0: 17000, 1: 14000, 2: 14000, 3: 14000, 10: 10000 }, MID = { 10: 6500 }, FAR = 3000, TINY = { 10: 1100 }; // triangles, close to and from across a room
+const NEAR = { 0: 17000, 1: 14000, 2: 14000, 3: 14000, 10: 10000 }, MID = { 10: 6500 }, FAR = 3000, TINY = {}; // triangles, close to and from across a room. TINY is for further still, but at 1100 a person comes apart into floating bits
 export async function thin(kind, b) {
   if (!S.supported) return b; await S.ready; const n = b.pos.length / 3, A = new Float32Array(n * 5); // what else must not be smeared: which way it faces, what it is made of, how deep the crease
   for (let i = 0; i < n; i++) { A.set(b.nor.subarray(i * 3, i * 3 + 3), i * 5); A[i * 5 + 3] = b.C[i * 2]; A[i * 5 + 4] = b.C[i * 2 + 1]; }
