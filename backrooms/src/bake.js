@@ -174,6 +174,8 @@ export function buildRoom(W, R) {
     }
   });
   function bx(x, y, z, w, h, d, yaw, m, c) { part({ x: 0, y: 0, z: 0, w, h, d, m, c }, { x, y, z, yaw, s: 1 }); }
+  // two different floors meet: a strip of metal over the join, the way anybody would finish it
+  if (W && !R.bare) for (const o of R.opens) if (o.full && o.pass && !o.stair && !o.seam && o.a === R.id && o.hw > .3) { const N = W.other(R, o); if (N && !N.air && !N.pit && Math.abs(N.lo - R.lo) < .01 && (N.fm !== R.fm || N.fc.some((c, i) => Math.abs(c - R.fc[i]) > .03))) bx(o.x, R.lo, o.z, o.hw * 2, .009, .08, Math.atan2(-o.uz, o.ux), M.metal, [.34, .335, .32]); }
   // props
   // Curved parts are lit from six directions at once and shaded by which way they face, so they cost less than boxes and look round
   let cubeP = null, cubes = null; function curved(q, p, pc, ps, k, col, id, up) {

@@ -22,6 +22,7 @@ Go out, map the place, write down what lives there, and find rooms people could 
 - **M** is the map; scroll to zoom. It shows only rooms you have walked through and your recent trail, and it never changes, even when the building does. What you draw is yours alone, in blue, until you walk back to camp and use the board: then it is on everyone's map for good, and the staff start going by it. Die first and it is lost.
 - Pick a **suit colour** in the menu, so your friends can tell who is who.
 - **N** is your notebook. The game never tells you what anything is: you name it and write down what it does. It does not pause while you write. Pictures and film stay in your browser. The screen in the camp shows your totals.
+- **You mark the doors as you go.** In every room you have walked through there is a blue arrow by the door (or on an open floor) that points the way home, and a tick by any other door you have used. No mark means you have not been through it. The arrows only know what you have walked, and change if you find a shorter way.
 - With friends: the map never shows where anybody else is, so talk to each other. Typed messages are silent. Creatures can hear your voice.
 - **Esc** opens the menu. Alone, that pauses the game. With friends nothing stops: whatever is hunting you still is.
 
@@ -142,6 +143,8 @@ Rooms you have left may not be quite the same when you return.
 | `src/reach.js` | The Reach: its body, its climbing, its four hands |
 | `src/centi.js` | The centipede: its body, its way over the ceilings, its reach |
 | `src/items.js` | Things left lying about, and what goes wrong in the wrong places |
+| `src/chalk.js` | The arrows and ticks you leave by doors |
+| `src/knit.js` | Matches the light of two pieces of floor or wall where they meet |
 | `src/jobs.js` | Finding and marking them |
 | `src/net.js` | Playing with friends (uses [Trystero](https://github.com/dmotz/trystero), MIT) |
 | `src/person.js` | The survey staff: tailored bodies and masks, lofted rather than grown |
