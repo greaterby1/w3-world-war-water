@@ -88,6 +88,7 @@ export const FOOT = { shelf: [1.02, .48], gondola: [1.3, .84], gate: [3.1, .9], 
 // The building's grasp of language is nearly right.
 export const SIGNS = ['Meeting Room 4', 'Meeting Room 4', 'Please Be Here', 'Reception  \u2192', 'Quiet Working', 'Quiet', 'Stairs (Down)', 'Other People', 'Kitchen 2 of 1', 'Collaboration', 'Visitors Only', 'Ground Floor 9', 'Return to Desk', 'Mostly Safe', 'Way Out  \u21BA', 'Room'];
 export const SHOP = ['LANE CLOSED', 'AISLE 9    EVERYTHING', 'AISLE 9    THE REST', 'PAY HERE FIRST', 'SHOES & SIMILAR', 'GIFTS FOR YOU', 'REGULAR    0.00 9', 'OPEN 25 HOURS'];
+export const NAMES = ['NEARLY TOYS', 'The Good Pharmacy', 'Bread', 'EYES TESTED', 'Photos of Others', 'KEYS CUT HERE', 'Hair', 'TELEPHONES', 'Coming Back Soon', 'CLOSING DOWN AGAIN', 'Food & Food', 'YOUR ORDER IS READY', 'Coats', 'SHOE SHOE', 'Gifts for Nobody', 'PLEASE TAKE ONE'];
 export const NEON = ['welcome back again', 'do what you were', 'good people', 'we are nearly here'];
 // What the survey crews before you had printed
 export const CREW = ['DO NOT GO IN', 'FLOOR NOT THERE', 'THIS IS NOT A WALL', 'COUNT THE DOORS'];
