@@ -44,12 +44,12 @@ const E3 = [0, 0, 0];
 function direct(W, R, p, n, sd, ns) {
   E3[0] = E3[1] = E3[2] = 0; const ls = gatherLights(W, R);
   for (let q = 0; q < ls.length; q++) {
-    const l = ls[q][0], cx = l.x - p[0], cy = l.y - p[1], cz = l.z - p[2], d2 = cx * cx + cy * cy + cz * cz, A = 4 * l.hl * l.hw; if ((!l.pt && cy <= 0.01) || l.L[1] * A * 3 / (d2 + .2) < .012) continue;
+    const l = ls[q][0], cx = l.x - p[0], cy = l.y - p[1], cz = l.z - p[2], d2 = cx * cx + cy * cy + cz * cz, A = 4 * l.hl * l.hw; if ((!l.pt && (l.fl ? cy >= -.01 : cy <= .01)) || l.L[1] * A * 3 / (d2 + .2) < .012) continue;
     const m = d2 < 30 ? ns : 1;
     for (let k = 0; k < m; k++) {
       const h = m === 1 ? .5 : m === 2 ? .25 + k * .5 : [.375, .875, .125, .625][k], g = m === 1 ? .5 : m === 2 ? .3 + k * .4 : [.125, .375, .625, .875][k], a = (h * 2 - 1) * l.hl, b = (g * 2 - 1) * l.hw;
-      let x = cx + l.ux * a - l.uz * b, y = cy, z = cz + l.uz * a + l.ux * b; const r2 = x * x + y * y + z * z, r = Math.sqrt(r2); x /= r; y /= r; z /= r;
-      const c = x * n[0] + y * n[1] + z * n[2]; if (c <= 0) continue; const w = c * (l.pt ? (y < -.2 ? 1.25 : y > .75 ? .9 : .42) : y * (.16 + 1.24 * y * y)) * A / (r2 + A * .15) / m; if (w * l.L[1] < .001) continue;
+      let x = cx + l.ux * a - l.uz * b, y = cy, v = 0, z = cz + l.uz * a + l.ux * b; const r2 = x * x + y * y + z * z, r = Math.sqrt(r2); x /= r; y /= r; z /= r;
+      const c = x * n[0] + y * n[1] + z * n[2]; if (c <= 0) continue; const w = c * (l.pt ? (y < -.2 ? 1.25 : y > .75 ? .9 : .42) : (v = l.fl ? -y : y) * (.16 + 1.24 * v * v)) * A / (r2 + A * .15) / m; if (w * l.L[1] < .001) continue;
       if (trace(W, R, p[0], p[1], p[2], x, y, z, r - .06)) continue; E3[0] += w * l.L[0]; E3[1] += w * l.L[1]; E3[2] += w * l.L[2];
     }
   }
@@ -67,7 +67,7 @@ function gather(W, R, p, n, rot, ns) {
     if (hit.s === 3) for (let q = 0; q < 3; q++) G3[q] += A[q] * .12;
     else for (let q = 0; q < 3; q++) G3[q] += (r ? r[i * 3 + q] + A[q] * .05 : A[q] * .5) * al[q];
   }
-  for (let q = 0; q < 3; q++) G3[q] = G3[q] / ns * .85;
+  for (let q = 0; q < 3; q++) G3[q] = G3[q] / ns * 1.05;
 }
 const P = [0, 0, 0], N = [0, 0, 0];
 function bakeDirect(W, R) {
@@ -149,7 +149,7 @@ export function buildRoom(W, R) {
     if (e.t !== 0) for (const { o, s0, s1 } of e.opens) { // our half of the wall's thickness
       const [x0, z0] = pos(s0), [x1, z1] = pos(s1), ox = -e.nx * T, oz = -e.nz * T, c = R.wall.map(v => v * .97), y0 = o.pass ? o.yf - .3 : o.y0, y1 = o.y1;
       const q = (p, n, mat, col, st) => { const mx = (p[0][0] + p[2][0]) / 2, my = o.pass ? Math.max((p[0][1] + p[2][1]) / 2, o.yf + .3) : (p[0][1] + p[2][1]) / 2, mz = (p[0][2] + p[2][2]) / 2; const l = p.map(v => vl((v[0] * .8 + mx * .2) - ox * .5, Math.max(o.yf + .05, v[1] * .85 + my * .15), (v[2] * .8 + mz * .2) - oz * .5, ...n)); ms.quad(...p.map((v, i) => ms.vert(v[0], v[1], v[2], ...n, l[i], mat, col, st ? v[0] : 0, v[1] - o.yf))); };
-      q([[x0, y0, z0], [x0 + ox, y0, z0 + oz], [x0 + ox, y1, z0 + oz], [x0, y1, z0]], [e.ux, 0, e.uz], M.paint, c); q([[x1, y0, z1], [x1, y1, z1], [x1 + ox, y1, z1 + oz], [x1 + ox, y0, z1 + oz]], [-e.ux, 0, -e.uz], M.paint, c);
+      const out = R.D === 'hood' && R.role !== 'house' && o.full; if (!out || s0 > .06) q([[x0, y0, z0], [x0 + ox, y0, z0 + oz], [x0 + ox, y1, z0 + oz], [x0, y1, z0]], [e.ux, 0, e.uz], M.paint, c); if (!out || s1 < e.len - .06) q([[x1, y0, z1], [x1, y1, z1], [x1 + ox, y1, z1 + oz], [x1 + ox, y0, z1 + oz]], [-e.ux, 0, -e.uz], M.paint, c);
       q([[x0, y1, z0], [x0 + ox, y1, z0 + oz], [x1 + ox, y1, z1 + oz], [x1, y1, z1]], [0, -1, 0], M.paint, c);
       if (o.pass) { const same = Math.abs(o.base - R.base) < .5, H = (x, z) => H9(x, z) + o.base, h = same ? (x, z) => floorY(R, x, z) : () => -99, g = (o.kind === 'normal' ? [.33, .32, .3] : R.fc); const n = Math.max(1, Math.ceil(o.hw * 2 / .5)); for (let i = 0; i < n; i++) { const a = i / n, b = (i + 1) / n, xa = x0 + (x1 - x0) * a, za = z0 + (z1 - z0) * a, xb = x0 + (x1 - x0) * b, zb = z0 + (z1 - z0) * b, lf = (x, z) => fuv(0, x + e.nx * .05, z + e.nz * .05), v = (x, y, z) => ms.vert(x, y, z, 0, 1, 0, lf(x, z), R.fm, g, 0, 0), sk = (x, y, z, s) => same ? v(x, y, z) : ms.vert(x, y, z, e.nx, 0, e.nz, uvS(2 + k, clamp01((s0 + (s1 - s0) * s) / e.len), clamp01((y - R.lo) / (R.yt - R.lo))), M.paint, [.5, .5, .48], s, 1), HA = H(xa, za), HB = H(xb, zb), ga = Math.max(HA, h(xa, za)), gb = Math.max(HB, h(xb, zb)); ms.quad(v(xa, ga, za), v(xb, gb, zb), v(xb + ox, H(xb + ox, zb + oz), zb + oz), v(xa + ox, H(xa + ox, za + oz), za + oz)); ms.quad(sk(xa, ga, za, a), sk(xb, gb, zb, b), sk(xb, same ? gb - .4 : o.yf - .4, zb, b), sk(xa, same ? ga - .4 : o.yf - .4, za, a)); ms.quad(v(xa + ox, HA + .02, za + oz), v(xb + ox, HB + .02, zb + oz), v(xb + ox, HB - .4, zb + oz), v(xa + ox, HA - .4, za + oz)); } }
       else q([[x0, y0, z0], [x1, y0, z1], [x1 + ox, y0, z1 + oz], [x0 + ox, y0, z0 + oz]], [0, 1, 0], M.paint, c);
@@ -194,7 +194,7 @@ export function buildRoom(W, R) {
     if (p.k === 'column' && !q.cyl) { const n = Math.max(1, Math.round(q.h / 1.5)); for (let i = 0; i < n; i++) part({ ...q, y: q.h / n * i, h: q.h / n }, p); } else part(q, p);
   } if (CARRY[p.k] && !p.up) pr.push(pi, from, ms.i.length - from); });
   for (const l of R.lights) if (!l.pt) { // fittings: a thin dark frame and the diffuser
-    const y = (a, b) => ceilY(R, a, b), on = l.L[1] > 0, f = (hl, hw, dy, m, c) => { const v = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => { const x = l.x + l.ux * a * hl - l.uz * b * hw, z = l.z + l.uz * a * hl + l.ux * b * hw; return ms.vert(x, y(x, z) - dy, z, 0, -1, 0, [...c, 1], m, m === M.light ? c : [.5, .5, .5], a * hl, b * hw); }); ms.quad(...v); };
+    const S = l.fl ? -1 : 1, y = (a, b) => l.fl ? floorY(R, a, b) : ceilY(R, a, b), on = l.L[1] > 0, f = (hl, hw, dy, m, c) => { const v = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => { const x = l.x + l.ux * a * hl - l.uz * b * hw, z = l.z + l.uz * a * hl + l.ux * b * hw; return ms.vert(x, y(x, z) - dy * S, z, 0, -S, 0, [...c, 1], m, m === M.light ? c : [.5, .5, .5], a * hl, b * hw); }); ms.quad(...(l.fl ? v.reverse() : v)); };
     f(l.hl + .025, l.hw + .025, .006, M.metal, [.1, .1, .1]); f(l.hl, l.hw, .014, M.light, on ? l.L.map(v => v / Math.max(...l.L) * Math.min(9, 2.4 + Math.max(...l.L) * .35)) : [.0, .0, .0]);
   }
   if (R.panes) for (const p of R.panes) { const v = [[-1, 0], [1, 0], [1, 1], [-1, 1]].map(([a, b]) => { const x = p.x + p.ux * a * p.w / 2 + p.nx * .012, z = p.z + p.uz * a * p.w / 2 + p.nz * .012; return ms.vert(x, p.y + b * p.h, z, p.nx, 0, p.nz, vl(p.x + p.nx * .05, p.y + p.h / 2, p.z + p.nz * .05, p.nx, 0, p.nz), 24, [p.on / 4, p.v, Math.round(p.w * 20) + p.h / 4], (a + 1) / 2, b); }); ms.quad(...v); }
