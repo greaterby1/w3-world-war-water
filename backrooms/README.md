@@ -90,6 +90,8 @@ anything reaches you again before the bleeding stops, or while the rain has you 
 It has you for about three seconds, each kind in its own way, and then you are dead. If it was one of the rain's own, or the rain itself, your body does not stay where it fell. The next pioneer
 can find the marks, and what you became.
 
+**Explorer mode** is a button in the menu, for when you play alone. Nothing lives in the building while it is on, apart from the staff. The rain still falls, and still hurts.
+
 **Getting stuck.** Space is a small jump, and things can hear you land. The menu has *Get unstuck*, which puts you on the nearest clear floor (press it again for the next room), and *Give up*, which sends in the next pioneer.
 
 **If it crashes.** The menu says so next time, with a *Copy the details* button. The details (graphics card, browser, memory, what was happening) stay in the browser unless you copy them out.
