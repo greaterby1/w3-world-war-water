@@ -301,7 +301,7 @@ void main(){vec3 V=normalize(cameraPosition-vP),N=normalize(vN);float far=smooth
   vec3 R=reflect(-V,N);float F=.055+.60*f;c=c*(1.-F)+F*env(vP,R,.03)+(.06+.5*f)*glint(vP,R,90.)*vec3(1.,.9,.85);
   o=vec4(c,1.);}`;
 // The centipede: the same few pieces drawn many times. iA is the light where each piece is
-export const centiVS = `in vec4 aM; in vec3 iA; in float iS; out vec3 vN,vP,vC,vA,vR; out float vS; flat out float vK; void main(){mat4 m=instanceMatrix;vec3 s=vec3(dot(m[0].xyz,m[0].xyz),dot(m[1].xyz,m[1].xyz),dot(m[2].xyz,m[2].xyz));vN=mat3(m)*(normal/max(s,vec3(1e-8)));vec4 w=m*vec4(position,1.);vP=w.xyz;vR=position;vC=aM.yzw;vK=aM.x;vA=iA;vS=iS;gl_Position=projectionMatrix*viewMatrix*w;}`;
+export const centiVS = `in vec4 aM; in vec3 iA; in float iS; out vec3 vN,vP,vC,vA,vR; out float vS; flat out float vK; void main(){mat4 m=instanceMatrix;vec3 s=vec3(dot(m[0].xyz,m[0].xyz),dot(m[1].xyz,m[1].xyz),dot(m[2].xyz,m[2].xyz));vN=mat3(m)*(normal/max(s,vec3(1e-8)));vec4 w=m*vec4(position,1.);vP=w.xyz;bool hd=aM.x>9.5;vR=hd?aM.yzw:position;vC=hd?vec3(.0165,.0150,.0155):aM.yzw;vK=aM.x;vA=iA;vS=iS;gl_Position=projectionMatrix*viewMatrix*w;}`;
 export const centiFS = COMMON + `in vec3 vN,vP,vC,vA,vR; in float vS; flat in float vK; out vec4 o; uniform float uPain;
   float fb(vec3 p){return n3(p)*.55+n3(p*2.3+7.)*.30+n3(p*5.1+3.)*.15;}
   void main(){vec3 N=normalize(vN),V=normalize(cameraPosition-vP);if(dot(N,V)<0.)N=-N;int k=int(vK+.5);vec3 q3=vR+vS*3.7;float D=length(cameraPosition-vP),fine=smoothstep(7.,2.,D);vec3 c=vC;float h=0.,sh=40.,sp=.4,rim=.3;
@@ -310,8 +310,11 @@ export const centiFS = COMMON + `in vec3 vN,vP,vC,vA,vR; in float vS; flat in fl
   else if(k==2){float a=fb(q3*vec3(12.,12.,12.)),v=abs(n3(q3*15.)-.5);h=a*.012;c*=.30+.60*a;c=mix(c,vec3(.12,.010,.030),smoothstep(.07,.0,v)*.6);sh=70.;sp=.75;rim=.6;}
   else if(k==3||k==8){float a=fb(q3*vec3(7.,7.,7.)),cr=smoothstep(.030,.0,abs(n3(vR*9.+7.)-.5))*step(.4,n3(vR*3.));h=a*.006-cr*.006;c*=.58+.62*a;c=mix(c,c*vec3(.42,.27,.15),smoothstep(.48,.74,n3(vR*6.+2.))*.8);c*=1.-.6*cr;c=mix(c,vec3(.17,.030,.020),smoothstep(.62,.78,n3(vR*4.5+19.))*.55);sh=30.;sp=.22;rim=.22;}
   else if(k==4){float a=fb(q3*vec3(26.,9.,26.)),r=n1(vec2(vR.x*150.,vR.y*14.+vS*40.));h=a*.004+r*.001;c*=.55+.85*a;c=mix(c,c*.35,smoothstep(.62,.80,n3(q3*vec3(16.,7.,16.)+5.)));sh=48.;sp=.42;rim=.5;}
-  else if(k==6){sh=90.;sp=1.;rim=.6;}else if(k==9){float a=fb(q3*vec3(5.,3.,5.));c*=.4+1.1*a;sh=16.;sp=.10+.10*a;rim=.16;}else if(k==7){sh=60.;sp=.5;rim=.05;}
-  if(k<5){vec3 sx=dFdx(vP),sy=dFdy(vP),r1=cross(sy,N),r2=cross(N,sx);float dt=dot(sx,r1);vec3 g=sign(dt)*(dFdx(h)*r1+dFdy(h)*r2);vec3 B=abs(dt)*N-g*fine*1.6;N=normalize(mix(N,normalize(B+N*1e-9),.85));if(dot(N,V)<.02)N=normalize(N+V*(.04-dot(N,V)));}
+  else if(k==6){sh=90.;sp=1.;rim=.6;}else if(k>8){ // the Reach: hide pulled tight over too much bone, splitting where it is tightest. All of it drawn, none of it built
+    bool bk=k>9;fine=smoothstep(20.,7.,D);vec3 g=bk?vec3(15.,15.,3.2):vec3(17.,5.5,17.);float a=fb(q3*(bk?vec3(3.2,3.2,2.2):vec3(5.,4.,5.))),st=n3(q3*g+a*2.5),cr=smoothstep(.045,.0,abs(n3(q3*g*.42+3.)-.5))*smoothstep(.50,.66,n3(q3*2.3+9.)),wt=smoothstep(.52,.70,n3(q3*vec3(2.7,2.1,2.7)+21.)),rb=0.;
+    if(bk){float s=abs(vR.x);rb=pow(.5+.5*sin(vR.z*21.-s*3.),2.)*smoothstep(.10,.34,s)*smoothstep(1.0,2.2,vR.z)*smoothstep(4.7,4.0,vR.z);rb+=.8*pow(.5+.5*sin(vR.z*30.),2.)*smoothstep(.17,.03,s)*step(0.,vR.y);}
+    h=a*.030+st*.010+rb*.024-cr*.016;c*=.35+1.5*a*a+.9*st*st+1.5*rb;c=mix(c,vec3(.085,.074,.068)*(.4+st),smoothstep(.60,.80,a)*.45);c=mix(c,vec3(.13,.010,.008),cr);sh=mix(18.,60.,max(wt,cr));sp=mix(.10,.42,wt)*(.4+st)+cr*.5;rim=.22;}else if(k==7){sh=60.;sp=.5;rim=.05;}
+  if(k<5||k>8){vec3 sx=dFdx(vP),sy=dFdy(vP),r1=cross(sy,N),r2=cross(N,sx);float dt=dot(sx,r1);vec3 g=sign(dt)*(dFdx(h)*r1+dFdy(h)*r2);vec3 B=abs(dt)*N-g*fine*1.6;N=normalize(mix(N,normalize(B+N*1e-9),.85));if(dot(N,V)<.02)N=normalize(N+V*(.04-dot(N,V)));}
   c=mix(c,vec3(.22,.02,.015),uPain*.3*step(vK,4.5));vec3 am=vA*(.60-.32*N.y+.12*N.z);vec3 t=torch(vP,N,.06);vec3 R=reflect(-V,N);float f=pow(1.-max(dot(N,V),0.),4.);float gl=glint(vP+N*.01,R,sh);
   vec3 q=c*(am+t)+vA*(.025+rim*f)*sp+vec3(1.,.95,.86)*gl*sp;
   if(k==5){vec3 l=normalize(uFp.xyz-vP);q=c*(am+t*.6)+vec3(1.,.42,.06)*uFp.w*max(0.,smoothstep(.90,.97,dot(-l,uFd)))*pow(max(dot(normalize(vN),l),0.),.6)*1.8;}if(k==8)q=q*.6+c*.30*(.35+.65*max(dot(N,V),0.));o=vec4(q,1.);}`;
