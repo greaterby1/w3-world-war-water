@@ -86,7 +86,7 @@ lights, and squeezes through doorways. Everything but the rain's own runs from i
 **Overhead:** the centipede, some twenty metres of it, with something like a skull at the front. It never touches the floor and cannot use a
 door. It goes over the ceilings, and from room to room through the high gaps in the walls and windows with no glass in them. It finds you by
 sound and movement, and it is slow. Look for a line of greenish drool on the floor, and listen for ticking above you. It reaches down and lifts you: the first
-time you tear loose, hurt; if you are already hurt, you do not. It gives up in very tall rooms. Crouch, or stand still.
+time you tear loose, hurt; if you are already hurt, you do not. It gives up in very tall rooms. Crouch, or stand still. It wanders slowly and hunts a little faster. Look at it and it either bolts out of sight or comes straight at you; you can outrun it, but not by walking.
 
 Stalkers and hiders attack the ones who were always here. The ones who were always here, and the stalker, attack the rain creatures, and the rain creatures attack them back. You can use that.
 
