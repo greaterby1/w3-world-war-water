@@ -2,11 +2,13 @@
 import * as THREE from 'three';
 import { inside, floorY } from '../world/gen/measure.js';
 import { wrap } from '../core/math.js';
+import { REACH, letGo } from '../bodies/burden.js';
 import { PERSON } from '../creatures/kinds.js';
 const EACH = 50,
   DOWN = 180,
   HOP = 18,
-  PAY = 5;
+  PAY = 5,
+  WHITE = 8; // the movers' suits, so you can tell them from everybody else
 export function makeCrew(X) {
   // { W, P, ents, save, MAP, loaded, vis, leaks, bodies, paths, flood, clearSpot, nav, glow, net, carry, scene, A, hear, say, note, camp, camped, way, enter, onMap, fit, settle, HOSTILE, recruit, scouts, ambAt, mk, coming, pay, touched }
   const { W, P, ents, save, MAP, loaded, vis, leaks, A, scene, carry } = X;
@@ -206,8 +208,10 @@ export function makeCrew(X) {
     if (!e) return;
     e.out = 1;
     e.mv = J;
+    e.set = null;
     e.u.uVar.value = J.left;
-    e.bun = J.left === 2 ? 1 : 2;
+    e.u.uSuit.value = WHITE;
+    e.bun = 1;
     J.who.push(e);
     J.left--;
     J.wait = 2.6;
@@ -224,7 +228,8 @@ export function makeCrew(X) {
       X.note('furnished in the open ' + J.id);
       for (const e of J.who) {
         e.mv = null;
-        e.bun = 0;
+        // what nobody put down goes home again
+        e.bun = e.bun === 1 ? 1 : 0;
         e.st = 'rest';
         e.t = -4;
         e.to = null;
@@ -236,7 +241,8 @@ export function makeCrew(X) {
   }
   function drop(e) {
     const R = e.R,
-      s = inside(R, e.x, e.z, 0.3) ? e : X.clearSpot(R, e.x, e.z, 4) || e;
+      on = e.set,
+      s = on && inside(R, on.x, on.z, 0.3) ? on : inside(R, e.x, e.z, 0.3) ? e : X.clearSpot(R, e.x, e.z, 4) || e;
     carry.lay('supplies', 0, R, s.x, s.z, e.rig.yaw + 0.6);
     X.note('supplies dropped');
   }
@@ -319,6 +325,39 @@ export function makeCrew(X) {
     A.clank(X.hear(p.x, y + 0.4, p.z, J.R), 0.3);
     return true;
   }
+  // puts the bundle down somewhere that nothing is about to be built. True once it is on the floor
+  function setDown(e, dt) {
+    const g = e.rig;
+    if (e.bun >= 2) {
+      if (!e.bx || e.bx.k <= 0) return true;
+      g.crouch = 1;
+      return false;
+    }
+    if (!e.set) {
+      let m = -99;
+      for (let i = 0; i < 12; i++) {
+        const a = g.yaw + i * 0.5236,
+          x = e.x + Math.sin(a) * REACH,
+          z = e.z + Math.cos(a) * REACH;
+        let v = -Math.abs(wrap(a - g.yaw)) * 0.1;
+        if (!inside(J.R, x, z, 0.36)) v -= 5;
+        for (const q of J.w) v -= Math.max(0, q.p.rad + 0.38 - far(q.p, { x, z })) * 4;
+        for (const q of J.who) if (q !== e) v -= Math.max(0, 0.75 - far(q.set || q, { x, z })) * 4;
+        if (v > m) {
+          m = v;
+          e.set = { x, z, a };
+        }
+      }
+    }
+    const a = wrap(e.set.a - g.yaw);
+    g.yaw += Math.max(-dt * 2.6, Math.min(dt * 2.6, a));
+    g.look = [e.set.x, e.y + 0.3, e.set.z];
+    if (Math.abs(a) < 0.08) {
+      e.bun = 2;
+      A.thud(X.hear(e.set.x, e.y + 0.2, e.set.z, e.R), 0.25);
+    }
+    return false;
+  }
   function tick(e, dt) {
     // one of the pair. They look out for themselves the way everyone out here does
     const g = e.rig,
@@ -330,7 +369,7 @@ export function makeCrew(X) {
     }
     e.st = 'walk';
     g.look = null;
-    g.reach = e.bun ? 0.42 : 0;
+    g.reach = 0;
     if (!e.job || e.job.ok) {
       if (e.job) {
         e.job.by = null;
@@ -342,8 +381,18 @@ export function makeCrew(X) {
     }
     if (!e.job) {
       if (j.w.every(q => q.ok)) finish();
+      // nothing left to build, but what you brought is still in your arms
+      if (e.mv && e.bun === 1) {
+        if (e.R === j.R) setDown(e, dt);
+        else {
+          e.to ||= { ...(X.clearSpot(j.R, j.R.x, j.R.z, 5) || { x: j.R.x, z: j.R.z }), y: j.R.base, R: j.R };
+          X.nav(e, e.to, 1.3, dt, 0.24, 1.5, 0.5);
+          e.sp = e.moved / dt;
+          return;
+        }
+      }
+      e.sp = 0;
       if (e.mv) {
-        g.reach = 0;
         g.look = [j.R.x, e.y + 1.2, j.R.z];
       }
       return;
@@ -385,9 +434,10 @@ export function makeCrew(X) {
     }
     e.sp = 0;
     e.moved = 0;
+    if (!setDown(e, dt)) return;
     g.yaw += Math.max(-dt * 2.6, Math.min(dt * 2.6, wrap(Math.atan2(p.x - e.x, p.z - e.z) - g.yaw)));
     g.look = [p.x, p.y + 0.5, p.z];
-    e.bun = 0;
+    e.bun = 2 + Math.round((9 * j.w.reduce((n, q) => n + (q.ok ? 1 : 0), 0)) / j.w.length) / 10;
     g.crouch = p.k === 'worklamp' ? 0.3 : 0.7;
     g.reach = 0.45 + 0.2 * Math.sin(e.t * 5);
     raise(e.job, dt, p.k === 'cot' ? 4.5 : 3);
@@ -413,6 +463,11 @@ export function makeCrew(X) {
   }
   const buns = new Map();
   function frame(dt) {
+    for (const e of ents)
+      if (e.bun && e.dead && !e.mv && !e.net) {
+        drop(e);
+        e.bun = 0;
+      }
     if (J?.own && dt) {
       const q = J.w.find(q => !q.ok);
       q ? raise(q, dt, 2) : finish();
@@ -425,21 +480,24 @@ export function makeCrew(X) {
           buns.set(e, m);
           m.lt = 0;
         }
-        const a = e.rig.yaw;
-        m.position.set(
-          e.x + Math.sin(a) * 0.3,
-          e.y + 0.86 + Math.sin(e.t * 9) * 0.008 * Math.min(1, e.sp || 0),
-          e.z + Math.cos(a) * 0.3,
-        );
-        m.rotation.y = a;
-        m.visible = e.m.visible;
-        X.ambAt(e.R, e.x, e.y + 1.1, e.z, m.material.uniforms.uAmb.value, m.lt ? Math.min(1, dt * 6) : 1);
+        const b = e.bx;
+        if (!b || b.x === undefined) {
+          m.visible = false;
+          continue;
+        }
+        m.position.set(b.x, b.y, b.z);
+        m.rotation.y = b.yaw;
+        m.scale.y = b.left;
+        m.visible = b.k <= 0 ? vis.has(e.R.id) : e.m.visible;
+        X.ambAt(e.R, b.x, b.y + 0.4, b.z, m.material.uniforms.uAmb.value, m.lt ? Math.min(1, dt * 6) : 1);
         m.lt = 1;
       }
     for (const [e, m] of buns)
       if (!e.bun || e.dead || !ents.includes(e)) {
         off(m);
         buns.delete(e);
+        e.bx = null;
+        letGo(e.rig);
       }
   }
   const clean = s => /^-?\d{1,5},-?\d{1,5},-?\w{1,6}$/.test(s);

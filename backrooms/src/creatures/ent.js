@@ -1,6 +1,7 @@
 // One living thing: its body, its doors, its walking.
 import * as THREE from 'three';
 import { disarm, hold, carry as bear, fire } from '../bodies/soldier.js';
+import { lug } from '../bodies/burden.js';
 import { H, floorY, ceilY, inside } from '../world/gen/measure.js';
 import { occluders } from '../light/trace.js';
 import { Rig } from '../bodies/body.js';
@@ -326,6 +327,7 @@ export class Ent {
       }
       hold(this, dt, this.aimAt);
     }
+    if (this.bun || this.bx) lug(this, dt, (x, z) => floorY(this.R, x, z));
     if ((this.nt2 = (this.nt2 || 0) - dt) < 0) {
       this.nt2 = 0.2;
       g.furn = (this.R.occ || occluders(this.R)).filter(

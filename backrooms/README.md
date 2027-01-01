@@ -35,6 +35,8 @@ Some stretches have no power. Somewhere in each there is a breaker on a wall wit
 
 Nothing follows you into the camp. One soldier is posted there. They stay close, shoot at anything dangerous in front of them, and go to the sound of somebody dying. Bullets kill a hound or a turned one; everything else only backs off. They can die too. Another one comes through about a minute later. For every fifty rooms on the board, fit or not, camp sends one more soldier through the portal. They walk the rooms on your map, come to anyone shouting nearby, and are replaced about three minutes after they die. Rooms you mark fit get beds and a work lamp. Two people come through and carry them there; if they die on the way, the supplies are left on the floor, and you can put them down in any room marked fit yourself for $5. Rooms they cannot walk to are done while you are out of sight. That does not make them safe, but it is lit, and most things that are not from the rain keep away. A few scouts in yellow suits walk the rooms around it. Further out, one or two people from camp sometimes walk the rooms you have already mapped. They only see what is in front of them: if that is something bad they yell and run for the camp, and the creatures hunt them like they hunt you.
 
+The movers wear white. They come through in pairs with cots, a blanket and a lamp strapped together, carry it in both arms to a room the board says is fit, set it down and unpack from it. One who is killed drops it.
+
 ## The lie of the land
 
 The building is made of big areas, each a couple of minutes to walk straight across: offices, homes, a hotel, a school-like warren, archives, shops, shafts,

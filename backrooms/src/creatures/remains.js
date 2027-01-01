@@ -133,7 +133,7 @@ export function told([there, went], roomOf, num, arm) {
     if (kind === PERSON || kind === TURNED) {
       const v = num(a[7], 0, 9);
       e.u.uVar.value = v;
-      e.u.uSuit.value = num(a[8], -1, 7, -1) | 0;
+      e.u.uSuit.value = num(a[8], -1, 8, -1) | 0;
       if (a[11]) {
         e.scout = 1;
         if (v > 7.5) arm(e);

@@ -343,8 +343,8 @@ export function makeNet(X) {
     if (e.dead) return id;
     e.net = q.id;
     e.dz = num(dz, 0, 6);
-    e.bun = scout && !dead && bun ? 1 : 0;
-    if (kind === 13 || scout) e.u.uSuit.value = num(suit, -1, 7, -1) | 0;
+    e.bun = scout && !dead ? num(bun, 0, 3) : 0;
+    if (kind === 13 || scout) e.u.uSuit.value = num(suit, -1, 8, -1) | 0;
     e.lnid = typeof load === 'string' && load.length < 17 ? load : 0;
     const o = e.to || {};
     e.to = {
