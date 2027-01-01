@@ -68,14 +68,16 @@ export function makeFlesh(X) {
       top,
       K: place(R, o),
       nb: [],
-      shy: X.out(R) <= 3,
+      shy: false,
       on: 0,
       g: 0,
       e: 0,
       s: 0,
+      was: 0,
       ahead: 9,
       q: 0,
     };
+    c.shy = c.K.shy ??= X.out(R) <= 3;
     all.set(key(i, j), c);
     c.K.cells.push(c);
     return c;
@@ -140,7 +142,14 @@ export function makeFlesh(X) {
     all,
     places,
     beside,
+    open,
     forget,
+    // the opening between two squares side by side, if there is one
+    gate(c, n) {
+      if (n.K.o || c.K.o) return n.K.o || c.K.o;
+      if (n.R === c.R) return null;
+      return c.R.opens.find(q => X.W.other(c.R, q) === n.R && along(q, n.x, n.z) < q.hw + 0.05) || null;
+    },
     depths,
     at: (x, z) => all.get(key(Math.round(x / G), Math.round(z / G))),
     // the square nearest to a point of a room

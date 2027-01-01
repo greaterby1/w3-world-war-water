@@ -77,7 +77,7 @@ export function makeSecret(X) {
         for (const { R } of [...unseen(14, 40), ...unseen(40, 75)]) if (X.reach.on || X.reach.start(R)) return;
       } else if (k === 'mass') {
         const m = X.mass;
-        if (m.on && !m.netted && !m.cells.some(c => X.vis.has(c.R.id))) m.clear();
+        if (m.on && !m.netted && !m.cells.some(c => c.n && X.vis.has(c.R.id))) m.clear();
         const ok = p => p.R.opens.some(o => o.pass) && !p.R.pit,
           L = [
             ...unseen(9, 26).filter(p => ok(p) && p.R.area > 12 && X.out(p.R) > 3),

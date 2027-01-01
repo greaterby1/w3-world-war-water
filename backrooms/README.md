@@ -78,8 +78,7 @@ All of them are rare, and rarer still near the camp. Screamers and stalkers only
 a second, then throws up a stream of red about five metres long for two and a half. It can barely turn while it does, so go round it. If any of it reaches
 you, you have one second. Ten seconds after that you get up again where you fell, and it isn't you.
 
-They leave the mass behind them if nothing stops it: one red body that pours across open floor, round corners and through doorways without caring where one room stops (`src/creatures/mass/`: `flesh.js` is the floor in 25 cm squares, `mass.js` decides which squares it takes next and which it lets go, `skin.js` draws it). A shut door holds it for under three seconds. It sends blood along the walls ahead of itself and dims the
-lights. Everything but the rain's own runs from it. So should you.
+They leave the mass behind them if nothing stops it: one red body that pours across open floor, round corners and through doorways without caring where one room stops (`src/creatures/mass/`: `flesh.js` is the floor in 25 cm squares, `mass.js` decides which squares it takes next and which it lets go, `skin.js` draws it). It lasts ten minutes or more and knows where anyone within 30 metres is. It cannot open a door: the blood goes under and turns the room red, but it waits at the door for 20 seconds and then goes away. It cannot be shut out of a doorway it is already in. The blood runs up to 14 metres ahead of it, so you see that before you see it. Everything but the rain's own runs from it. So should you.
 
 **Only in the yellow rooms:** the tangle, a tall thing made of cable. It stands still until it has noticed you. It will not cross out of the yellow.
 

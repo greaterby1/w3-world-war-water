@@ -77,7 +77,7 @@ Object.assign(massPlug, around, {
   W: world,
   P: player,
   D: null,
-  paths: () => game.paths,
+  shut: DR,
 });
 Object.assign(centiPlug, around, {
   hurtNow: () => hurtNow(11),

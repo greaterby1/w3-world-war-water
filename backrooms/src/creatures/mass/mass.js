@@ -8,8 +8,14 @@ const AREA = 105, // square metres of it, full grown
   MOST = AREA / (G * G),
   SPREAD = 2.6, // square metres it can take in a second
   THICKEN = 0.4, // and how fast it deepens. Between them: about 0.8 m/s along a corridor
-  RUNS = 3.5, // the blood goes this far ahead of it
-  DRIES = 110, // seconds
+  RUNS = 14, // the blood goes this far ahead of it, under doors too
+  LOOKS = 260, // new squares it may look at in one go
+  DRIES = 60, // seconds, where it has lain. Where only the blood went it is a third of that
+  LIVES = 630, // seconds, and up to three minutes more
+  KNOWS = 30, // metres
+  WAITS = 20, // seconds at a shut door
+  DEAF = 20, // and then it does not notice you at all
+  SHUNS = 120, // nor comes back to a door for this long
   FORMS = 24; // seconds to get up off the floor
 export function makeMass(X) {
   // X: what it needs from the rest of the game
@@ -20,8 +26,20 @@ export function makeMass(X) {
     netted = 0,
     from1 = null,
     quiet = 0,
+    thinkT = 0,
+    goal = null,
+    goalT = 0,
+    shunned = 0,
+    stuck = 0,
+    sinks = false, // shut in, and going back into the floor
+    close = 1e9,
+    red = 0, // how far the blood has got
+    last = null, // where it was when you lost it
+    backT = 0,
+    tries = 0,
     life = 0,
     t = 0,
+    rising = 0, // the same, when it is a friend's
     birth = null, // the room it is getting up in
     size = 0, // how many squares it means to be
     owed = 0,
@@ -33,7 +51,7 @@ export function makeMass(X) {
   const rooms = () => [...F.places.values()].filter(K => !K.o);
   const thick = c => c.top * 0.94 * Math.min(1, Math.sqrt(1 - (1 - Math.min(1, c.e / 1.9)) ** 2));
   function take(c) {
-    c.on = 1;
+    c.on = c.was = 1;
     c.K.n++;
     body.push(c);
     // and it knows what is round it, or its skin would have nothing to come down to
@@ -46,12 +64,11 @@ export function makeMass(X) {
     c.on = 0;
     c.K.n--;
   }
-  // how far from you, through whatever doorway is on the way
+  // how far from what it is after, through whatever doorway is on the way
   function far(c) {
-    const K = c.K,
-      p = K.p;
-    if (!p) return 60 + Math.hypot(c.x - X.P.x, c.z - X.P.z);
-    return p.via ? Math.hypot(c.x - p.via.x, c.z - p.via.z) + p.d : Math.hypot(c.x - X.P.x, c.z - X.P.z);
+    const p = c.K.p;
+    if (!p) return 200;
+    return p.via ? Math.hypot(c.x - p.via.x, c.z - p.via.z) + p.d : Math.hypot(c.x - p.x, c.z - p.z);
   }
   // it wanders: the ground is a little uneven to it, and not always in the same places
   const uneven = c =>
@@ -66,48 +83,142 @@ export function makeMass(X) {
     }
     return n;
   };
-  // a shut door holds it for as long as it takes to lean on it
-  function held(c, dt) {
-    const o = c.K.o,
-      d = o && X.doors.get(o.id);
-    if (!d || d.an > 0.8) return false;
-    if (d.to < 0.9) {
-      c.K.push += dt;
-      if (!c.K.slam && c.K.push > 0.4) {
-        c.K.slam = 1;
-        X.A.distant('slam', X.hear(o.x, o.yf + 1, o.z, c.R));
-      }
-      if (c.K.push > 2.6) {
-        d.to = Math.max(1.5, d.o.ajar || 0);
-        c.K.push = c.K.slam = 0;
+  const people = () => {
+    const L = X.ents.filter(e => e.pl && !e.dead);
+    if (X.P.alive) L.push(X.P);
+    return L;
+  };
+  // it cannot open a door. One that is shut is a wall to it, though the blood goes under
+  const barred = o => !!o && X.shut(o);
+  // the way to somewhere from every room round it. Through a shut door only if there is no other way, or none in reason
+  function ways(to, free) {
+    const m = new Map(),
+      Q = [];
+    for (const g of to) {
+      const p = { d: 0, via: null, x: g.x, z: g.z, bar: !!g.R.camp || X.out(g.R) <= 3 };
+      m.set(g.R.id, p);
+      Q.push([0, g.R, g.x, g.z, p]);
+    }
+    while (Q.length) {
+      let b = 0;
+      for (let i = 1; i < Q.length; i++) if (Q[i][0] < Q[b][0]) b = i;
+      const [d, A, x, z, p] = Q.splice(b, 1)[0];
+      if (m.get(A.id) !== p) continue;
+      for (const o of A.opens) {
+        const N = F.open(A, o);
+        if (!N || !X.loaded.has(N.id)) continue;
+        const bar = barred(o) || X.out(N) <= 3;
+        if (bar && free) continue;
+        const e = d + Math.hypot(o.x - x, o.z - z) + 0.01 + (bar ? 40 : 0);
+        if (e > 160 || !(e < (m.get(N.id)?.d ?? 1e9))) continue;
+        const q = { d: e, via: o, x, z, bar: p.bar || bar };
+        m.set(N.id, q);
+        Q.push([e, N, o.x, o.z, q]);
       }
     }
-    return true;
+    return m;
+  }
+  // somewhere to go that is not you
+  function elsewhere(leaving) {
+    const c = body[0],
+      who = people(),
+      m = ways([c], true),
+      off = R => Math.min(99, ...who.map(q => Math.hypot(R.x - q.x, R.z - q.z)));
+    let best = -1e9;
+    goal = null;
+    for (const [id, p] of m) {
+      const R = X.W.room(id);
+      if (p.d < 12 || p.d > 75 || R.area < 5) continue;
+      const a = off(R),
+        v = (leaving ? a : -Math.abs(a - 32)) + Math.random() * (leaving ? 8 : 25);
+      if (v > best) {
+        best = v;
+        goal = { R, x: R.x, z: R.z };
+      }
+    }
+    goalT = 45;
+    // shut in itself. It goes down where it is, and is somewhere else after that
+    if (leaving && !goal) {
+      sinks = true;
+      X.note('mass sank');
+    }
+  }
+  // what it is after. Anyone within thirty metres it knows of, walls or no walls
+  function think(dt) {
+    const c0 = body[0];
+    shunned -= dt;
+    goalT -= dt;
+    const near = people().filter(
+      q => q.R.lev === c0.R.lev && body.some((c, i) => i % 6 === 0 && Math.hypot(c.x - q.x, c.z - q.z) < KNOWS),
+    );
+    const reach1 = () => {
+      let b = null;
+      for (const K of F.places.values()) if (K.n && K.p && (!b || K.p.d < b.d)) b = K.p;
+      return b;
+    };
+    const look = m => {
+      for (const K of F.places.values()) K.p = m.get(K.R.id);
+      return reach1();
+    };
+    if (near.length && shunned < SHUNS - DEAF) {
+      const b = look(ways(near));
+      if (b && !(b.bar && shunned > 0)) {
+        goal = null;
+        if (!b.bar) {
+          stuck = 0;
+          close = 1e9;
+          return;
+        }
+        // you are behind something. It comes as near as it can, and waits there a while
+        let d = 1e9;
+        for (const c of body) d = Math.min(d, far(c));
+        if (d < close - 0.5) {
+          close = d;
+          stuck = 0;
+        } else if ((stuck += dt) > WAITS) {
+          stuck = 0;
+          close = 1e9;
+          shunned = SHUNS;
+          elsewhere(true);
+          X.note('mass gave up');
+        }
+        if (!goal) return;
+      }
+    }
+    if (!goal || goalT < 0 || body.some(c => Math.hypot(c.x - goal.x, c.z - goal.z) < 2)) elsewhere(shunned > 0);
+    look(goal ? ways([goal], true) : new Map());
   }
   function step(dt) {
-    const ps = X.paths(),
-      prey = new Set();
+    const prey = new Set();
     for (const e of X.ents) if (!e.dead && !X.RAIN(e.kind)) prey.add(e.R.id);
     for (const K of F.places.values()) {
-      K.p = X.P.alive ? ps.get(K.R.id) : null;
       K.bait = prey.has(K.R.id) ? 5 : 0;
+      // nor can anyone shut a door on it
+      const d = K.o && K.n && X.doors.get(K.o.id);
+      if (d && !d.lock && d.to < 0.9) d.to = Math.max(1.5, d.o.ajar || 0);
     }
     body = body.filter(c => c.on && !c.gone);
-    if (life < 0) size = Math.max(0, size - dt * (MOST / 15));
+    if (!body.length) return;
+    if (!birth && !sinks && (thinkT -= dt) <= 0) {
+      thinkT = 0.6;
+      think(0.6);
+    }
+    if (life < 0 || sinks) size = Math.max(0, size - dt * (MOST / 15));
     else if (birth) {
       const r = 0.3 + 1.15 * Math.min(1, t / FORMS) ** 1.4;
       size = (Math.PI * r * r) / (G * G);
       if (t > FORMS) birth = null;
     } else size = Math.min(MOST, size + (dt * SPREAD) / (G * G));
-    if (life > 0) {
+    if (life > 0 && !sinks) {
       const edge = [],
         seen = new Set();
       for (const c of body)
         for (let k = 0; k < 4; k++) {
           const n = F.beside(c, k);
           if (!n || n.on || n.shy || seen.has(n)) continue;
-          if (c.e < (birth ? 0.03 : 0.11)) continue;
+          if (c.e < (birth ? 0.03 : 0.11) || barred(F.gate(c, n))) continue;
           seen.add(n);
+          if (!n.K.p) n.K.p = n.K.o || n.R === c.R ? c.K.p : null;
           n.q = birth
             ? Math.hypot(n.x - birth.x, n.z - birth.z) + uneven(n) * 0.25
             : far(n) - round(n) * 0.9 + uneven(n) - n.K.bait;
@@ -119,7 +230,6 @@ export function makeMass(X) {
       let room = Math.min(owed, size * (birth ? 1 : 1.06) - body.length);
       for (const c of edge) {
         if (room < 1) break;
-        if (held(c, dt)) continue;
         take(c);
         room--;
         owed--;
@@ -127,8 +237,7 @@ export function makeMass(X) {
     }
     const over = body.length - size;
     if (over > 0) {
-      for (const c of body)
-        c.q = (life < 0 ? 0 : far(c) + uneven(c)) - round(c) * (life < 0 ? 1 : 0.5) - (life < 0 ? c.e : 0);
+      for (const c of body) c.q = life < 0 || sinks ? -round(c) - c.e : far(c) + uneven(c) - round(c) * 0.5;
       const L = body.slice().sort((a, b) => b.q - a.q);
       for (let i = 0; i < Math.min(over, (dt * SPREAD * 2.4) / (G * G) + 1); i++) if (L[i]) leave(L[i]);
       body = body.filter(c => c.on);
@@ -141,8 +250,10 @@ export function makeMass(X) {
       c.ahead = c.on ? 0 : 99;
       if (c.on) Q.push(c);
     }
-    const reach = birth ? 0.6 : life < 0 ? 0 : RUNS;
-    for (let d = 1; d * G <= reach && Q.length; d++) {
+    red = birth || rising ? 0.6 : Math.min(RUNS, red + dt * 1.2);
+    const reach = (life < 0 || sinks) && !netted ? 0 : red,
+      n0 = F.all.size;
+    for (let d = 1; d * G <= reach && Q.length && F.all.size < n0 + LOOKS; d++) {
       const N = [];
       for (const c of Q)
         for (let k = 0; k < 4; k++) {
@@ -157,7 +268,7 @@ export function makeMass(X) {
     for (const K of F.places.values()) K.wet = 0;
     for (const c of F.all.values()) {
       const want = c.ahead > 90 ? 0 : 1 - (0.62 * c.ahead) / RUNS;
-      c.s = c.s < want ? Math.min(want, c.s + dt * 0.45) : Math.max(want, c.s - dt / DRIES);
+      c.s = c.s < want ? Math.min(want, c.s + dt * 0.45) : Math.max(want, c.s - dt / (c.was ? DRIES : DRIES / 3));
       if (c.s > c.K.wet) c.K.wet = c.s;
     }
     // dry, and left behind
@@ -185,7 +296,11 @@ export function makeMass(X) {
     skin.stain(F.all.values());
   }
   function settle(dt) {
+    for (const K of F.places.values()) K.deep = 0;
     for (const c of F.all.values()) {
+      if (!c.g && !c.e) continue;
+      c.K.deep = 1;
+      for (const n of c.nb) if (n) n.K.deep = 1;
       const k = c.g > c.e ? THICKEN : 0.75;
       c.e = c.g > c.e ? Math.min(c.g, c.e + dt * k) : Math.max(c.g, c.e - dt * k);
     }
@@ -217,9 +332,9 @@ export function makeMass(X) {
   }
   function creeping(R) {
     const K = F.places.get(R.id);
-    if (!on || !K || (K.wet < 0.45 && !K.n)) return null;
+    if (!on || !K || !K.cells.length) return null;
     let b = null,
-      m = 9;
+      m = 3.2; // the blood alone, farther out, is only a warning
     for (const c of K.cells)
       if (c.ahead < m) {
         m = c.ahead;
@@ -261,7 +376,11 @@ export function makeMass(X) {
         c = F.seed(R, w.x, w.z);
       if (!c) return false;
       on = true;
-      life = 210 + Math.random() * 120;
+      life = LIVES + Math.random() * 180;
+      shunned = stuck = thinkT = rising = 0;
+      sinks = false;
+      goal = last = null;
+      close = 1e9;
       t = ahead;
       birth = { R, x: c.x, z: c.z };
       size = 1;
@@ -293,7 +412,7 @@ export function makeMass(X) {
           s += ',' + L[a] + ',' + (b - a);
         }
       }
-      return [seeds.slice(0, 60), s, birth ? 1 : 0];
+      return [seeds.slice(0, 60), s, birth ? 1 : 0, Math.max(0, life) | 0];
     },
     take(list, roomOf, num, from) {
       const seeds = Array.isArray(list[0]) ? list[0].slice(0, 60) : [],
@@ -334,6 +453,9 @@ export function makeMass(X) {
       }
       // one that was here before you came is as deep as it ever was
       const late = !on;
+      rising = list[2] ? 1 : 0;
+      if (late) red = rising ? 0 : RUNS;
+      life = num(list[3], 0, LIVES + 180) || 0;
       for (const c of body) if (c.on && !yes.has(c)) leave(c);
       for (const c of yes) if (!c.on) take(c);
       body = body.filter(c => c.on);
@@ -372,11 +494,14 @@ export function makeMass(X) {
     },
     inherit() {
       if (!on || !netted) return false;
-      netted = 0;
+      netted = rising = 0;
       from1 = null;
-      birth = null;
+      birth = goal = last = null;
+      shunned = stuck = 0;
+      sinks = false;
+      close = 1e9;
       size = body.length;
-      life = 80 + Math.random() * 80;
+      life = Math.max(60, life);
       X.note('mass handed over');
       return true;
     },
@@ -390,7 +515,7 @@ export function makeMass(X) {
       if (!on && !F.all.size) return;
       t += dt;
       if (netted && (quiet += dt) > 6) return this.clear();
-      if (on && !netted) life -= dt;
+      if (on) life -= dt;
       if ((beat -= dt) <= 0) {
         beat += 0.2;
         if (on && !netted) step(0.2);
@@ -405,6 +530,8 @@ export function makeMass(X) {
       if (!netted) {
         const c = body[0];
         if (c && Math.hypot(c.x - X.P.x, c.z - X.P.z) > 62 && X.net().pass('m', c.R)) return;
+        if (c) last = { x: c.x, z: c.z };
+        if (!body.length && life > 0) return back(dt);
         if (!body.length) {
           on = false;
           birth = null;
@@ -417,6 +544,34 @@ export function makeMass(X) {
       touch(dt);
     },
   };
+  // you went too far off and it was lost to you. It is not done: it comes on from that side again, out of sight
+  function back(dt) {
+    const deep = sinks;
+    red = 0.6;
+    if ((backT -= dt) > 0) return;
+    backT = 4;
+    tries++;
+    const who = people();
+    if (!who.length || !last) return;
+    let b = null,
+      m = 1e9;
+    for (const { R } of X.loaded.values()) {
+      if (R.camp || R.air || R.pit || R.lev !== X.P.R.lev || R.area < 8 || X.out(R) <= 3 || X.vis.has(R.id)) continue;
+      if (who.some(q => Math.hypot(R.x - q.x, R.z - q.z) < (tries > 3 ? 24 : 36))) continue;
+      const d = deep ? 20 + Math.random() * 60 : Math.hypot(R.x - last.x, R.z - last.z);
+      if (d < m && d > (deep ? 15 : -1) && ways([{ R, x: R.x, z: R.z }], true).size > 5) {
+        m = d;
+        b = R;
+      }
+    }
+    const c = b && F.seed(b, b.x, b.z);
+    if (!c) return;
+    size = 30;
+    tries = 0;
+    sinks = false;
+    take(c);
+    X.note('mass back');
+  }
   // what it touches
   function touch(dt) {
     if ((scanT -= dt) > 0) return;

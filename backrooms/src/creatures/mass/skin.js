@@ -4,7 +4,7 @@ import { massVS, massFS } from '../../render/shaders.js';
 import { T } from '../../core/size.js';
 import { uniforms } from '../../render/renderer.js';
 const N = 3, // each square is this many across when it is drawn
-  TEX = 256; // the blood on the floor: one dot for each square, and it starts again after this many
+  TEX = 512; // the blood on the floor: one dot for each square, and it starts again after this many
 const patch = (() => {
   const p = [],
     ix = [];
@@ -108,7 +108,10 @@ export function makeSkin(X) {
       const L = X.loaded.get(K.R.id);
       if (!L) return;
       if (K.L && K.L !== L) end(K);
-      if (!L.g.visible && K.m) return;
+      if (!K.deep || (!L.g.visible && K.m)) {
+        if (K.m && !K.deep) K.m.visible = false;
+        return;
+      }
       const S = K.cells.filter(
         c =>
           c.e > 0.01 ||
