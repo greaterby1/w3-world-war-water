@@ -68,6 +68,7 @@ export function makeNet(X) {
     status = 'off',
     jobId,
     massOn = 0,
+    massN = 0,
     err = '';
   const N = {
     ps,
@@ -1302,9 +1303,11 @@ export function makeNet(X) {
     }
     if ((mT -= dt) < 0) {
       mT = 0.2;
-      const m = playing ? X.massPack() : [];
-      if (m.length || massOn) say('m', m);
-      massOn = m.length;
+      if ((massN = (massN + 1) % 3) === 0) {
+        const m = playing ? X.massPack() : [];
+        if (m.length || massOn) say('m', m);
+        massOn = m.length;
+      }
       const c = playing ? X.centiPack() : [];
       if (c.length || cenOn) say('z', c);
       cenOn = c.length;

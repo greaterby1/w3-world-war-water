@@ -1,7 +1,7 @@
 // The big systems: one of each, made before anything else so that every file can ask for them. Each has a plug, an object it takes its
 // surroundings from. Only what it cannot be made without is in the plug here. The rest is put in by creatures/giants.js, app/systems.js
 // and net/session.js, before the first frame. So a system never imports the game, and can be tried out alone with a plug of its own
-import { makeMass } from '../creatures/mass.js';
+import { makeMass } from '../creatures/mass/mass.js';
 import { world, save, $ } from './save.js';
 import { player, ents, doors, loaded, vis, leaks, torch, spent } from '../live/here.js';
 import { makeCenti } from '../creatures/centi/centi.js';

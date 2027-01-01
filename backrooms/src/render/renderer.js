@@ -27,6 +27,8 @@ export const uniforms = {
   uFc: { value: 0 },
   uFm: { value: new THREE.Matrix4() },
   uFz: { value: null },
+  uMt: { value: null }, // where the mass has bled
+
   uFg: { value: 0 },
   uFh: { value: new THREE.Vector4() },
   uFt: { value: new THREE.Vector3(1, 1, 1) },
