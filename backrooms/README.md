@@ -26,10 +26,12 @@ Go out, map the place, write down what lives there, and find rooms people could 
 - With friends: the map never shows where anybody else is, so talk to each other. Typed messages are silent. Creatures can hear your voice.
 - **Esc** opens the menu. Alone, that pauses the game. With friends nothing stops: whatever is hunting you still is.
 
-- **E** picks up chairs, stools, boxes, bins, plants, lamps and the like, and puts them down again (so does a click). Pile them in a doorway or
+- **Click** is for your hands: doors, lockers, switches, the shop, and picking things up and putting them down.
+- **E** is for hurting things: it kicks, swings what you are holding, or throws it if it is small. Kicked doors slam open (or shut), loudly, and knock down anything small right behind them. With the camera up, E opens doors instead. On a phone it is the HIT button.
+- Chairs, stools, boxes, bins, plants, lamps and the like can be picked up. Pile them in a doorway or
   against a shut door: one chair buys a few seconds, a pile much longer. The strong ones get through soonest, and they make a noise about it.
 
-Some stretches have no power. Somewhere in each there is a breaker on a wall with a small red light on it: **E** brings the lamps back, room by room. Some single dark rooms only need the switch by the door. Smilers do not stay where the lights come on.
+Some stretches have no power. Somewhere in each there is a breaker on a wall with a small red light on it: **click** it to bring the lamps back, room by room. Some single dark rooms only need the switch by the door. Smilers do not stay where the lights come on.
 
 Nothing follows you into the camp. One soldier is posted there. They stay close, shoot at anything dangerous in front of them, and go to the sound of somebody dying. Bullets kill a hound or a turned one; everything else only backs off. They can die too. Another one comes through about a minute later. For every fifty rooms on the board, fit or not, camp sends one more soldier through the portal. They walk the rooms on your map, come to anyone shouting nearby, and are replaced about three minutes after they die. Rooms you mark fit get beds and a work lamp. Two people come through and carry them there; if they die on the way, the supplies are left on the floor, and you can put them down in any room marked fit yourself for $5. Rooms they cannot walk to are done while you are out of sight. That does not make them safe, but it is lit, and most things that are not from the rain keep away. A few scouts in yellow suits walk the rooms around it. Further out, one or two people from camp sometimes walk the rooms you have already mapped. They only see what is in front of them: if that is something bad they yell and run for the camp, and the creatures hunt them like they hunt you.
 
@@ -92,7 +94,7 @@ You have 100 HP. Each kind takes its own share of it with a blow (a hider 25, a 
 about forty seconds. Once that stops it comes back slowly, much faster in camp. Step sideways as it winds up and it misses. When you have too little left to take the next blow, it keeps hold.
 A screamer is not after you: it only snaps (15) as it bolts past or if you have it cornered, and never kills.
 
-You can hit back, but only to buy time. Click kicks; with a chair or a box in your hands it swings that instead, and it comes apart after four good hits. What it does depends on size:
+You can hit back, but only to buy time. E kicks; with a chair or a box in your hands it swings that instead, and it comes apart after four good hits. What it does depends on size:
 
 | | Kick | Something heavy | Thrown bottle or canister | Then safe from it for |
 |---|---|---|---|---|
@@ -102,9 +104,11 @@ You can hit back, but only to buy time. Click kicks; with a chair or a box in yo
 
 The blow that puts it down takes 10 to 20 HP, any other 3 to 6, so one of you will not kill much. They have: hider 60, faceling 80, hound 90, turned one 120, screamer 150, flayed 160, joined 180, stalker 220, smiler and
 tangle 250, swollen 300. Those numbers are mostly for when they fight each other, and for the soldier, whose bullets take 13. The centipede and the Reach have none, and the blood mass cannot be hit at all. A turned one hit with any object goes flat on the floor for four seconds and has to get up again; you can go on hitting it while it is down. Creatures never stun each other.
-If a hider, a hound or a turned one has hold of you, clicking fast breaks you free, a little harder each time. Anybody can knock a creature off a friend.
+If a hider, a hound or a turned one has hold of you, pressing E or clicking fast breaks you free, a little harder each time. Anybody can knock a creature off a friend.
 
-It has you for about three seconds, each kind in its own way, and then you are dead. If it was one of the rain's own, or the rain itself, your body does not stay where it fell. The next pioneer
+Standing in the rain kills you in under two seconds from full health. Ten seconds later the body gets up again as a turned one, and the same goes for any scientist or soldier caught in it, or whose body is lying in it.
+
+It has you for about three seconds, each kind in its own way, and then you are dead. If it was one of the rain's own, your body does not stay where it fell. The next pioneer
 can find the marks, and what you became.
 
 **Explorer mode** is a button in the menu, for when you play alone. Nothing lives in the building while it is on, apart from the staff. The rain still falls, and still hurts.
@@ -120,17 +124,17 @@ three seconds of microphone, recorded only when something hurts you, kept in you
 
 **Money.** The board at camp pays $1 for each room nobody else had handed in, $10 for closing off a wrong place, and $15 for stopping a bad patch of rain. Finished jobs pay everyone in the building; rooms pay whoever brings them in. Money and supplies survive you.
 
-**Fans.** Look at the top of a standing fan and press E to turn it on or off. Look at its stand to pick it up. It keeps running while you carry it.
+**Fans.** Look at the top of a standing fan and click to turn it on or off. Look at its stand to pick it up. It keeps running while you carry it.
 
-**The shop.** A shelf in camp with SHOP over it. Look at a thing and press E to buy it. The number keys use what you have: **1** a bottle ($2), **2** a door wedge ($5: shuts the door you face and holds it against everything, you included, for 20 seconds), **3** a ladder ($30: up to about five metres, to a high doorway, a ledge or a hole in the ceiling; 3 again beside it takes it back; creatures don't use it), **4** the floodlight ($20: lights a whole room), **5** the lure ($10: a cardboard person that talks nonsense out loud where you stand it. Creatures within about 40 metres come for it, and the first to reach it knocks it over and breaks it), **7** the rain speaker ($15 for three goes of five seconds; a light on the back goes out each time. The three rain creatures and the centipede come to you; the mass cannot hear; everything else within about 40 metres runs).
+**The shop.** A shelf in camp with SHOP over it. Look at a thing and click to buy it. The number keys use what you have: **1** a bottle ($2), **2** a door wedge ($5: shuts the door you face and holds it against everything, you included, for 20 seconds), **3** a ladder ($30: up to about five metres, to a high doorway, a ledge or a hole in the ceiling; 3 again beside it takes it back; creatures don't use it), **4** the floodlight ($20: lights a whole room), **5** the lure ($10: a cardboard person that talks nonsense out loud where you stand it. Creatures within about 40 metres come for it, and the first to reach it knocks it over and breaks it), **7** the rain speaker ($15 for three goes of five seconds; a light on the back goes out each time. The three rain creatures and the centipede come to you; the mass cannot hear; everything else within about 40 metres runs).
 
 **Stopping the rain.** Every other job is a room where the rain is coming in and will not stop by itself. Pick the device up from the shop shelf, carry it there, and press **6** in that room. It takes about fifteen seconds and it is loud.
 
-**Throwing.** Bottles, vases and canisters turn up now and then. E picks one up, click throws it, E puts it down. It is loud where it lands, and creatures within about 30 metres that are not already watching somebody go and look. Glass breaks. A canister can be picked up and thrown again.
+**Throwing.** Bottles, vases and canisters turn up now and then. Click picks one up, E throws it, click puts it down. It is loud where it lands, and creatures within about 30 metres that are not already watching somebody go and look. Glass breaks. A canister can be picked up and thrown again.
 
 **What they can see.** 120 degrees in front of them, and nothing outside that. From behind they have to hear you or be close enough to touch. A sound that is close brings them. One a little further off makes them stop, turn and look your way. Crouching doesn't.
 
-E or click opens doors, and hides you in lockers and wardrobes. Get in unseen and they will search, then leave. Get in while one is
+Click opens doors, and hides you in lockers and wardrobes. Get in unseen and they will search, then leave. Get in while one is
 watching and it will drag you out. Crouching still under a desk hides you too, though not as well.
 
 A shut door holds hiders and hounds, who bang and scratch at it. The stalker, facelings and rain creatures get through in
