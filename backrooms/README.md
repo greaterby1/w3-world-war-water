@@ -27,7 +27,7 @@ Go out, map the place, write down what lives there, and find rooms people could 
 - **Esc** opens the menu. Alone, that pauses the game. With friends nothing stops: whatever is hunting you still is.
 
 - **Click** is for your hands: doors, lockers, switches, the shop, and picking things up and putting them down.
-- **E** is for hurting things: it kicks, swings what you are holding, or throws it if it is small. Kicked doors slam open (or shut), loudly, and knock down anything small right behind them. With the camera up, E opens doors instead. On a phone it is the HIT button.
+- **E** is for hurting things: it kicks, swings what you are holding, or throws it if it is small. Kicked doors slam open (or shut), loudly, and knock down anything small right behind them. With the camera up, click takes the picture and E still kicks. On a phone it is the HIT button.
 - Chairs, stools, boxes, bins, plants, lamps and the like can be picked up. Pile them in a doorway or
   against a shut door: one chair buys a few seconds, a pile much longer. The strong ones get through soonest, and they make a noise about it.
 
