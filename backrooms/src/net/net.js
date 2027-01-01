@@ -59,6 +59,7 @@ export function makeNet(X) {
     sT = 0,
     dT = 0,
     mT = 0,
+    nT = 1,
     cenOn = 0,
     reaOn = 0,
     seq = 1,
@@ -225,6 +226,11 @@ export function makeNet(X) {
     for (let k = p; k && k.via; k = e.fl.get(k.from)) h += X.shut(k.via) ? 2.2 : 0.5;
     return { d: p.h ? Math.max(p.d, Math.hypot(P.x - x, P.z - z)) : Math.hypot(P.x - x, P.z - z), hops: h };
   };
+  const tag = e =>
+    (e.nid ||=
+      e.lie && e.pio > 0
+        ? 'c' + me.slice(0, 6) + (e.pio & 255)
+        : me.slice(0, 6) + (seq++).toString(36)); /* your own body has the name your friends know it by */
   // ---- copies of other people's creatures
   const pack = e => {
     const g = e.rig,
@@ -519,6 +525,7 @@ export function makeNet(X) {
         e.dead = 0.001;
         e.fallTo = q.yaw;
         e.pl = null;
+        e.nid = 'd' + q.id.slice(0, 6) + q.no;
         if (q.became && !q.R.camp) {
           e.vk = q.id.slice(0, 6) + ':' + (q.became & 255);
           e.nid = 'c' + q.id.slice(0, 6) + (q.became & 255);
@@ -692,6 +699,7 @@ export function makeNet(X) {
         spewed: d[22] ? 1 : 0,
         kq: num(d[23], 0, 1),
         hp: num(d[24], 1, 100, 100),
+        no: num(d[25], 0, 255) | 0,
         at: performance.now(),
       });
       const hid = !!d[12];
@@ -789,8 +797,11 @@ export function makeNet(X) {
     },
     l(q, d) {
       const R = roomOf(d?.[0]);
-      if (R) X.leak(R, num(d[1], 5, 200, 90));
+      if (R) X.leak(R, num(d[1], 5, 200, 90), num(d[2], 0, 2e9) | 0);
     },
+    nw(q, d) {
+      if (Array.isArray(d)) X.newsTold(d, roomOf, num);
+    }, // what rain and which bodies they have
     x(q, d) {
       if (typeof d?.[0] === 'string') change(d[0], num(d[1], 0, 5), d[2]);
     },
@@ -994,8 +1005,8 @@ export function makeNet(X) {
   N.edit = (id, n, now) => {
     if (room) say('x', [id, n, now ? 1 : 0]);
   };
-  N.leak = (R, life) => {
-    if (room) say('l', [R.id, Math.round(life)]);
+  N.leak = (R, life, k) => {
+    if (room) say('l', [R.id, Math.round(life), k || 0]);
   };
   N.job = () => {
     if (room) say('j', X.jobs.pack());
@@ -1211,6 +1222,7 @@ export function makeNet(X) {
       P.spewed ? 1 : 0,
       cents(X.kq()),
       Math.ceil(P.hp),
+      save.n & 255,
     ]);
     say(
       'e',
@@ -1283,6 +1295,10 @@ export function makeNet(X) {
           q.alive = false;
           if (q.e) avatar(q);
         }
+    }
+    if ((nT -= dt) < 0) {
+      nT = 1;
+      if (P.R && ps.size) say('nw', X.news(tag));
     }
     if ((mT -= dt) < 0) {
       mT = 0.2;

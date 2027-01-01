@@ -837,6 +837,7 @@ export function makeShop(X) {
       if (l) {
         l.perm = 0;
         l.big = 0;
+        l.over = 1;
         l.a = Math.max(l.a, 0.6);
         l.life = 20;
         l.t = 17;

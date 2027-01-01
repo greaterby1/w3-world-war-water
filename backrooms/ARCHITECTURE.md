@@ -93,3 +93,7 @@ What will need real work, and is not done:
 
 `npm install`, then `npm run build` makes `index.html`. `npm run check` checks the layers. `npm run format` tidies the layout.
 `index.html?debug&skip&seed=7` starts straight away in map 7 with `window.DBG` for looking inside.
+
+## Friends seeing the same thing
+
+Once a second each game sends what it has lying about: `rainNews()` in `live/rain.js` and `remains()` in `creatures/remains.js`. A game that is missing one puts it in. What is over (rain dried up, a body cleared away) is remembered by name, so an old message can't bring it back. Anything new that stays in a room should be sent the same way, not only announced when it happens.

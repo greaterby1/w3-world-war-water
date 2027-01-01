@@ -90,7 +90,7 @@ time you tear loose, hurt; if you are already hurt, you do not. It gives up in v
 
 Stalkers and hiders attack the ones who were always here. The ones who were always here, and the stalker, attack the rain creatures, and the rain creatures attack them back. You can use that.
 
-You have 100 HP. Each kind takes its own share of it with a blow (a hider 25, a hound or a turned one 30, the rain's own 30 to 50, a smiler or a stalker 50, the Reach 50 with every bite, once a second, and 75 if its hands bring you all the way in), throws you back and leaves you bleeding for
+You have 100 HP. Each kind takes its own share of it with a blow (a hider 25, a hound 30, a turned one 33 about once a second, the rain's own 40 to 50, a smiler or a stalker 50, the Reach 50 with every bite, once a second, and 75 if its hands bring you all the way in), throws you back and leaves you bleeding for
 about forty seconds. Once that stops it comes back slowly, much faster in camp. Step sideways as it winds up and it misses. When you have too little left to take the next blow, it keeps hold.
 A screamer is not after you: it only snaps (15) as it bolts past or if you have it cornered, and never kills.
 
@@ -106,7 +106,7 @@ The blow that puts it down takes 10 to 20 HP, any other 3 to 6, so one of you wi
 tangle 250, swollen 300. Those numbers are mostly for when they fight each other, and for the soldier, whose bullets take 13. The centipede and the Reach have none, and the blood mass cannot be hit at all. A turned one hit with any object goes flat on the floor for four seconds and has to get up again; you can go on hitting it while it is down. Creatures never stun each other.
 If a hider, a hound or a turned one has hold of you, pressing E or clicking fast breaks you free, a little harder each time. Anybody can knock a creature off a friend.
 
-Standing in the rain kills you in under two seconds from full health. Ten seconds later the body gets up again as a turned one, and the same goes for any scientist or soldier caught in it, or whose body is lying in it.
+The rain takes 150 HP a second: two thirds of a second from full health. Ten seconds later the body gets up again as a turned one, and the same goes for any scientist or soldier caught in it, or whose body is lying in it.
 
 It has you for about three seconds, each kind in its own way, and then you are dead. If it was one of the rain's own, your body does not stay where it fell. The next pioneer
 can find the marks, and what you became.

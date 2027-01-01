@@ -28,15 +28,16 @@ import { stain3 } from '../live/stains.js';
 import { note } from '../app/log.js';
 import { wrap } from '../core/math.js';
 import { vid, pitOf, echo1 } from './voices.js';
+import { settle } from './remains.js';
 
 export function risen() {
-  if (net.on && !net.alone(player.x, player.z, 45)) {
+  if (net.on && !net.alone(player.x, player.z, 80)) {
     const k = player.by;
     setTimeout(() => {
       if (k && ents.includes(k) && !k.dead && !k.net && !player.alive) net.give(k);
     }, 2600);
   }
-  if (net.on && !net.alone(player.x, player.z, 45))
+  if (net.on && !net.alone(player.x, player.z, 80))
     return turnedIn({
       x: +player.x.toFixed(2),
       z: +player.z.toFixed(2),
@@ -117,16 +118,9 @@ export function lay(d, p) {
   e.u.uVar.value = 4 + ((d.t || 0) % 4);
   e.u.uSuit.value = d.t || 0;
   e.rig.yaw = (d.x * 7) % 6.28;
-  e.rig.p = [e.x, e.y, e.z];
-  e.rig.update(0.016, 0);
-  e.rig.furn = (R.occ || occluders(R)).filter(o => Math.hypot(o[0] - e.x, o[1] - e.z) < 2.6 + Math.max(o[4], o[5]));
   e.dead = 60;
   e.lie = 1;
-  e.fallTo = (d.z * 5) % 6.28;
-  e.doll = new Doll(e.rig, [Math.sin(e.fallTo), Math.cos(e.fallTo)], 1.1);
-  for (let i = 0; i < 90 && !e.doll.done; i++) e.doll.step(1 / 30);
-  e.doll.done = 1;
-  e.doll.hit = 2;
+  settle(e, (d.z * 5) % 6.28);
   const c = e.doll.p[1];
   if (inside(R, c[0], c[2], 0.1)) {
     e.x = c[0];

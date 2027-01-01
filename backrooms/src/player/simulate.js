@@ -266,7 +266,7 @@ function tickCreatures(dt) {
       if (!ents.includes(e)) return;
       if ((!e.moved || (!e.sp && !e.on)) && !e.rig.flip) e.ground(dt);
       const p = game.paths.get(e.R.id);
-      if ((!p || p.d > 60) && (e.st !== 'hunt' || e.tg)) {
+      if (!e.dead && (!p || p.d > 60) && (e.st !== 'hunt' || e.tg)) {
         if (net.give(e)) return;
         if (e.kind === STALKER) due.stalk = 240;
         e.gone();

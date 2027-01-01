@@ -4,6 +4,7 @@
 // side    made by the building, at home in it, or brought in by the rain. It decides who attacks whom
 // hp      how much it takes to bring it down. You have 100
 // hurts   one blow to you. If that would be the last of you, it takes hold instead
+// rest    seconds it needs after a blow before it can come again
 // size    small, medium or big: how long a kick or a chair puts it down for
 // speed   metres a second, hunting
 // turn    the fastest it can turn, in radians a second
@@ -35,6 +36,7 @@ export const KINDS = [
     side: 'made',
     hp: 150,
     hurts: 15,
+    rest: 1.35,
     size: 'small',
     speed: 5,
     turn: 4.6,
@@ -50,6 +52,7 @@ export const KINDS = [
     side: 'made',
     hp: 220,
     hurts: 50,
+    rest: 0.8,
     size: 'medium',
     speed: 5.5,
     turn: 3.8,
@@ -64,6 +67,7 @@ export const KINDS = [
     side: 'made',
     hp: 60,
     hurts: 25,
+    rest: 1.4,
     size: 'small',
     speed: 4.2,
     turn: 3.6,
@@ -91,6 +95,7 @@ export const KINDS = [
     side: 'home',
     hp: 90,
     hurts: 30,
+    rest: 1.05,
     size: 'small',
     speed: 5.3,
     turn: 5,
@@ -105,6 +110,7 @@ export const KINDS = [
     side: 'home',
     hp: 250,
     hurts: 50,
+    rest: 1.5,
     size: 'medium',
     speed: 3.5,
     turn: 3,
@@ -118,6 +124,7 @@ export const KINDS = [
     side: 'rain',
     hp: 160,
     hurts: 40,
+    rest: 1.2,
     size: 'medium',
     speed: 4.1,
     turn: 2.8,
@@ -131,6 +138,7 @@ export const KINDS = [
     side: 'rain',
     hp: 300,
     hurts: 50,
+    rest: 1.9,
     size: 'big',
     speed: 1.75,
     turn: Math.PI / 4,
@@ -144,6 +152,7 @@ export const KINDS = [
     side: 'rain',
     hp: 180,
     hurts: 40,
+    rest: 1.6,
     size: 'medium',
     speed: 3.5,
     turn: 2.3,
@@ -158,6 +167,7 @@ export const KINDS = [
     name: 'tangle',
     hp: 250,
     hurts: 45,
+    rest: 1.6,
     size: 'medium',
     speed: 4.5,
     turn: 2.6,
@@ -171,7 +181,8 @@ export const KINDS = [
     name: 'turned one',
     side: 'rain',
     hp: 120,
-    hurts: 30,
+    hurts: 33,
+    rest: 0.59,
     size: 'medium',
     speed: 4.3,
     turn: 2.6,
@@ -189,6 +200,7 @@ const column = f => KINDS.map(f);
 export const NAME = column(k => k.name),
   HP = column(k => k.hp),
   HURTS = column(k => k.hurts),
+  REST = column(k => k.rest),
   SIZE = column(k => ({ small: 0, medium: 1, big: 2 })[k.size]),
   SPD = column(k => k.speed),
   TURN = column(k => k.turn),

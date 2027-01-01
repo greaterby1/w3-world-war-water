@@ -16,6 +16,7 @@ import { NAME } from '../creatures/kinds.js';
 import { run } from '../creatures/run.js';
 import { mass, net } from '../app/kit.js';
 import { note } from '../app/log.js';
+import { cents } from '../core/math.js';
 
 const wetT = new Map();
 /* how long each rain that was already here has left */ export function openLeak(R, far, long) {
@@ -34,10 +35,11 @@ const wetT = new Map();
     pud: 0,
     life: far || long || 75 + Math.random() * 60,
     t: 0,
+    k: ((Math.random() * 1e9) | 0) + 1,
   };
   leaks.set(R.id, l);
   if (far) return l;
-  net.leak(R, l.life);
+  net.leak(R, l.life, l.k);
   for (const o of R.opens) {
     const d = doors.get(o.id);
     if (d && Math.random() < 0.5)
@@ -161,6 +163,55 @@ export const floorOf = R =>
     S.delete(R);
     return [...S].map(N => N.id);
   })()); // the other pieces of the same open floor
+// ---- everybody has the same rain. Each game says now and then what is falling where, and for how much longer
+const dried = new Map(); // the ones that are over, so that nobody starts them again
+export const rainNews = () =>
+  [...leaks.values()]
+    .filter(l => l.perm || l.over || (l.k && l.t < l.life))
+    .slice(0, 40)
+    .map(l => [
+      l.R.id,
+      l.k || 0,
+      l.perm ? 1 : 0,
+      l.over ? 1 : 0,
+      Math.round(l.perm ? Math.min(l.left ?? 999, 999) : l.t),
+      Math.round(l.life ?? 0),
+      cents(l.pud),
+      l.big ? 1 : 0,
+    ]);
+export function rainTold(d, roomOf, num) {
+  for (const a of d.slice(0, 40)) {
+    if (!Array.isArray(a)) continue;
+    const R = roomOf(a[0]),
+      [, k, perm, over] = a,
+      t = num(a[4], 0, 9999),
+      life = num(a[5], 0, 9999),
+      pud = num(a[6], 0, 6);
+    if (!R || R.camp || !loaded.has(R.id) || (k && dried.has(k))) continue;
+    let l = leaks.get(R.id);
+    if (over) {
+      // it has been stopped there, so it stops here
+      if (l?.perm) Object.assign(l, { perm: 0, big: 0, over: 1, life, t: Math.min(t, life) });
+      continue;
+    }
+    if (perm) {
+      if (l?.perm && !l.big && !a[7] && l.left > t) l.left = t;
+      continue;
+    } // it comes with the room, or with the job
+    if (l?.perm || l?.over || !k || t >= life) continue;
+    if (!l || l.a <= 0 || l.t > l.life) {
+      if (l && l.t < 1) continue;
+      l = openLeak(R, life);
+      if (l) Object.assign(l, { k, t, life, pud });
+      continue;
+    }
+    if (k < l.k) l.k = k;
+    if (life - t > l.life - l.t + 3) {
+      l.t = Math.max(l.t, t);
+      l.life = l.t + life - t;
+    }
+  }
+}
 const lent = new Map();
 function lend(l, id, L) {
   if (!l.nb || l.nbAt !== loaded.size) {
@@ -208,6 +259,7 @@ export function tickLeaks(dt) {
       wetT.set(k, (l.left -= dt));
       if (l.left <= 0) {
         l.perm = 0;
+        l.over = 1;
         l.life = 20;
         l.t = 17;
         save.edits['o' + id] = +l.pud.toFixed(2);
@@ -225,6 +277,7 @@ export function tickLeaks(dt) {
           : Math.max(0, 1 - (l.t - l.life) / 8);
       if (l.a > 0) l.pud = Math.min(l.r * 2.3, l.pud + dt * l.a * 0.035 * Math.max(0, 3 - l.pud / l.r));
     }
+    if (!l.perm && l.k && l.t > l.life + 6) dried.set(l.k, 1);
     // It starts with a few drops and the lamps going down. It comes in breaths. When it is over it stops where it is, in the air, and goes back up
     const end = l.perm ? -9 : l.t - l.life,
       dir = end < -2.5 ? 1 : end < 0 ? -end / 2.5 : end < 1.6 ? 0 : -Math.min(1, (end - 1.6) / 2) * 0.9,

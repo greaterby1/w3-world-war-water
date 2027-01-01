@@ -19,9 +19,10 @@ import { net } from '../app/kit.js';
 import { stain3 } from '../live/stains.js';
 import { note } from '../app/log.js';
 import { PERSON, TURNED } from './kinds.js';
+import { lingers } from './remains.js';
 
-export const RAINS = 55;
-/* HP a second: under two seconds from whole to gone */ function inRain(e) {
+export const RAINS = 150;
+/* HP a second */ function inRain(e) {
   const l = leaks.get(e.R.id);
   return l && l.a > 0.15 && Math.hypot(e.x - l.x, e.z - l.z) < l.r ? l : null;
 }
@@ -37,7 +38,7 @@ export function rained(e, dt) {
   e.rig.pain = 1;
   if (!was) sound.sizzle(0.9 / (1 + Math.hypot(e.x - player.x, e.z - player.z) * 0.25));
   if (was < 0.25 && e.rw >= 0.25) fright(e, { kind: 8, x: l.x, y: e.y, z: l.z, R: e.R });
-  if (e.rw < 1.8) return false;
+  if (e.rw < 100 / RAINS) return false;
   kill(e, { kind: 10, x: l.x, z: l.z, rain: 1 });
   soak(e);
   return true;
@@ -51,6 +52,8 @@ function soak(e) {
   e.u.uVar.value = 4 + (e.u.uVar.value % 4);
   note('the rain has one');
 }
+// whoever is nearest gets it up. If that one's game has no such body, somebody else's does it a little later
+const late = e => (net.mine(e.R) ? 0 : 3);
 function limp(e, dt) {
   // whoever it was is gone. What is left goes where its weight takes it
   const g = e.rig;
@@ -65,18 +68,17 @@ function limp(e, dt) {
     spray(e.R, e.x, e.y + 1.2, e.z, e.fallTo || 0, 16);
   }
   if (e.wake) return rising(e, dt);
-  if (!e.spot && !e.lie && !e.tow && !e.lost_ && !e.pl && (e.scout || e.pio || e.vk) && net.mine(e.R) && inRain(e))
-    soak(e);
+  if (!e.spot && !e.lie && !e.tow && !e.lost_ && !e.pl && (e.scout || e.pio || e.vk) && inRain(e)) soak(e);
   if (e.want || e.nid) towed(e, dt);
   if (e.spot) {
     e.u.uSoak.value = Math.min(0.8, e.u.uSoak.value + dt * 0.11);
-    if (e.dead > e.spot && net.mine(e.R)) {
+    if (e.dead > e.spot + late(e)) {
       e.spot = 0;
       return wake(e);
     }
   }
   if (e.rise) e.u.uSoak.value = Math.min(0.8, e.u.uSoak.value + dt * 0.09);
-  if (e.rise && e.dead > e.rise && net.mine(e.R)) return wake(e);
+  if (e.rise && e.dead > e.rise + late(e)) return wake(e);
   if (e.lie) {
     const d = Math.hypot(e.x - player.x, e.z - player.z),
       see =
@@ -109,11 +111,7 @@ function limp(e, dt) {
     e.bl = 0.38 + e.dead * 0.06;
     bleed(e, D);
   }
-  e.un = vis.has(e.R.id) ? 0 : (e.un || 0) + dt;
-  if (e.dead > 45 && e.un > 15 && !e.lie && !e.rise && !e.tow) {
-    note('body taken');
-    e.gone();
-  }
+  if (!e.lie && !e.rise && !e.tow) lingers(e, dt, 45, 15);
 }
 export function spray(R, x, y, z, a, n) {
   for (let i = 0; i < n; i++) {
@@ -250,12 +248,7 @@ export function corpse(e, dt) {
       D.pull = null;
     }
     falls(e, dt);
-    e.un = vis.has(e.R.id) ? 0 : (e.un || 0) + dt;
-    if (e.dead > 25 && e.un > 12) {
-      note('body taken');
-      e.gone();
-    }
-    return;
+    return lingers(e, dt, 25, 12);
   }
   e.dead += dt;
   e.sp = 0;
@@ -268,9 +261,5 @@ export function corpse(e, dt) {
   g.flip = 0;
   if (e.up) g.low = 1;
   else g.fold = Math.min(1.3, g.fold + dt * 1.6);
-  e.un = vis.has(e.R.id) ? 0 : (e.un || 0) + dt;
-  if (e.dead > 25 && e.un > 12) {
-    note('body taken');
-    e.gone();
-  }
+  lingers(e, dt, 25, 12);
 }

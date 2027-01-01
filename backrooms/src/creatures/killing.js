@@ -43,6 +43,17 @@ let riseT = 0;
   }
   if (
     o.scout &&
+    by?.kind === TURNED &&
+    !o.lost_ &&
+    !o.R.camp &&
+    ents.filter(q => q.kind === TURNED || q.rise || q.want || q.spot).length < 3
+  ) {
+    o.want = 1; // it takes them where it was taken. Never more than three of them about
+    o.u.uSoak.value = 0;
+    o.u.uVar.value = 4 + (o.u.uVar.value % 4);
+  }
+  if (
+    o.scout &&
     by &&
     RAIN(by.kind) &&
     by.kind !== TURNED &&
@@ -131,7 +142,7 @@ export function rainFor(o) {
     }
     if (!q) return null;
     b = openLeak(q, 200);
-    net.leak(q, 200);
+    net.leak(q, 200, b.k);
     note('the rain came for a body');
   } // there is none near, so it comes in where they are going
   const via = f.get(b.R.id)?.via,
@@ -338,7 +349,7 @@ export function towed(o, dt) {
     D.t = 2;
     D.done = 0;
   }
-  if (!o.want) return;
+  if (!o.want || o.lost_) return; // somebody else's game sees to it
   const l = leaks.get(o.R.id);
   if (l && l.a > 0.3 && Math.hypot(o.x - l.x, o.z - l.z) < l.r + (o.laid ? 3.4 : 1.7)) {
     if (!o.rise) {

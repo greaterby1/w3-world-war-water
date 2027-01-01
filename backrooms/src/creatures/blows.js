@@ -1,6 +1,6 @@
 // Hitting you: blows, damage and blood.
 import * as voice from '../sound/voice.js';
-import { HURTS, NAME, NH, RAIN, SPD, STALKER } from './kinds.js';
+import { HURTS, NAME, NH, RAIN, REST, SPD, STALKER } from './kinds.js';
 import { swing, BLOW } from '../bodies/kill.js';
 import { floorY, inside } from '../world/gen/measure.js';
 import * as sound from '../sound/audio.js';
@@ -25,8 +25,7 @@ import { lower } from '../player/inhand.js';
 export const hurtNow = k => player.hp <= (HURTS[k] ?? 50),
   lose = n => {
     player.hp = Math.max(1, player.hp - n);
-  },
-  REST = { 0: 1.35, 3: 1.4, 5: 1.05, 6: 1.5, 7: 1.2, 8: 1.9, 9: 1.6, 12: 1.6, 13: 1.3, 2: 0.8 };
+  };
 export function grab(e, v) {
   if (!hurtNow(e.kind)) {
     const l = Math.max(0.05, Math.hypot(player.x - e.x, player.z - e.z));

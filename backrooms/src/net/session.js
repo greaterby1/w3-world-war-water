@@ -31,7 +31,8 @@ import { sprawl } from '../creatures/fallen.js';
 import { shotAt } from '../people/soldiers.js';
 import { centi, mass, reachOne, carry, moves, crew2, shop, fans, fight, netPlug, net } from '../app/kit.js';
 import { reroll } from '../live/reroll.js';
-import { gather, openLeak } from '../live/rain.js';
+import { gather, openLeak, rainNews, rainTold } from '../live/rain.js';
+import { remains, told } from '../creatures/remains.js';
 import { pin } from '../camp/board.js';
 import { rooms, MAP } from '../ui/papers.js';
 import { setPower } from '../live/power.js';
@@ -58,7 +59,7 @@ Object.assign(netPlug, {
   flood,
   shut,
   inside,
-  v: 20,
+  v: 21,
   crew: () => crew2,
   onBoard: () => mapBoard(MAP),
   pin: (l, f, q) => {
@@ -96,8 +97,15 @@ Object.assign(netPlug, {
     trace(world, R, x, y, z, a, b, c, 40, DR);
     return hit.t;
   },
-  leak: (R, l) => {
-    if (loaded.has(R.id) && !(leaks.get(R.id)?.a > 0.1)) openLeak(R, l);
+  leak: (R, l, k) => {
+    if (!loaded.has(R.id) || leaks.get(R.id)?.a > 0.1) return;
+    const n = openLeak(R, l);
+    if (n && k) n.k = k;
+  },
+  news: tag => [rainNews(), ...remains(tag)],
+  newsTold: ([r, ...b], roomOf, num) => {
+    if (Array.isArray(r)) rainTold(r, roomOf, num);
+    told(b, roomOf, num, e => netPlug.arm(e));
   },
   edit: (id, n, now) => {
     if (id[0] === 'h') return settle(id.slice(1), Math.min(2, n), now);
