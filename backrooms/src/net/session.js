@@ -29,6 +29,7 @@ import { CALM, NH, PERSON } from '../creatures/kinds.js';
 import { kill } from '../creatures/killing.js';
 import { sprawl } from '../creatures/fallen.js';
 import { shotAt } from '../people/soldiers.js';
+import { viewfinder } from '../render/frame.js';
 import { centi, mass, reachOne, carry, moves, crew2, shop, fans, fight, netPlug, net } from '../app/kit.js';
 import { reroll } from '../live/reroll.js';
 import { gather, openLeak, rainNews, rainTold } from '../live/rain.js';
@@ -120,6 +121,7 @@ Object.assign(netPlug, {
   reachShot: i => reachOne.shot(i),
   mass: (l, r, n, q) => mass.take(l, r, n, q),
   massPack: () => mass.pack(),
+  filming: () => (viewfinder.up ? (viewfinder.film ? 2 : 1) : 0),
   centiPack: () => centi.pack(),
   centi: (d, r, n, q) => centi.take(d, r, n, q),
   centiShot: (x, z) => centi.shot(x, z),

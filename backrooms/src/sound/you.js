@@ -40,6 +40,52 @@ export function shutter() {
   burst(out, t + 0.055, 'bandpass', 1500, 1.4, 0.2, 0.001, 0.022);
   burst(out, t + 0.11, 'highpass', 4200, 0.8, 0.05, 0.02, 0.16);
 }
+// The little motors in it
+let zm = null;
+export function zoomMotor(v, inward) {
+  if (!ready || (!zm && v < 0.03)) return;
+  if (!zm) {
+    const g = gain(0),
+      o = N('Oscillator', { type: 'sawtooth', frequency: 190 }),
+      o2 = N('Oscillator', { type: 'square', frequency: 383 }),
+      n = src(noiseB, true),
+      a = gain(0.35),
+      b = gain(0.16),
+      c = gain(0.5);
+    chain(o, filt('bandpass', 760, 1.1), a, g);
+    chain(o2, filt('bandpass', 1900, 2.5), b, g);
+    chain(n, filt('bandpass', 3100, 1.6), c, g);
+    g.connect(out);
+    o.start();
+    o2.start();
+    n.start();
+    zm = { g, o, o2, v: 0 };
+  }
+  v = v < 0.03 ? 0 : Math.round(v * 20) / 20;
+  if (v === zm.v) return;
+  zm.v = v;
+  const t = now();
+  zm.g.gain.setTargetAtTime(v ? 0.012 + 0.03 * v : 0, t, v ? 0.03 : 0.02);
+  if (!v) return;
+  zm.o.frequency.setTargetAtTime((inward ? 205 : 180) * (0.55 + 0.45 * v), t, 0.05);
+  zm.o2.frequency.setTargetAtTime((inward ? 412 : 364) * (0.55 + 0.45 * v), t, 0.05);
+}
+export function focusTick(v) {
+  if (!ready || v < 0.05) return;
+  const t = now();
+  for (let i = 0; i < 4; i++) burst(out, t + i * 0.022, 'bandpass', 2300 + i * 240, 5, 0.05 * v, 0.001, 0.014);
+}
+export function focusLock() {
+  if (ready) burst(out, now(), 'bandpass', 3600, 3, 0.05, 0.001, 0.008);
+}
+export function camPower(on) {
+  if (!ready) return;
+  const t = now();
+  burst(out, t + 0.05, 'bandpass', 2100, 2, 0.1, 0.001, 0.012);
+  if (!on) return;
+  burst(out, t + 0.16, 'bandpass', 3000, 3, 0.03, 0.03, 0.2);
+  ping(out, t + 0.16, 300, 0.012, 0.24, 'triangle', 620);
+}
 export function filmBeep(on) {
   if (!ready) return;
   ping(out, now(), on ? 1760 : 1320, 0.035, 0.07);

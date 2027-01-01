@@ -39,6 +39,7 @@ import { say } from '../ui/say.js';
 import { lab } from '../camp/laboratory.js';
 import { movers } from '../camp/settling.js';
 import { bookOn } from '../ui/notebook.js';
+import { showCams } from '../render/camcorders.js';
 import { afterFrame, tickCam } from '../player/camera.js';
 import { tags } from '../net/session.js';
 import { tickRec, tickWrong } from '../director/wrongness.js';
@@ -384,6 +385,7 @@ function gradePicture(dt) {
       : 0.006 / U.uExp.value;
   /* only while nobody has a light on, and never where somebody is really looking */ U.uTear.value = game.tear;
   U.uHurt.value = player.grab || game.dying ? Math.min(0.34, player.hurt) : player.hurt;
+  U.uCv.value.set(viewfinder.k < 0.004 ? 0 : viewfinder.k, viewfinder.soft, viewfinder.z, viewfinder.film ? 1 : 0);
   U.uStain.value = save.stain;
   U.uFade.value = game.fade;
   U.uGrab.value = player.grab && 0.16 + 0.34 * player.grab * player.grab;
@@ -594,6 +596,7 @@ export function step(ms) {
   showShadows(dt);
   carry.frame(go1 ? dt : 0);
   crew2.frame(go1 && !game.wait ? dt : 0);
+  showCams(go1 ? dt : 0);
   tickLeaks(go1 ? dt : 0);
   if (go1 && !game.wait) tickPower(dt);
   tickMap(go1 ? dt : 0);

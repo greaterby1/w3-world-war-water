@@ -61,10 +61,26 @@ export const mDown = mk(
       uSk: { value: new THREE.Vector4() },
       uSkA: { value: new THREE.Vector4() },
       uDz: { value: new THREE.Vector3() },
+      uCv: { value: new THREE.Vector4(0, 0, 1, 0) },
     },
     { depthTest: false, depthWrite: false },
   );
-export const viewfinder = { up: false, k: 0, z: 1, zt: 1, shot: 0, film: null, seen: {}, n: 0 };
+export const viewfinder = {
+  up: false,
+  k: 0,
+  z: 1,
+  zt: 1,
+  v: 0,
+  soft: 0,
+  hunt: 9,
+  off: 0,
+  from: 1,
+  shot: 0,
+  film: null,
+  seen: {},
+  n: 0,
+};
+// z: how far it is zoomed, zt: how far it means to be, v: how fast the motor is going. soft: how far out of focus, hunt: seconds since it began to look for it
 export const fovNow = () => {
   const f = innerWidth < innerHeight ? Math.min(90, save.fov + 20) : save.fov;
   return (Math.atan(Math.tan((f * Math.PI) / 360) / viewfinder.z) * 360) / Math.PI;

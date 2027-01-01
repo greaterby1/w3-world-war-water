@@ -27,11 +27,14 @@ export function raise(v = !viewfinder.up) {
   if (v) {
     lower('map', 'book');
     viewfinder.zt = 1;
+    viewfinder.hunt = 0;
+    viewfinder.off = 0.9;
   } else {
     cut();
     viewfinder.zt = 1;
   }
   sound.cloth();
+  sound.camPower(v);
   $('camb').classList.toggle('on', v);
   document.body.classList.toggle('vf', v);
 }
@@ -186,19 +189,54 @@ export function cut() {
     store();
   });
 }
+// The zoom is a motor: it has to get going, it takes its time, and the picture goes soft until the lens has found its place again
+const HUNT = 1.1;
+function motor(c, dt) {
+  const d = Math.log(c.zt / c.z);
+  if (!c.up) {
+    c.v = 0;
+    c.z = Math.abs(d) < 0.002 ? c.zt : c.z * Math.exp(d * (1 - Math.exp(-dt * 12)));
+  } else {
+    const going = Math.abs(c.v) > 0.05;
+    if (!going && Math.abs(d) > 0.01) c.from = c.z;
+    c.v += (clamp(d * 7, -1.5, 1.5) - c.v) * Math.min(1, dt * 10);
+    c.z = clamp(c.z * Math.exp(c.v * dt), 1, 8);
+    if (Math.abs(d) < 0.006 && Math.abs(c.v) < 0.08) {
+      c.z = c.zt;
+      c.v = 0;
+    }
+    if (Math.abs(c.v) > 0.05) c.hunt = 9;
+    else if (going) {
+      c.off = clamp(Math.abs(Math.log(c.z / c.from)) * 0.6 + 0.2, 0, 1);
+      c.hunt = 0;
+    }
+  }
+  // too far, too near, too far, there
+  const was = c.hunt;
+  c.hunt += dt;
+  const k = c.hunt / HUNT,
+    to = c.v ? Math.min(0.75, Math.abs(c.v) * 0.5) : k < 1 ? c.off * Math.abs(Math.cos(k * 8.6)) * (1 - k) ** 1.5 : 0;
+  c.soft += (to - c.soft) * Math.min(1, dt * 16);
+  if (c.soft < 0.004) c.soft = 0;
+  if (c.up) {
+    for (const t of [0.06, 0.28, 0.5]) if (was / HUNT < t && k >= t) sound.focusTick(c.off * (1 - t));
+    if (was < HUNT * 0.86 && c.hunt >= HUNT * 0.86 && c.hunt < 5) sound.focusLock();
+  }
+  sound.zoomMotor(c.up ? Math.abs(c.v) / 1.5 : 0, c.v > 0);
+}
 export function tickCam(dt) {
   // before the frame is drawn
   if (viewfinder.up && (player.grab || !player.alive) && !game.dying && !player.alive) raise(false);
   viewfinder.k += ((viewfinder.up ? 1 : 0) - viewfinder.k) * Math.min(1, dt * 12);
-  viewfinder.z += (viewfinder.zt - viewfinder.z) * (1 - Math.exp(-dt * 9));
-  if (Math.abs(viewfinder.z - viewfinder.zt) < 0.002) viewfinder.z = viewfinder.zt;
+  motor(viewfinder, dt);
   const f = fovNow();
   if (Math.abs(f - camera.fov) > 1e-4) {
     camera.fov = f;
     camera.updateProjectionMatrix();
   }
 }
-let vfT = 0;
+let vfT = 0,
+  on = 0; // how long it has been switched on, all told
 export function afterFrame(dt) {
   // straight after it, while it is still on the glass
   if (viewfinder.shot) {
@@ -226,7 +264,11 @@ export function afterFrame(dt) {
       v = $('vf').style;
     v.width = f.w + 'px';
     v.height = f.h + 'px';
-    $('vft').textContent = viewfinder.film ? 'REC ' + clock(viewfinder.film.t) : '';
+    on += 0.1;
+    $('vft').textContent = viewfinder.film ? '\u25cf REC ' + clock(viewfinder.film.t) : 'STBY';
     $('vfx').textContent = viewfinder.z.toFixed(1) + '\u00d7';
+    $('vfb').style.transform = `scaleX(${(0.04 + (0.96 * Math.log2(viewfinder.z)) / 3).toFixed(3)})`;
+    $('vfa').classList.toggle('sk', viewfinder.soft > 0.06);
+    $('vfc').textContent = 'SP  ' + clock(on);
   }
 }

@@ -2,6 +2,7 @@
 // Each game runs the creatures near its own player and shows everybody else's as copies. The rooms come from the seed, so only what changes is sent.
 import { joinRoom } from 'trystero';
 import { along, ease, squeezed } from '../bodies/stunt.js';
+import { aim } from '../bodies/camcorder.js';
 import { cents, wrap } from '../core/math.js';
 import { PERSON, STILL_ONE, TURNED, SMILER, SCREAMER } from '../creatures/kinds.js';
 const num = (v, a = -1e6, b = 1e6, d = 0) => (Number.isFinite(v) ? (v < a ? a : v > b ? b : v) : d),
@@ -628,7 +629,10 @@ export function makeNet(X) {
     const cp = Math.cos(q.pitch);
     g.look = [e.x - Math.sin(q.yaw) * cp * 4, e.y + q.eye + Math.sin(q.pitch) * 4, e.z - Math.cos(q.yaw) * cp * 4];
     g.point = 1;
-    g.reach += ((q.lamp ? 0.5 : 0) - g.reach) * Math.min(1, dt * 6);
+    // with the camera up, the light is the one on the camera
+    aim(e, q.cam && !q.by && !q.hid && q.alive, q.pitch, dt);
+    if (e.cam) Object.assign(e.cam, { rec: q.cam > 1, lamp: !!q.lamp });
+    g.reach += ((q.lamp && !e.cam ? 0.5 : 0) - g.reach) * Math.min(1, dt * 6);
   };
   function lamps(dt) {
     let i = 0;
@@ -701,6 +705,7 @@ export function makeNet(X) {
         kq: num(d[23], 0, 1),
         hp: num(d[24], 1, 100, 100),
         no: num(d[25], 0, 255) | 0,
+        cam: num(d[26], 0, 2) | 0,
         at: performance.now(),
       });
       const hid = !!d[12];
@@ -1224,6 +1229,7 @@ export function makeNet(X) {
       cents(X.kq()),
       Math.ceil(P.hp),
       save.n & 255,
+      X.filming(),
     ]);
     say(
       'e',
