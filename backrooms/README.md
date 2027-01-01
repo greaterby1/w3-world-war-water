@@ -145,51 +145,43 @@ with the light off can hide you, but they can all hear you run, and with a flash
 
 Rooms you have left may not be quite the same when you return.
 
-| File | What it does |
-| --- | --- |
-| `src/gen.js` | The plan: cuts an infinite lattice into convex rooms, doors, slopes, light and furniture |
-| `src/trace.js`, `src/bake.js` | Ray tracer and lightmap baker, run per room in web workers |
-| `src/shaders.js` | Materials, floor reflections, both kinds of red, film grade |
-| `src/fans.js` | The fans: painted discs, all drawn at once |
-| `src/crew.js` | Soldiers on patrol along your map, and the pairs who furnish rooms |
-| `src/supplies.js` | Money, the shop shelf, wedges, ladders and the rain device |
-| `src/body.js` | The bodies: meshed from distance fields, animated without keyframes |
-| `src/sculpt.js`, `src/wire.js` | Creature anatomy, and the tangle |
-| `src/kill.js` | What each of them does when it catches you |
-| `src/mass.js` | The mass |
-| `src/reach.js` | The Reach: its body, its climbing, its four hands |
-| `src/centi.js` | The centipede: its body, its way over the ceilings, its reach |
-| `src/items.js` | Things left lying about, and what goes wrong in the wrong places |
-| `src/chalk.js` | The arrows and ticks you leave by doors |
-| `src/knit.js` | Matches the light of two pieces of floor or wall where they meet |
-| `src/jobs.js` | Finding and marking them |
-| `src/net.js` | Playing with friends (uses [Trystero](https://github.com/dmotz/trystero), MIT) |
-| `src/person.js` | The survey staff: tailored bodies and masks, lofted rather than grown |
-| `src/lab.js` | The laboratory, the white hallway, and furnishing rooms marked fit |
-| `src/soldier.js` | What the soldier wears, holds and fires |
-| `src/map.js` | The map and the camp's screen |
-| `src/shots.js`, `src/book.js` | The camera's pictures and film, and the notebook they go in |
-| `src/ragdoll.js` | What happens to a scout who doesn't make it |
-| `src/audio.js` | The list of every sound the game can ask for |
-| `src/sound/` | The sounds: `engine` (sound card, tools), `room` (echo, tone), `place` (distance, one mouth per creature), `creatures`, `people`, `building`, `you`, `rain` |
-| `src/main.js` | Streaming, visibility, movement, inhabitants, and the director that paces events |
+| Folder | What is in it |
+|---|---|
+| `src/game.js` | The list of every part of the running game, in the order they start. Begin here |
+| `src/core/` | Random numbers from the seed, sizes, surface nets, thinning triangles |
+| `src/world/` | What the building is: the plan (`fold`), rooms made from it (`build`), what stands in them (`gen`, `style`, `items`, `props`) |
+| `src/light/` | Ray tracer and lightmap baker, run per room in web workers |
+| `src/bodies/` | Everybody's shape and how it moves: creatures, staff, soldiers, ragdolls |
+| `src/live/` | The building while you are in it: loading rooms, distances, collision, power, rain |
+| `src/creatures/` | What each creature wants and does, one file each, and what they share: senses, finding a way, doors, fights |
+| `src/people/` | The staff, the ones who go outside, the soldiers and crews |
+| `src/player/` | You: controls, hands, vaulting, camera, hiding, dying |
+| `src/camp/` | The gate, the board, the jobs, the laboratory |
+| `src/director/` | What happens and when, and the places that are wrong |
+| `src/render/` | The picture: shaders, lamps, what the doorways let you see, the finishing passes |
+| `src/sound/` | Every sound, made on the spot, and how rooms echo |
+| `src/net/` | Playing with friends (uses [Trystero](https://github.com/dmotz/trystero), MIT) |
+| `src/ui/` | Menu, map, notebook, pictures |
+| `src/app/` | Saves, shared values, the frame loop, starting up |
+
+`core`, `world` and `light` never touch the browser. `npm run check` makes sure of it. How it all fits together, and what moving it to another language would take, is in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 Add `?seed=123` to the address for a fixed building (progress is not saved), and `?relay=wss://...` to use a relay of your own.
 
-**Set pieces, crawlways and large creatures.** `src/scenes.js` gives a few rooms one lit thing worth stopping for (a furnace, a ring of chairs, a laid table, a red beacon) and turns the other lamps down. Narrow openings under the ceiling (`kind: 'slot'`) join some rooms: nothing on two legs can use them. The centipede goes through those and under doorways, and the Reach now counts ordinary large rooms as its own.
+**Set pieces, crawlways and large creatures.** `src/world/scenes.js` gives a few rooms one lit thing worth stopping for (a furnace, a ring of chairs, a laid table, a red beacon) and turns the other lamps down. Narrow openings under the ceiling (`kind: 'slot'`) join some rooms: nothing on two legs can use them. The centipede goes through those and under doorways, and the Reach now counts ordinary large rooms as its own.
 
 **Doors.** A creature that cannot get at you gives up on the door after 20 seconds, walks away, and will not hear you for another 20. It still sees you if you let it.
 
 ## Vaulting and squeezing
 
-`src/moves.js`. Run at a table, a rail or a half wall and jump, and you go over it with your hands on it. It looks at what is in front of you first: nothing over 1.2 m, nothing deeper than 1.6 m, and there has to be somewhere to land. A rail beside a drop counts, and the drop is still there. You cannot vault with furniture in your arms. In gaps and passages under about .78 m you turn your shoulders, slow to about three quarters, and feel along the walls hand over hand for as long as it lasts. It lets you through nothing you could not already get through. Crouched, you are 15% narrower, and you get your full width back once there is room for it.
+`src/player/moves.js`. Run at a table, a rail or a half wall and jump, and you go over it with your hands on it. It looks at what is in front of you first: nothing over 1.2 m, nothing deeper than 1.6 m, and there has to be somewhere to land. A rail beside a drop counts, and the drop is still there. You cannot vault with furniture in your arms. In gaps and passages under about .78 m you turn your shoulders, slow to about three quarters, and feel along the walls hand over hand for as long as it lasts. It lets you through nothing you could not already get through. Crouched, you are 15% narrower, and you get your full width back once there is room for it.
 
 You run at 4.4 m/s. The smiler hunts at 3.5, so it can be outrun. The turned one hunts at 4.3.
 
-Friends see all of it (`src/stunt.js`). When you vault, the whole move is sent once and their game plays it on your body: one hand planted, the body leaning over it, both legs swung past above the thing, and a landing on bent knees. In a narrow place you are seen sideways, chest to one wall, moving one hand after the other along it.
+Friends see all of it (`src/bodies/stunt.js`). When you vault, the whole move is sent once and their game plays it on your body: one hand planted, the body leaning over it, both legs swung past above the thing, and a landing on bent knees. In a narrow place you are seen sideways, chest to one wall, moving one hand after the other along it.
 
 ## One floor, not pieces of one
 
-The yellow rooms are drawn as a building with a ruler (`classic` in `src/plans.js`), like the offices, and no longer cut up tile by tile. A big floor that meets the end of its land is built square, in steps (`square`), and a room that would lose most of itself is not built. Thin posts left between open spans are taken away unless a door needs them. The other pieces of an open floor flicker, dim and stain together (`floorOf`, `lend` in `src/main.js`), and are lit by the same lamps (`gatherLights` in `src/bake.js`). A wall stops at its own end, for feet (`slide`) and for light (`runsOn` in `src/trace.js`).
+The yellow rooms are drawn as a building with a ruler (`classic` in `src/world/plans.js`), like the offices, and no longer cut up tile by tile. A big floor that meets the end of its land is built square, in steps (`square`), and a room that would lose most of itself is not built. Thin posts left between open spans are taken away unless a door needs them. The other pieces of an open floor flicker, dim and stain together (`floorOf`, `lend` in `src/main.js`), and are lit by the same lamps (`gatherLights` in `src/light/bake.js`). A wall stops at its own end, for feet (`slide`) and for light (`runsOn` in `src/light/trace.js`).
 
-A wall only pushes along its own length, never along the line it would make if it went on. After every step `slide` checks you are still inside the room it thinks you are in (`without`): if not, either you are in the next one or the step did not happen. Furniture just over an open join is felt from both sides. Two pieces of one thing that end at the same place are each made a hair bigger than the last (`part` in `src/bake.js`), or they fight over who is seen.
+A wall only pushes along its own length, never along the line it would make if it went on. After every step `slide` checks you are still inside the room it thinks you are in (`without`): if not, either you are in the next one or the step did not happen. Furniture just over an open join is felt from both sides. Two pieces of one thing that end at the same place are each made a hair bigger than the last (`part` in `src/light/bake.js`), or they fight over who is seen.

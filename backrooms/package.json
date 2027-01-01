@@ -3,7 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node build.mjs"
+    "build": "node build.mjs",
+    "check": "node tools/layers.mjs",
+    "format": "npx prettier --write src tools build.mjs --ignore-path .prettierignore"
   },
   "devDependencies": {
     "esbuild": "^0.28.0",
