@@ -90,7 +90,7 @@ time you tear loose, hurt; if you are already hurt, you do not. It gives up in v
 
 Stalkers and hiders attack the ones who were always here. The ones who were always here, and the stalker, attack the rain creatures, and the rain creatures attack them back. You can use that.
 
-You have 100 HP. Each kind takes its own share of it with a blow (a hider 25, a hound or a turned one 30, the rain's own 30 to 50, a smiler or a stalker 50), throws you back and leaves you bleeding for
+You have 100 HP. Each kind takes its own share of it with a blow (a hider 25, a hound or a turned one 30, the rain's own 30 to 50, a smiler or a stalker 50, the Reach 50 with every bite, once a second, and 75 if its hands bring you all the way in), throws you back and leaves you bleeding for
 about forty seconds. Once that stops it comes back slowly, much faster in camp. Step sideways as it winds up and it misses. When you have too little left to take the next blow, it keeps hold.
 A screamer is not after you: it only snaps (15) as it bolts past or if you have it cornered, and never kills.
 

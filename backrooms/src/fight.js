@@ -2,7 +2,7 @@
 // bigger ones for less, and then for a time nothing you do will stop them again. What you take off them is next to nothing, unless there are a few of you.
 import { dazed } from './stagger.js';
 export const HP = { 0: 150, 1: 10, 2: 220, 3: 60, 4: 80, 5: 90, 6: 250, 7: 160, 8: 300, 9: 180, 10: 40, 12: 250, 13: 120 }; // you have 100. This is what they spend on each other
-export const HURTS = { 0: 15, 2: 50, 3: 25, 5: 30, 6: 50, 7: 40, 8: 50, 9: 40, 11: 60, 12: 45, 13: 30 }; // one blow to you. If that would be the last of you, it takes hold instead
+export const HURTS = { 0: 15, 2: 50, 3: 25, 5: 30, 6: 50, 7: 40, 8: 50, 9: 40, 11: 60, 12: 45, 13: 30, 15: 50, 16: 75 }; // one blow to you. If that would be the last of you, it takes hold instead
 export const SIZE = { 0: 0, 3: 0, 5: 0, 2: 1, 4: 1, 6: 1, 7: 1, 9: 1, 12: 1, 13: 1, 8: 2 }; // small, medium, big
 export const KICK = 0, THING = 1, THROWN = 2, STUN = [[2, 0, 0], [5, 3, 1.5], [2, 1.5, 0]], SAFE = [3, 5, 10]; // seconds down, by what hit it and how big it is; then seconds it cannot be put down again
 export const FLAT = 4; // a turned one goes over like the man it was, and has to get up again
