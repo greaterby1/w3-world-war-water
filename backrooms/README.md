@@ -88,8 +88,12 @@ time you tear loose, hurt; if you are already hurt, you do not. It gives up in v
 
 Stalkers and hiders attack the ones who were always here. The ones who were always here, and the stalker, attack the rain creatures, and the rain creatures attack them back. You can use that.
 
-The first blow only hurts you: you are thrown back, slower, and bleeding for about forty seconds. Step sideways as it winds up and it misses. If
-anything reaches you again before the bleeding stops, or while the rain has you badly burned, it keeps hold.
+You have 100 HP. Each kind takes its own share of it with a blow (a hider 25, a hound or a turned one 30, the rain's own 35 to 50, a smiler 60), throws you back and leaves you bleeding for
+about forty seconds. Once that stops it comes back slowly, much faster in camp. Step sideways as it winds up and it misses. When you have too little left to take the next blow, it keeps hold.
+
+You can hit back. Click shoves (15), a chair or a box does two and a half times that and comes apart after four good hits, and a thrown bottle or canister counts too. Hiders have 60 HP, hounds 90,
+turned ones 120: those can be driven off or killed, and if one has hold of you, clicking fast breaks you free, a little harder each time. Flayed (160) and joined (180) lose their footing now and then. Everything
+else has more and does not stop for it: screamer 150, stalker 220, tangle 250, swollen 350, smiler 400. The centipede, the Reach and the blood mass cannot be fought at all. Anybody can knock a creature off a friend.
 
 It has you for about three seconds, each kind in its own way, and then you are dead. If it was one of the rain's own, or the rain itself, your body does not stay where it fell. The next pioneer
 can find the marks, and what you became.
