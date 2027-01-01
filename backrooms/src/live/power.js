@@ -1,14 +1,13 @@
 // Switches and breakers.
 import * as sound from '../sound/audio.js';
-import { game } from '../app/state.js';
 import { save, store, world } from '../app/save.js';
-import { flip, loaded, pending, pool, redo, stale } from './streaming.js';
-import { player } from '../player/player.js';
-import { hear } from './distances.js';
-import { los, vis } from '../render/visibility.js';
-import { ents, glow } from '../creatures/senses.js';
-import { note } from '../director/director.js';
-import { MAP, net, say } from '../game.js';
+import { flip, pool, redo, stale } from './streaming.js';
+import { loaded, pending, vis, player } from './here.js';
+import { los } from '../render/visibility.js';
+import { note } from '../app/log.js';
+import { MAP } from '../ui/papers.js';
+import { net } from '../app/kit.js';
+import { say } from '../ui/say.js';
 
 export function ctlAt() {
   let b = null,
@@ -76,22 +75,6 @@ export function setPower(id, on) {
       redo.set(i, world.edits[i] || 0);
     }
   }
-}
-export function lampsOn(R) {
-  const p = game.paths.get(R.id),
-    a = hear(R.x, R.lo + 2.2, R.z, R);
-  if (R.pw && p && p.d < 30) sound.lamp(a);
-  if (!R.on) return;
-  for (const e of [...ents])
-    if (e.kind === 6 && !e.dead && !e.net && e.R === R && glow(R, e.x, e.z) > 0.4) {
-      sound.hiss(a, 0.8);
-      if (player.by === e) {
-        player.by = null;
-        player.grab = 0;
-      }
-      note('smiler gone with the dark');
-      e.gone();
-    }
 }
 let darkT = 0;
 export function tickPower(dt) {

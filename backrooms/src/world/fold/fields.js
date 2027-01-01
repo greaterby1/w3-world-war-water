@@ -1,13 +1,14 @@
 // Which land each tile belongs to.
 import { hash, noise, rng } from '../../core/rng.js';
-import { TUNE } from '../gen.js';
-import { V, area, both, holds, ok } from '../shapes.js';
+import { TUNE } from '../tune.js';
+import { V, area, both, holds, ok } from '../polygon.js';
 import { makeWells } from '../wells.js';
 import { makePatches } from '../patches.js';
 import { makeSeams } from '../ramps.js';
 import { planOf } from '../plans.js';
 import { L, TAU, around, beside, camp, cap, deep, mem, tilesIn } from './slice.js';
-import { drawn, kindOf, land, mallsNear, town } from '../fold.js';
+import { drawn, kindOf, land, town } from '../fold.js';
+import { mallsNear } from './malls.js';
 
 // ---- what is where
 const PLAIN = ['office', 'classic', 'warren', 'hotel', 'archive', 'blank', 'shaft'];

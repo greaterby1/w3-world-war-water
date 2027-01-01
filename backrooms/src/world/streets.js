@@ -1,6 +1,6 @@
 // Homes, but outdoors, except that it is not outdoors. One enormous room with streets in it, and houses along the streets with square corners and front doors. The ceiling is five metres over the roofs.
 // Streets run along the seams between the tiles, so every one of them carries on into the next, and there is a house in the middle of each tile that is fat enough to hold one.
-import { V, both, mid, ok } from './shapes.js';
+import { V, both, mid, ok } from './polygon.js';
 
 const HALF = 3.4,
   KERB = 2.8; // from the middle of the street to a front wall, and to the edge of the garden

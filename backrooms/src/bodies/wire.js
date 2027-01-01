@@ -1,17 +1,6 @@
 // The one that lives in the yellow rooms. There is no body in it: only cable, wound round the idea of somebody tall.
-const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k],
-  sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
-  dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
-  len = a => Math.hypot(a[0], a[1], a[2]);
-const nrm = a => {
-    const l = len(a) || 1;
-    return [a[0] / l, a[1] / l, a[2] / l];
-  },
-  cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
-  ss = (a, b, x) => {
-    const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
-    return t * t * (3 - 2 * t);
-  };
+import { add, sub, dot, len, unit, cross, step } from '../core/math.js';
+
 export function tangle(S) {
   const { B, L } = S,
     P = [],
@@ -53,9 +42,9 @@ export function tangle(S) {
     const b0 = P.length / 3,
       m = v(0.2, 0.9);
     pts.forEach((p, i) => {
-      const T = nrm(sub(pts[Math.min(n, i + 1)], pts[Math.max(0, i - 1)]));
-      if (!u) u = nrm(cross(T, Math.abs(T[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]));
-      u = nrm(
+      const T = unit(sub(pts[Math.min(n, i + 1)], pts[Math.max(0, i - 1)]));
+      if (!u) u = unit(cross(T, Math.abs(T[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]));
+      u = unit(
         sub(
           u,
           T.map(x => x * dot(u, T)),
@@ -63,7 +52,7 @@ export function tangle(S) {
       );
       const w = cross(T, u),
         t = i / n,
-        R = r * (1 - (1 - tip) * ss(0.6, 1, t));
+        R = r * (1 - (1 - tip) * step(0.6, 1, t));
       const bw = wt(p, t);
       for (let k = 0; k < sides; k++) {
         const a = (k / sides) * 6.2832,
@@ -89,7 +78,7 @@ export function tangle(S) {
     axis = b => {
       const d = sub(b.b, b.a),
         l = len(d);
-      return { a: b.a, d: nrm(d), l };
+      return { a: b.a, d: unit(d), l };
     };
   L.forEach((l, li) => {
     const [A, D, E] = l.ids.map(i => axis(B[i])),
@@ -103,14 +92,14 @@ export function tangle(S) {
       const t = dot(sub(p, A.a), A.d),
         t1 = dot(sub(p, D.a), D.d);
       if (t1 > F * 0.5) {
-        const w = ss(F - 0.04, F + 0.04, t1);
+        const w = step(F - 0.04, F + 0.04, t1);
         return [l.ids[1], l.ids[2], 1 - w, w];
       }
       if (t1 > -0.1 && t > U * 0.6) {
-        const w = ss(-0.07, 0.07, t1);
+        const w = step(-0.07, 0.07, t1);
         return [l.ids[0], l.ids[1], 1 - w, w];
       }
-      const w = ss(-0.12, 0.1, t);
+      const w = step(-0.12, 0.1, t);
       return [l.par, l.ids[0], 1 - w, w];
     };
     const pr = t => {
@@ -120,13 +109,13 @@ export function tangle(S) {
       },
       off = (t, a, r) => {
         const f = [0, 0, 1],
-          x = nrm(
+          x = unit(
             cross(
               at(t + 0.01).map((c, i) => c - at(t)[i]),
               f,
             ),
           ),
-          z = nrm(cross(x, nrm(sub(at(t + 0.01), at(t)))));
+          z = unit(cross(x, unit(sub(at(t + 0.01), at(t)))));
         return add(add(at(t), x, Math.cos(a) * r), z, Math.sin(a) * r);
       };
     const n = arm ? 13 : 17;
@@ -169,7 +158,7 @@ export function tangle(S) {
       dd = E.d;
     if (arm) {
       const f = [0, 0, 1],
-        x = nrm(cross(dd, f));
+        x = unit(cross(dd, f));
       [
         [0.034, 1],
         [0.014, 1.12],
@@ -218,13 +207,13 @@ export function tangle(S) {
     tw = p => {
       const y = p[1];
       if (y > sh) {
-        const w = ss(sh + 0.03, B[2].a[1] + 0.02, y);
+        const w = step(sh + 0.03, B[2].a[1] + 0.02, y);
         return [1, 2, 1 - w, w];
       }
-      const w = ss(mid - 0.14, mid + 0.14, y);
+      const w = step(mid - 0.14, mid + 0.14, y);
       return [0, 1, 1 - w, w];
     },
-    zc = y => z1 * ss(hip, sh, y) * 0.95,
+    zc = y => z1 * step(hip, sh, y) * 0.95,
     rx = y => {
       const t = (y - hip) / (sh - hip);
       return 0.105 - 0.055 * Math.exp(-(((t - 0.33) / 0.22) ** 2)) + 0.085 * Math.exp(-(((t - 0.88) / 0.2) ** 2));
@@ -293,7 +282,7 @@ export function tangle(S) {
   const H = B[2],
     hc = [0, H.a[1] + 0.09, H.a[2] + 0.035],
     hw = p => {
-      const w = ss(sh + 0.04, H.a[1], p[1]);
+      const w = step(sh + 0.04, H.a[1], p[1]);
       return [1, 2, 1 - w, w];
     };
   for (let i = 0; i < 14; i++) {
@@ -314,8 +303,8 @@ export function tangle(S) {
   }
   const only = () => [2, 2, 1, 0];
   for (let i = 0; i < 46; i++) {
-    const ax = nrm([v(-1, 1), v(-1, 1), v(-0.35, 0.35)]),
-      u = nrm(cross(ax, [0, 0, 1])),
+    const ax = unit([v(-1, 1), v(-1, 1), v(-0.35, 0.35)]),
+      u = unit(cross(ax, [0, 0, 1])),
       w = cross(ax, u),
       K = [],
       R = v(0.86, 1.12),

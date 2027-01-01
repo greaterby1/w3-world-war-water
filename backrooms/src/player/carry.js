@@ -1,12 +1,13 @@
 // Picking things up and putting them somewhere useful. Anything loose is remembered by where the building first had it, so nothing is ever in two places.
 import * as THREE from 'three';
-import { inside, ceilY, floorY } from '../world/gen.js';
+import { inside, ceilY, floorY } from '../world/gen/measure.js';
 import { occluders, trace, hit } from '../light/trace.js';
-import { thing } from '../light/bake.js';
+import { thing } from '../light/bake/room.js';
 import { CARRY, SMALL } from '../world/props.js';
 import '../world/items.js';
+import { cents } from '../core/math.js';
+import { PERSON } from '../creatures/kinds.js';
 const ID = /^(-?\d{1,5},-?\d{1,5},-?\w{1,6})#(\d{1,4})$/,
-  r2 = v => Math.round(v * 100) / 100,
   MOST = 260;
 export const NAMES = {
   chair: 'chair',
@@ -122,7 +123,7 @@ export function makeCarry(X) {
       }
   }
   const keep = i => {
-    save.loose[i.id] = [i.k, i.v, r2(i.x), r2(i.y), r2(i.z), r2(i.yaw), i.rooms.join('|')];
+    save.loose[i.id] = [i.k, i.v, cents(i.x), cents(i.y), cents(i.z), cents(i.yaw), i.rooms.join('|')];
   };
   function show(i, on) {
     if (on && !i.m) {
@@ -411,7 +412,7 @@ export function makeCarry(X) {
     }
     X.A.cloth();
     launch(i.k, i.v, p, u, P.R, i);
-    X.net().toss?.([i.k, i.v, ...p.map(r2), ...u.map(r2), P.R.id, i.id]);
+    X.net().toss?.([i.k, i.v, ...p.map(cents), ...u.map(cents), P.R.id, i.id]);
     X.note('threw ' + i.k);
     return true;
   }
@@ -447,7 +448,7 @@ export function makeCarry(X) {
         if (
           !e.dead &&
           !e.pl &&
-          e.kind !== 10 &&
+          e.kind !== PERSON &&
           Math.hypot(e.x - p[0], e.z - p[2]) < 0.3 &&
           p[1] > e.y &&
           p[1] < e.y + 1.8 - (e.rig?.fold || 0)
@@ -564,7 +565,7 @@ export function makeCarry(X) {
     X.ambAt(P.R, P.x, P.y + 1.2, P.z, m.material.uniforms.uAmb.value, i.lit ? 0.12 : 1);
     i.lit = 1;
   }
-  const wire = i => [i.id, i.k, i.v, 1, r2(i.x), r2(i.y), r2(i.z), r2(i.yaw), i.rooms.join('|')];
+  const wire = i => [i.id, i.k, i.v, 1, cents(i.x), cents(i.y), cents(i.z), cents(i.yaw), i.rooms.join('|')];
   // ---- somebody else moved it
   function got(d, num, who) {
     if (!Array.isArray(d)) return;

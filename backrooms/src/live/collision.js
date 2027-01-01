@@ -1,9 +1,10 @@
 // Moving without going through anything.
-import { floorY, inHole, T } from '../world/gen.js';
+import { floorY, inHole } from '../world/gen/measure.js';
+import { T } from '../core/size.js';
 import { freeAt, occluders } from '../light/trace.js';
 import { clamp, world } from '../app/save.js';
 import { shut } from './streaming.js';
-import { player } from '../player/player.js';
+import { player } from './here.js';
 
 // ---- movement and collision, shared by you and everything else
 export function top(R, x, z, m, y, up) {

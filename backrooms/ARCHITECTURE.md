@@ -17,15 +17,41 @@ Start at `src/game.js`. It lists every part of the running game with one line on
 - **One writer.** A value that changes is written only by the file that declares it; others may read it. The few that really are
   written from several files are all in `app/state.js`, grouped by the file they belong to, and always read as `game.something`.
   When adding to that list, first ask whether one file could own it instead.
-- **Earlier parts are imported from the file that owns them. Later parts are imported through `game.js`** (or `gen.js`, `fold.js`,
-  `build.js`, `bake.js`, `body.js` inside their folders). So an import from a hub means "this calls something that starts after me".
-  Those are the loops in the design, and they are easy to find because they are all written the same way. Only functions may use them
-  while starting up is still going on.
-- **Big systems are handed what they need.** `makeCarry(X)`, `makeReach(X)`, `makeNet(X)` and the rest take their surroundings as `X`
-  and give back a small object of functions. They import nothing from the running game.
+- **Ask the file that owns it.** Import a thing from where it is written. The exception is a ring: files that still call each other
+  are started in order by a list (`game.js`, `gen.js`, `fold.js`, `build.js`, `bake.js`, `body.js`), and anything outside a ring has to
+  come in through its list, or the parts start in the wrong order and the page stays black. `npm run check` catches that and says
+  which line to change. It also counts the files in rings: that number should only go down.
+- **Big systems are made first and told about the world afterwards.** `app/kit.js` makes the mass, the centipede, the Reach, carrying, moves,
+  crews, the shop, the fans, fighting and the network, each with an empty plug. `creatures/giants.js`, `app/systems.js` and
+  `net/session.js` fill the plugs in. So anybody can import `carry` or `net` without dragging the whole game in behind it.
 - **Whoever runs a creature decides what happens to it.** With friends, every creature belongs to one player's game. `e.net` marks a
   copy of somebody else's.
 - **The world does not depend on the order things load in.** Anything random about a place comes from `hash(...)` of where it is.
+
+## Where the shared things are
+
+Look here before writing a helper. If two files need the same sum, it belongs in one of these.
+
+| | |
+| --- | --- |
+| `core/math.js` | clamp, lerp, ease, smin and the rest, and points as `[x, y, z]` |
+| `world/polygon.js` | flat shapes as lists of corners: cut, measure, join |
+| `world/gen/measure.js` | heights in a room, holes in its floor, which wall a doorway is in |
+| `creatures/kinds.js` | **everything about a kind of creature that is a number**: health, damage, size, speed, side |
+| `creatures/big.js`, `voices.js`, `run.js`, `seen.js`, `ground.js` | what several creatures do the same way |
+| `live/here.js` | what is around you now: loaded rooms, doors, creatures, you |
+| `live/outside.js` | how far from camp a room is, and what may live there |
+| `camp/places.js` | where things are at camp |
+| `player/inhand.js` | put away the camera, map or notebook: `lower('map')` |
+| `app/state.js` | the few values several files write |
+| `app/log.js`, `ui/say.js`, `ui/papers.js` | notes for testing, words on the screen, the map and notebook |
+
+## Changing things
+
+- **A creature's speed, health or damage:** its row in `creatures/kinds.js`. The centipede and the Reach keep how they move in their own files.
+- **A new creature:** a row in `creatures/kinds.js`, a shape in `bodies/`, a file in `creatures/` with its `tick...`, one line in
+  `creatures/minds.js`, and where it may appear in `creatures/spawning.js`.
+- **After touching `core/`, `world/` or `light/`:** the same seed has to give the same building unless you meant to change it.
 
 ## The main shapes of data
 
@@ -56,7 +82,7 @@ does the heavy sums, and what comes out of it is already flat arrays (vertices, 
 
 What will need real work, and is not done:
 
-- **Loops between files.** `world/gen`, `world/build` and `world/fold` call each other, and so do most creature files through `game.js`.
+- **Rings of files.** The largest left are eight files or fewer: inside `world/fold`, inside `world/build`, and among the creatures.
 - **Shared objects.** Rooms point at their neighbours through shared openings, and creatures point at each other. In a language with owners
   these become numbers into a list.
 - **Objects that grow fields as they go.** Rooms and creatures gain fields when something happens to them. They need one fixed, written-down

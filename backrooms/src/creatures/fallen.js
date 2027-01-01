@@ -1,21 +1,24 @@
 // Rain on the living, bodies going limp, bodies lying down.
 import { Doll } from '../bodies/ragdoll.js';
-import { floorY, inside } from '../world/gen.js';
+import { floorY, inside } from '../world/gen/measure.js';
 import { occluders } from '../light/trace.js';
 import { Rig } from '../bodies/body.js';
 import * as sound from '../sound/audio.js';
 import { LYING } from './spew.js';
 import { game } from '../app/state.js';
 import { clamp } from '../app/save.js';
-import { leaks } from '../live/streaming.js';
-import { player } from '../player/player.js';
+import { leaks, vis, player } from '../live/here.js';
 import { hear } from '../live/distances.js';
-import { inView, los, vis } from '../render/visibility.js';
+import { inView, los } from '../render/visibility.js';
 import { clearSpot } from './pathing.js';
-import { quiet } from './spawning.js';
+import { quiet } from '../live/outside.js';
 import { rising, wake } from './turned.js';
 import { kill, towed } from './killing.js';
-import { fright, net, note, stain3 } from '../game.js';
+import { fright } from '../game.js';
+import { net } from '../app/kit.js';
+import { stain3 } from '../live/stains.js';
+import { note } from '../app/log.js';
+import { PERSON, TURNED } from './kinds.js';
 
 export const RAINS = 55;
 /* HP a second: under two seconds from whole to gone */ function inRain(e) {
@@ -235,8 +238,8 @@ export function sprawled(e, dt) {
 export function corpse(e, dt) {
   // it stays where it fell, until you have looked away for a while
   const g = e.rig;
-  if (e.kind === 10) return limp(e, dt);
-  if (e.kind === 13) {
+  if (e.kind === PERSON) return limp(e, dt);
+  if (e.kind === TURNED) {
     e.dead += dt;
     e.dz = 0;
     e.stand = null;

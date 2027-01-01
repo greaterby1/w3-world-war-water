@@ -1,12 +1,14 @@
 // Lamps failing around things that disturb them, and how bright a spot is.
-import { floorY } from '../world/gen.js';
+import { floorY } from '../world/gen/measure.js';
 import { trace } from '../light/trace.js';
 import * as sound from '../sound/audio.js';
-import { REACHER, DARK, FLICK } from '../creatures/reach.js';
+import { REACHER, SMILER } from '../creatures/kinds.js';
+import { DARK, FLICK } from '../bodies/reach-shape.js';
 import { clamp, world } from '../app/save.js';
-import { leaks, loaded } from '../live/streaming.js';
+import { leaks, loaded, ents } from '../live/here.js';
 import { DR, hear, lookup, seen } from '../live/distances.js';
-import { ents, note, reachOne } from '../game.js';
+import { reachOne } from '../app/kit.js';
+import { note } from '../app/log.js';
 
 // ---- lamps failing one at a time around things that disturb them
 export function lampsAt(L, x, z, up, steady) {
@@ -63,7 +65,7 @@ export function haunt(dt) {
               sound.lamp(hear(p.x, floorY(R, clamp(p.x, R.x0, R.x1), clamp(p.y, R.z0, R.z1)) + 2.4, p.y, R));
           } else if (q.off > 0) q.off = Math.max(q.off, 1);
         }
-        if (e.kind === 6 && d < r * 0.8 && q.off <= 0) (e.lampsNear ||= []).push([d, L, i, lit, n]);
+        if (e.kind === SMILER && d < r * 0.8 && q.off <= 0) (e.lampsNear ||= []).push([d, L, i, lit, n]);
       }
       if (q.off > 0) {
         q.off -= dt;
@@ -92,7 +94,7 @@ export function haunt(dt) {
     L.u.uFk.value = L.fk;
   }
   for (const e of src)
-    if (e.kind === 6) {
+    if (e.kind === SMILER) {
       const c = e.lampsNear;
       e.lampsNear = null;
       if ((e.lampT = (e.lampT ?? 5 + Math.random() * 8) - dt) > 0) continue;

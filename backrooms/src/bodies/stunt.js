@@ -1,6 +1,7 @@
 // How a body looks from outside when it goes over something, or sideways through something. Hands, feet and hips are put
 // exactly where they have to be at each moment, and the joints follow from that.
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+import { clamp } from '../core/math.js';
+
 export const ease = t => {
   t = clamp(t, 0, 1);
   return t * t * (3 - 2 * t);

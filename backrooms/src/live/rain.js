@@ -1,24 +1,21 @@
 // Rain coming in.
 import * as THREE from 'three';
-import { floorY, ceilY } from '../world/gen.js';
+import { floorY, ceilY } from '../world/gen/measure.js';
 import * as shaders from '../render/shaders.js';
 import * as sound from '../sound/audio.js';
 import { game } from '../app/state.js';
 import { clamp, save, world } from '../app/save.js';
 import { camera, mk, renderer, scene, uniforms } from '../render/renderer.js';
-import { bodies, doors, leaks, loaded } from './streaming.js';
-import { player } from '../player/player.js';
+import { bodies, doors, leaks, loaded, ents, vis, player } from './here.js';
 import { hear } from './distances.js';
 import { slide } from './collision.js';
-import { inView, vis } from '../render/visibility.js';
-import { ents } from '../creatures/senses.js';
+import { inView } from '../render/visibility.js';
 import { Ent } from '../creatures/ent.js';
-import { lives, quiet, rainKind } from '../creatures/spawning.js';
-import { NAME } from '../creatures/factions.js';
-import { run } from '../creatures/minds.js';
-import { mass } from '../creatures/giants.js';
-import { note } from '../director/director.js';
-import { net } from '../game.js';
+import { lives, quiet, rainKind } from './outside.js';
+import { NAME } from '../creatures/kinds.js';
+import { run } from '../creatures/run.js';
+import { mass, net } from '../app/kit.js';
+import { note } from '../app/log.js';
 
 const wetT = new Map();
 /* how long each rain that was already here has left */ export function openLeak(R, far, long) {

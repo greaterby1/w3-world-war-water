@@ -1,10 +1,8 @@
 // The heartbeat.
 import { world } from './save.js';
 import { renderer } from '../render/renderer.js';
-import { loaded } from '../live/streaming.js';
-import { player } from '../player/player.js';
-import { ents } from '../creatures/senses.js';
-import { stats } from '../director/director.js';
+import { loaded, ents, player } from '../live/here.js';
+import { stats } from './log.js';
 import { broke, lost, step } from '../game.js';
 
 let trouble = 0;

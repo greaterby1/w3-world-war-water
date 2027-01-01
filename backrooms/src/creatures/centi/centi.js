@@ -1,12 +1,13 @@
 // How the centipede lives.
+import { loudness, scrap } from '../big.js';
 import * as THREE from 'three';
-import { T, floorY, ceilY, inside, inHole } from '../../world/gen.js';
+import { T } from '../../core/size.js';
+import { floorY, ceilY, inside, inHole, wallOf } from '../../world/gen/measure.js';
 import { trace, hit, occluders } from '../../light/trace.js';
 import { centiVS, centiFS } from '../../render/shaders.js';
 import {
   BIG,
   C,
-  CENTI,
   DS,
   FL,
   FN,
@@ -19,13 +20,12 @@ import {
   REACH,
   SLIME,
   build,
-  clamp,
   fuse,
-  lerp,
   mat,
-  rnd,
   shapes,
 } from '../../bodies/centi-shape.js';
+import { CENTI, PERSON, SWOLLEN } from '../kinds.js';
+import { clamp, lerp, speck } from '../../core/math.js';
 
 export function makeCenti(X) {
   // X: what it needs from the rest of the game
@@ -233,10 +233,6 @@ export function makeCenti(X) {
       o.y1 - o.y0 > 0.55 &&
       o.hw > 0.4,
     room = R => R && !R.camp && !R.way && !R.lab && R.odd !== 'low' && X.out(R) > 1;
-  const side = (R, o) => {
-    for (const e of R.edges) for (const k of e.opens) if (k.o === o || k.o.id === o.id) return e;
-    return null;
-  };
   function web(R, x, z, far = 46) {
     // every room it can get to from here, and by which hole
     const f = new Map([[R.id, { R, d: 0, x, z, via: null, from: null }]]),
@@ -270,7 +266,7 @@ export function makeCenti(X) {
     const out = [],
       K = Math.min(C, (o.y1 - o.y0) / 2 - 0.02),
       one = R => {
-        const e = side(R, o),
+        const e = wallOf(R, o),
           nx = e.nx,
           nz = e.nz,
           at = (d, y, a, b, c, g) =>
@@ -454,8 +450,7 @@ export function makeCenti(X) {
     balk = 0,
     ran = 0,
     shy = 0; // 1 away from your eyes, 2 straight at them
-  const loudness = q =>
-      q === P ? X.noise() : Math.max((q.loud || 0) * 17, q.still > 0.15 ? 0 : q.run ? 12 : q.crouch > 0.5 ? 1.3 : 4.2),
+  const heardAt = q => (q === P ? X.noise() : loudness(q)),
     safe = R => R.camp || R.way || R.lab;
   function prey() {
     const L = [];
@@ -467,16 +462,16 @@ export function makeCenti(X) {
         (q.R === self.R ? 0 : 2);
       L.push({ q, kind, d, n, heard: d < Math.min(36, n * 3.5) || (q.R === self.R && d < 9 && n > 0) });
     };
-    if (P.alive && !P.hid) add(P, 0, loudness(P));
-    for (const q of X.net().ps.values()) if (q.alive && !q.hid && !q.rest) add(q, 1, loudness(q));
+    if (P.alive && !P.hid) add(P, 0, heardAt(P));
+    for (const q of X.net().ps.values()) if (q.alive && !q.hid && !q.rest) add(q, 1, heardAt(q));
     for (const e of X.ents)
       if (
         !e.dead &&
         !e.pl &&
         !e.crew &&
         !e.lifted &&
-        (e.kind === 10 || X.RAIN(e.kind)) &&
-        e.kind !== 8 &&
+        (e.kind === PERSON || X.RAIN(e.kind)) &&
+        e.kind !== SWOLLEN &&
         !e.on &&
         !e.climb
       )
@@ -508,7 +503,7 @@ export function makeCenti(X) {
   const chest = q =>
     q === P
       ? [P.x, P.y + P.eye, P.z]
-      : [q.x, q.y + (q.kind === undefined ? q.eye || 1.6 : 1.55 * (q.pit && q.kind === 10 ? 1 : 1)), q.z];
+      : [q.x, q.y + (q.kind === undefined ? q.eye || 1.6 : 1.55 * (q.pit && q.kind === PERSON ? 1 : 1)), q.z];
   function strike(q, kind) {
     const o = at(S),
       b = at(S - 0.4),
@@ -648,7 +643,7 @@ export function makeCenti(X) {
         k.geometry.setAttribute(
           'iS',
           new THREE.InstancedBufferAttribute(
-            Float32Array.from({ length: n }, (_, i) => (n === N * 2 ? rnd(i >> 1, 3) : rnd(i, 3))),
+            Float32Array.from({ length: n }, (_, i) => (n === N * 2 ? speck(i >> 1, 3) : speck(i, 3))),
             1,
           ),
         );
@@ -674,12 +669,7 @@ export function makeCenti(X) {
   }
   function unmake() {
     if (!M) return;
-    for (const m of M.all) {
-      X.scene.remove(m);
-      m.geometry.dispose();
-      m.dispose();
-    }
-    M.mat.dispose();
+    scrap(X.scene, M);
     M = null;
   }
   const mt = new THREE.Matrix4(),
@@ -907,11 +897,11 @@ export function makeCenti(X) {
         k = lerp(BIG, 1, F.sq) * Math.min(1, 0.8 + tw * 1.3) * (tw > 0.7 ? 1 - (tw - 0.7) * 1.9 : 1),
         br = 1 + 0.03 * Math.sin(T0 * 2.1 - i * 0.5);
       if (X.vis.has(F.R.id)) shown = true;
-      const torn = i > 1 && i < N - 6 && rnd(i, 1) < 0.24,
-        tilt = (rnd(i, 2) - 0.5) * 0.16,
+      const torn = i > 1 && i < N - 6 && speck(i, 1) < 0.24,
+        tilt = (speck(i, 2) - 0.5) * 0.16,
         fx = F.x.map((c, q) => c * Math.cos(tilt) + F.y[q] * Math.sin(tilt)),
         fy = F.y.map((c, q) => c * Math.cos(tilt) - F.x[q] * Math.sin(tilt)),
-        wd = 0.94 + 0.12 * rnd(i, 4),
+        wd = 0.94 + 0.12 * speck(i, 4),
         m = torn ? M.c : i & 1 ? M.b : M.a;
       for (const o of [M.a, M.b, M.c])
         o.setMatrixAt(
@@ -928,7 +918,7 @@ export function makeCenti(X) {
       for (const sd of [-1, 1]) {
         const j = i * 2 + (sd > 0 ? 1 : 0),
           L = legs[j],
-          cut = rnd(j, 7) < 0.17 && !fore ? 1 : rnd(j, 8) < 0.12 ? 2 : 0,
+          cut = speck(j, 7) < 0.17 && !fore ? 1 : speck(j, 8) < 0.12 ? 2 : 0,
           hip = F.p.map((c, q) => c + F.x[q] * sd * 0.27 * k - F.y[q] * 0.05);
         let tip;
         if (F.air || !F.R) {

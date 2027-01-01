@@ -4,43 +4,44 @@ import * as voice from '../sound/voice.js';
 import { dazed } from '../bodies/stagger.js';
 import { makeSecret, hushed } from '../ui/secret.js';
 import { CARRY } from '../world/props.js';
-import * as THREE from 'three';
 import { arm } from '../bodies/soldier.js';
-import { inside } from '../world/gen.js';
+import { inside } from '../world/gen/measure.js';
 import { trace, hit } from '../light/trace.js';
 import * as shaders from '../render/shaders.js';
 import * as sound from '../sound/audio.js';
-import { makeNet } from './net.js';
 import { game } from '../app/state.js';
 import { $, JOIN, clamp, query, save, store, world } from '../app/save.js';
 import { mk, uniforms } from '../render/renderer.js';
-import { bodies, doors, leaks, loaded, shut } from '../live/streaming.js';
-import { player } from '../player/player.js';
+import { bodies, leaks, loaded, ents, pv, vis, player, keys, tagv } from '../live/here.js';
+import { shut } from '../live/streaming.js';
 import { DR, flood, hear } from '../live/distances.js';
-import { los, pv, vis } from '../render/visibility.js';
-import { ents, glow, spent, torch } from '../creatures/senses.js';
+import { los } from '../render/visibility.js';
+import { glow } from '../creatures/senses.js';
 import { clearSpot } from '../creatures/pathing.js';
 import { Ent } from '../creatures/ent.js';
-import { empty, out } from '../creatures/spawning.js';
+import { empty } from '../creatures/spawning.js';
+import { out } from '../live/outside.js';
 import { struck } from '../creatures/blows.js';
-import { echo1, wake } from '../creatures/turned.js';
+import { echo1, cry } from '../creatures/voices.js';
+import { wake } from '../creatures/turned.js';
 import { holding } from '../creatures/holds.js';
-import { CALM, NH, cry } from '../creatures/factions.js';
+import { CALM, NH, PERSON } from '../creatures/kinds.js';
 import { kill } from '../creatures/killing.js';
 import { sprawl } from '../creatures/fallen.js';
 import { shotAt } from '../people/soldiers.js';
-import { centi, mass, reachOne } from '../creatures/giants.js';
-import { reroll } from '../director/director.js';
+import { centi, mass, reachOne, carry, moves, crew2, shop, fans, fight, netPlug, net } from '../app/kit.js';
+import { reroll } from '../live/reroll.js';
 import { gather, openLeak } from '../live/rain.js';
-import { keys } from '../player/controls.js';
-import { pin, rooms } from '../camp/board.js';
+import { pin } from '../camp/board.js';
+import { rooms, MAP } from '../ui/papers.js';
 import { setPower } from '../live/power.js';
 import { settle } from '../camp/settling.js';
-import { MAP } from '../ui/notebook.js';
-import { calmed, carry, chatL, crew2, fans, fight, heard1, jobs, moves, shop, showChat } from '../app/systems.js';
+import { calmed } from '../creatures/calm.js';
+import { chatL, heard1, showChat } from '../ui/chat.js';
+import { jobs } from '../app/systems.js';
 import { quietUI } from '../game.js';
 
-export const net = makeNet({
+Object.assign(netPlug, {
   sprawl,
   dazed: (e, dt) => dazed(e, dt, uniforms.uT.value),
   bigStun: (k, on) => (k === 'z' ? centi : reachOne).stun(on),
@@ -51,15 +52,6 @@ export const net = makeNet({
   struck: (k, x, z) => struck(k, x, z),
   sag: () => (player.by?.hE ? clamp((player.y + player.eye - player.by.hE.y) / 1.1, 0, 1) : 0),
   hold: (e, v, dt) => holding(e, Math.hypot(e.x - v.x, e.z - v.z), dt, v, 1),
-  P: player,
-  F: torch,
-  W: world,
-  A: sound,
-  ents,
-  doors,
-  spent,
-  save,
-  MAP,
   Ent,
   bodies,
   hear,
@@ -94,7 +86,7 @@ export const net = makeNet({
   wake: (e, by) => wake(e, by),
   fell: e => {
     const a = hear(e.x, e.y + 1, e.z, e.R);
-    if (e.kind === 10) sound.shriek(a, e.pit || 1);
+    if (e.kind === PERSON) sound.shriek(a, e.pit || 1);
     else cry(e, a, 1.2);
   },
   scouts: e => game.scouts.push(e),
@@ -280,7 +272,6 @@ $('say').addEventListener('keyup', e => e.stopPropagation());
 $('say').addEventListener('blur', () => {
   if (talkOn) chatOpen(false);
 });
-export const tagv = new THREE.Vector4();
 export function tags() {
   let i = 0;
   const box = $('tags');

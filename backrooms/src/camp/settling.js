@@ -1,14 +1,14 @@
 // Rooms marked fit get furnished.
 import { game } from '../app/state.js';
 import { save, store, world } from '../app/save.js';
-import { bodies, flip, leaks, loaded, pending, pool, redo, stale } from '../live/streaming.js';
-import { player } from '../player/player.js';
-import { vis } from '../render/visibility.js';
+import { bodies, leaks, loaded, pending, vis, player } from '../live/here.js';
+import { flip, pool, redo, stale } from '../live/streaming.js';
 import { clearSpot } from '../creatures/pathing.js';
 import { recruit } from '../people/scouts.js';
-import { note, pick } from '../director/director.js';
-import { known } from './board.js';
-import { MAP, carry, crew2, net } from '../game.js';
+import { note } from '../app/log.js';
+import { pick } from '../live/chance.js';
+import { known, MAP } from '../ui/papers.js';
+import { carry, crew2, net } from '../app/kit.js';
 
 // ---- what follows you. A room marked fit gets a lamp and somewhere to lie down, when nobody is looking. It is no safer for it, but some things would rather be elsewhere
 

@@ -1,7 +1,7 @@
 // Floors that do not stay where they are. A piece of the floor lower than the rest, a piece higher than the rest, and corridors that sink or climb and come back again.
 // All of it is inside one room and decided after the doors and the stairs are, so no two rooms ever have to agree about it. If there is no room for it the floor is flat.
 import { rng, hash } from '../core/rng.js';
-import { TUNE } from './gen.js';
+import { TUNE } from './tune.js';
 import { M } from './props.js';
 
 const RISE = 0.17,

@@ -7,6 +7,7 @@ export * from './live/streaming.js'; // Loading rooms ahead of you and dropping 
 export * from './player/player.js'; // Where you are and how you are
 export * from './live/distances.js'; // How far things are, by the way sound and people travel: through doorways
 export * from './render/lamps.js'; // Lamps failing around things that disturb them, and how bright a spot is
+export * from './live/stains.js'; // Blood on the floor
 export * from './live/collision.js'; // Moving without going through anything
 export * from './render/visibility.js'; // Which rooms the doorways let you see, and lines of sight
 export * from './creatures/senses.js'; // The torch, and who can see or hear whom

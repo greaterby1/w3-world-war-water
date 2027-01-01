@@ -1,6 +1,7 @@
 // The finished plan.
 import { hash, rng } from '../../core/rng.js';
-import { V, area, clip, holds, joinUp, mid, ok } from '../shapes.js';
+import { V, area, clip, holds, mid, ok } from '../polygon.js';
+import { joinUp } from '../shapes.js';
 import { hits, know } from '../mall.js';
 import { AIR, BLOCK, around, malls, raws, rooms, tilesIn } from './slice.js';
 import { level } from './fields.js';

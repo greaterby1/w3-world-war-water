@@ -3,7 +3,8 @@ import { hash, rng } from '../../core/rng.js';
 import { M } from '../props.js';
 import { build as levels } from '../levels.js';
 import { beams, street } from '../style.js';
-import { dress0, inHole } from '../gen.js';
+import { dress0 } from './furnish.js';
+import { inHole, holed } from './measure.js';
 
 const open2 = (R, x, z, m) =>
   R.gaps.some(h => inHole(h, x, z, m)) ||
@@ -67,7 +68,7 @@ function unhang(R) {
     return p.parts.length > 0;
   });
 }
-export const holed = (R, x, z, m = 0) => R.holes.some(h => inHole(h, x, z, m)); // is there a floor here
+
 export function dress2(R, r, start) {
   dress0(R, r, start);
   const up = l =>

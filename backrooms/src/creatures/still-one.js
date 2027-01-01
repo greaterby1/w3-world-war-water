@@ -1,19 +1,20 @@
 // What the still one does.
 import * as sound from '../sound/audio.js';
 import { clamp } from '../app/save.js';
-import { leaks } from '../live/streaming.js';
-import { player } from '../player/player.js';
+import { leaks, ents, vis, player } from '../live/here.js';
 import { hear } from '../live/distances.js';
-import { inView, los, vis } from '../render/visibility.js';
-import { ents, glow } from './senses.js';
-import { eyed } from './stalker.js';
-import { net, stats } from '../game.js';
+import { inView, los } from '../render/visibility.js';
+import { glow } from './senses.js';
+import { eyed } from './seen.js';
+import { net } from '../app/kit.js';
+import { stats } from '../app/log.js';
+import { STILL_ONE, FACELING, PERSON } from './kinds.js';
 
 const danger = e => {
   let b = null,
     m = 34;
   for (const o of ents)
-    if (o !== e && !o.dead && o.kind !== 1 && o.kind !== 4 && o.kind !== 10) {
+    if (o !== e && !o.dead && o.kind !== STILL_ONE && o.kind !== FACELING && o.kind !== PERSON) {
       const q = Math.hypot(o.x - e.x, o.z - e.z);
       if (q < m) {
         m = q;

@@ -1,9 +1,8 @@
 // What each of them does while it has been knocked silly. Everyone watching works it out from the same clock, so they all see the same thing.
-const sin = Math.sin,
-  S = (a, b, t) => {
-    t = Math.max(0, Math.min(1, (t - a) / (b - a)));
-    return t * t * (3 - 2 * t);
-  };
+import { step } from '../core/math.js';
+import { HOUND } from '../creatures/kinds.js';
+
+const sin = Math.sin;
 // f, s, u: how far its head goes, forwards, sideways, up. lean: bowing (or, below nothing, thrown back). roll: its head over to one side. L, R: its hands, from its head: out, up, forwards
 const HOW = {
   2: t => ({
@@ -91,7 +90,7 @@ const HOW = {
     s: 0.05 * sin(t * 1.3),
     u: -0.56,
     lean: 0.6,
-    roll: 0.35 * sin(t * 1.3) + 0.2 * S(0.93, 1, sin(t * 4.7)),
+    roll: 0.35 * sin(t * 1.3) + 0.2 * step(0.93, 1, sin(t * 4.7)),
     L: [0.2, -0.62, 0.1],
     R: [0.24, -0.64, 0.05],
   }),
@@ -123,10 +122,10 @@ export function dazed(e, dt, now) {
   }
   e.dt1 += dt;
   const t = e.dt1,
-    k = S(0, 0.16, t) * S(0, 0.45, e.dz),
+    k = step(0, 0.16, t) * step(0, 0.45, e.dz),
     fx = sin(g.yaw),
     fz = Math.cos(g.yaw);
-  g.pain = 0.5 + 0.6 * (1 - S(0, 0.5, t));
+  g.pain = 0.5 + 0.6 * (1 - step(0, 0.5, t));
   g.low = 0;
   g.face = 0;
   if (!e.kind) {
@@ -137,7 +136,7 @@ export function dazed(e, dt, now) {
     return true;
   } // the screamer shuts up like a woodlouse, jaw going
   const h = (HOW[e.kind] || HOW[7])(t),
-    f = (e.kind === 5 ? 0.55 : 0) + h.f * k,
+    f = (e.kind === HOUND ? 0.55 : 0) + h.f * k,
     H = [e.x + fx * f + fz * h.s * k, e.y + e.rb[1] + h.u * k, e.z + fz * f - fx * h.s * k],
     hand = (q, s) => [
       H[0] + fz * s * q[0] + fx * q[2],

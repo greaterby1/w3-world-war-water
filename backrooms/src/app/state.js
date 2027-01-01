@@ -50,6 +50,7 @@ export const game = {
   slept: false,
 
   // camp/arrival.js
+  seal: 0, // the steel door is still standing open behind you: 1 for you, 2 for somebody coming after
   lostN: 0,
   lostBy: 0,
 

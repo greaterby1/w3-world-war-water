@@ -1,5 +1,6 @@
 // Muscle, bone and face.
-import { FOLK, add, cross, dot, len, nrm, sub } from './stance.js';
+import { FOLK } from './stance.js';
+import { add, cross, dot, len, unit, sub } from '../../core/math.js';
 
 const curve = K => {
   const n = 72,
@@ -131,15 +132,15 @@ export function sculpt(kind, S) {
   const cut = (c, r, dark = 0, k = 0.008, tilt = 0) => cuts.push({ c, r, dark, k, tilt }),
     scale = (K, m, m2 = m, m3 = m2) => K.map(r => [r[0], r[1] * m, r[2] * m2, r[3] * m3, r[4], r[5]]);
   const frame = b => {
-    const d = nrm(sub(b.b, b.a));
+    const d = unit(sub(b.b, b.a));
     let f = [0, 0, 1];
-    f = nrm(
+    f = unit(
       sub(
         f,
         d.map(x => x * dot(f, d)),
       ),
     );
-    return [d, nrm(cross(d, f)), f];
+    return [d, unit(cross(d, f)), f];
   };
 
   const X = [1, 0, 0],
@@ -148,7 +149,7 @@ export function sculpt(kind, S) {
   function hand(b, bone, g, m, fl, bent, claw) {
     const [d, , f] = frame(b),
       s = Math.sign(b.a[0]) || 1,
-      inn = nrm(cross(d, f)).map(x => x * s),
+      inn = unit(cross(d, f)).map(x => x * s),
       I = inn[0] * s > 0 ? inn.map(x => -x) : inn,
       ln = len(sub(b.b, b.a)); // palm to the thigh
     loft(
@@ -186,7 +187,7 @@ export function sculpt(kind, S) {
       for (let k = 0; k < 3; k++) {
         const e = add(
             p,
-            nrm(
+            unit(
               add(
                 add(
                   d.map(x => x * Math.cos(a)),
@@ -208,9 +209,9 @@ export function sculpt(kind, S) {
     });
     {
       const p0 = at(0.2, 0.024, 0.008),
-        p1 = add(p0, nrm(add(add(d, f, 0.85), I, 0.42)), 0.5 * fl),
-        p2 = add(p1, nrm(add(add(d, f, 0.48), I, 0.34)), 0.4 * fl),
-        p3 = add(p2, nrm(add(add(d, f, 0.22), I, 0.3)), 0.3 * fl);
+        p1 = add(p0, unit(add(add(d, f, 0.85), I, 0.42)), 0.5 * fl),
+        p2 = add(p1, unit(add(add(d, f, 0.48), I, 0.34)), 0.4 * fl),
+        p3 = add(p2, unit(add(add(d, f, 0.22), I, 0.3)), 0.3 * fl);
       cap(p0, p1, 0.015 * m, 0.0112 * m, bone, g, 0.012);
       cap(p1, p2, 0.0112 * m, 0.0098 * m, bone, g, 0.006);
       cap(p2, p3, 0.01 * m, claw ? 0.003 : 0.008 * m, bone, g, 0.005);
@@ -1084,7 +1085,7 @@ export function sculpt(kind, S) {
     // the head was a person's, once; most of it still is
     const h = B[3],
       [hd, , hu0] = frame(h),
-      hu = nrm(
+      hu = unit(
         sub(
           Y,
           hd.map(x => x * dot(Y, hd)),

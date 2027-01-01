@@ -8,57 +8,49 @@ import { game } from './state.js';
 import { $, TOUCH, clamp, query, save, store, world } from './save.js';
 import { camera, renderer, scene, uniforms } from '../render/renderer.js';
 import { castTorch, mFin, meter, present, size, stare, viewfinder } from '../render/frame.js';
-import {
-  ahead,
-  bodies,
-  doors,
-  feed,
-  flip,
-  loaded,
-  nB,
-  nextBody,
-  pending,
-  pool,
-  redo,
-  unload,
-  warmQ,
-} from '../live/streaming.js';
-import { player } from '../player/player.js';
+import { ahead, feed, flip, nB, nextBody, pool, redo, unload, warmQ } from '../live/streaming.js';
+import { bodies, doors, loaded, pending, ents, torch, vis, player } from '../live/here.js';
 import { DR, flood, seen } from '../live/distances.js';
 import { ambAt, haunt } from '../render/lamps.js';
-import { far, look, vis, want } from '../render/visibility.js';
-import { ents, tickTorch, torch } from '../creatures/senses.js';
+import { far, look, want } from '../render/visibility.js';
+import { tickTorch } from '../creatures/senses.js';
 import { moteM, tickEyes } from '../render/eyes.js';
 import { pace1 } from '../creatures/pathing.js';
 import { spawn } from '../creatures/spawning.js';
 import { daze, deaf, shock } from '../creatures/screamer.js';
-import { kc } from '../creatures/holds.js';
-import { RAIN } from '../creatures/factions.js';
+import { kc, V, nz } from '../player/view.js';
+import { RAIN, PERSON, TURNED, SCREAMER } from '../creatures/kinds.js';
 import { hole } from '../player/hiding.js';
 import { hire } from '../people/staff.js';
-import { campRoom, enlist, follow } from '../people/scouts.js';
+import { campRoom, gate } from '../camp/places.js';
+import { enlist, follow } from '../people/scouts.js';
 import { posted } from '../people/soldiers.js';
-import { reachOne } from '../creatures/giants.js';
-import { direct, silence, stats, unseen } from '../director/director.js';
+import { reachOne, carry, moves, crew2, shop, fans, fight, net } from './kit.js';
+import { direct, silence, unseen } from '../director/director.js';
+import { stats } from './log.js';
 import { floorOf, tickLeaks } from '../live/rain.js';
 import { running } from '../player/controls.js';
 import { aimed, reach } from '../player/aim.js';
-import { atBoard, campNote, rooms, tickPins } from '../camp/board.js';
+import { atBoard, campNote, tickPins } from '../camp/board.js';
+import { rooms, MAP } from '../ui/papers.js';
 import { ctlAt, tickPower } from '../live/power.js';
-import { gate, say, tickGate } from '../camp/arrival.js';
+import { tickGate } from '../camp/arrival.js';
+import { say } from '../ui/say.js';
 import { lab } from '../camp/laboratory.js';
 import { movers } from '../camp/settling.js';
-import { MAP, bookOn } from '../ui/notebook.js';
+import { bookOn } from '../ui/notebook.js';
 import { afterFrame, tickCam } from '../player/camera.js';
-import { carry, crew2, fans, fight, moves, shop } from './systems.js';
-import { net, tags } from '../net/session.js';
+import { tags } from '../net/session.js';
 import { tickRec, tickWrong } from '../director/wrongness.js';
-import { V, ftm, nz, sim, wrap } from '../player/simulate.js';
+import { ftm, sim } from '../player/simulate.js';
+import { wrap } from '../core/math.js';
 import { mapOn, tickMap } from '../ui/map-screen.js';
 import { acoustics, tubes } from '../sound/acoustics.js';
 import { letGo } from './loop.js';
 import { beat } from './crash-card.js';
-import { meterOn, mstat, seenF, seenM, seenS, tune } from '../game.js';
+import { meterOn, mstat } from '../game.js';
+import { seenF, seenM, seenS, tune } from '../render/tuning.js';
+import { jobs, chalk } from './systems.js';
 
 // Twice a second: distances, who keeps the camp, what is near enough to matter.
 function halfSecond(go1, dt) {
@@ -76,7 +68,7 @@ function halfSecond(go1, dt) {
       } else if (net.n)
         for (const e of [...ents])
           if (
-            e.kind === 10 &&
+            e.kind === PERSON &&
             !e.crew &&
             e.pat === undefined &&
             !e.mv &&
@@ -277,7 +269,7 @@ function showBodies(dt) {
   seenF.setFromProjectionMatrix(seenM);
   for (const e of ents) {
     const away = Math.hypot(e.x - player.x, e.z - player.z) / viewfinder.z,
-      man = e.kind === 10 || e.kind === 13;
+      man = e.kind === PERSON || e.kind === TURNED;
     seenS.center.set(e.x, e.y + (man ? 0.9 : 0.6), e.z);
     seenS.radius = man ? 1.7 : 3.2;
     e.m.visible =
@@ -401,7 +393,7 @@ function gradePicture(dt) {
 function feelDread(dt) {
   let near = 0;
   for (const e of ents)
-    if (!e.dead && (e.kind === 0 || e.st === 'hunt' || e.st === 'lunge' || RAIN(e.kind))) {
+    if (!e.dead && (e.kind === SCREAMER || e.st === 'hunt' || e.st === 'lunge' || RAIN(e.kind))) {
       const p = game.paths.get(e.R.id);
       if (p) {
         const c = clamp(1 - (p.d + 2) / 32, 0, 1);
@@ -573,6 +565,8 @@ export function step(ms) {
   tickTorch(dt);
   tickEyes(go1 ? dt : 0);
   look();
+  jobs.show(vis);
+  chalk.show(vis);
   chooseRooms();
   if (game.wait) {
     const near = [...vis].filter(i => (game.paths.get(i)?.h ?? 9) < 3);

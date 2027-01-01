@@ -1,21 +1,21 @@
 // What the flayed, the swollen and the joined do.
 import * as sound from '../sound/audio.js';
 import { clamp, save } from '../app/save.js';
-import { leaks } from '../live/streaming.js';
-import { player } from '../player/player.js';
+import { leaks, player } from '../live/here.js';
 import { hear } from '../live/distances.js';
 import { senses } from './senses.js';
 import { touch } from './pathing.js';
-import { nav } from './navigate.js';
-import { stroll } from './hider.js';
+import { nav, stroll } from './navigate.js';
 import { grab } from './blows.js';
 import { holding } from './holds.js';
-import { NAME, NH, NW, SPD } from './factions.js';
-import { note, spew, wrap } from '../game.js';
+import { NAME, NH, NW, SPD, SWOLLEN } from './kinds.js';
+import { note } from '../app/log.js';
+import { spew } from '../app/kit.js';
+import { wrap } from '../core/math.js';
 
 export function tickRain(e, dt) {
   // the real thing. The rain is where it lives now
-  if (e.kind === 8) {
+  if (e.kind === SWOLLEN) {
     if (spew.busy(e)) return spew.tick(e, dt);
     e.sc = Math.max(0, (e.sc || 0) - dt);
   }
@@ -64,7 +64,7 @@ export function tickRain(e, dt) {
   } else if (e.st === 'hunt') {
     g.pain = 0.6;
     g.look = [e.last.x, e.last.y + 1.4, e.last.z];
-    const fat = e.kind === 8,
+    const fat = e.kind === SWOLLEN,
       near = fat && d < 1.7 && e.lost < 0.5;
     if (fat && spew.begin(e, player, player.alive && (e.lost < 0.5 || (player.hid && e.knows)))) return;
     if (near) g.yaw += wrap(Math.atan2(player.x - e.x, player.z - e.z) - g.yaw) * Math.min(1, dt * 9);

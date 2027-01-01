@@ -1,7 +1,7 @@
 // Deaths, and what the rain takes back.
 import * as voice from '../sound/voice.js';
 import { Doll } from '../bodies/ragdoll.js';
-import { floorY, inside } from '../world/gen.js';
+import { floorY, inside } from '../world/gen/measure.js';
 import { occluders } from '../light/trace.js';
 import { Rig } from '../bodies/body.js';
 import * as sound from '../sound/audio.js';
@@ -9,16 +9,20 @@ import { LYING } from './spew.js';
 import { game } from '../app/state.js';
 import { clamp, save, world } from '../app/save.js';
 import { uniforms } from '../render/renderer.js';
-import { leaks, loaded } from '../live/streaming.js';
-import { player } from '../player/player.js';
+import { leaks, loaded, ents, player } from '../live/here.js';
 import { flood, hear } from '../live/distances.js';
-import { ents, senses } from './senses.js';
+import { senses } from './senses.js';
 import { clearSpot } from './pathing.js';
-import { out } from './spawning.js';
+import { out } from '../live/outside.js';
 import { nav } from './navigate.js';
-import { vid } from './turned.js';
-import { NAME, NH, NW, RAIN, cry } from './factions.js';
-import { HUNTS, due, fright, net, note, openLeak, stain3, summon } from '../game.js';
+import { vid, cry } from './voices.js';
+import { NAME, NH, NW, RAIN, HUNTS, TURNED, SWOLLEN, STALKER, PERSON } from './kinds.js';
+import { due } from '../director/due.js';
+import { fright, summon } from '../game.js';
+import { openLeak } from '../live/rain.js';
+import { net } from '../app/kit.js';
+import { stain3 } from '../live/stains.js';
+import { note } from '../app/log.js';
 
 let riseT = 0;
 /* one body in ten minutes gets up. The rest stay down */ export function kill(o, by) {
@@ -41,10 +45,10 @@ let riseT = 0;
     o.scout &&
     by &&
     RAIN(by.kind) &&
-    by.kind !== 13 &&
-    by.kind !== 8 &&
+    by.kind !== TURNED &&
+    by.kind !== SWOLLEN &&
     uniforms.uT.value > riseT &&
-    !ents.some(q => q.kind === 13 || q.rise || q.want) &&
+    !ents.some(q => q.kind === TURNED || q.rise || q.want) &&
     !o.lost_ &&
     !o.R.camp
   ) {
@@ -58,7 +62,7 @@ let riseT = 0;
     by?.kind === 8 &&
     !o.lost_ &&
     !o.R.camp &&
-    ents.filter(q => q.kind === 13 || q.want || q.spot).length < 3
+    ents.filter(q => q.kind === TURNED || q.want || q.spot).length < 3
   ) {
     o.spot = LYING;
     o.u.uSoak.value = 0;
@@ -74,7 +78,7 @@ let riseT = 0;
   o.snd?.scream?.(0.9, 0.7);
   setTimeout(() => o.snd?.hush(0.5), 500);
   cry(o, hear(o.x, o.y + 1, o.z, o.R), 1.2);
-  if (o.kind === 2) due.stalk = 500;
+  if (o.kind === STALKER) due.stalk = 500;
   if (o.scout) {
     o.fallTo = by ? Math.atan2(o.x - by.x, o.z - by.z) : 0;
     if (o.sold) {
@@ -228,7 +232,7 @@ export function haul(e, dt) {
   if (there || (e.R === T.R && Math.hypot(e.x - T.x, e.z - T.z) < 0.45)) {
     unhand(e, 'laid a body in the rain');
     o.laid = 1;
-    if (e.kind === 13) {
+    if (e.kind === TURNED) {
       e.st = 'back';
       e.vt = 6;
     } else {
@@ -380,7 +384,7 @@ export function dragged(e, grip, B, dt) {
   e.moved = 0;
   e.stand = null;
   e.R = c[3];
-  if (e.kind !== 10) {
+  if (e.kind !== PERSON) {
     e.x = c[0];
     e.z = c[2];
     e.y = c[1] - 0.1;

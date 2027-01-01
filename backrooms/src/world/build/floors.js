@@ -1,6 +1,8 @@
 // One storey: its rooms and the ways between them.
 import { S, LV } from '../../core/size.js';
-import { tilesIn, inside as plan, level, beside, mallsNear, mallFloor, joinMall, rampsBy } from '../fold.js';
+import { tilesIn, beside } from '../fold/slice.js';
+import { inside as plan, level, mallFloor, joinMall, rampsBy } from '../fold.js';
+import { mallsNear } from '../fold/malls.js';
 import { HALF, area, has, keep, memo, mid, nameOf, segsOf, tidy, weld } from './outline.js';
 import { edgesOf } from '../build.js';
 

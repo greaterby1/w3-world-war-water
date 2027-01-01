@@ -1,49 +1,20 @@
 // What the stalker does.
-import { floorY, ceilY, inside } from '../world/gen.js';
+import { floorY, ceilY, inside } from '../world/gen/measure.js';
 import * as sound from '../sound/audio.js';
 import { clamp, world } from '../app/save.js';
-import { leaks, loaded, shut } from '../live/streaming.js';
-import { player } from '../player/player.js';
+import { leaks, loaded, player } from '../live/here.js';
+import { shut } from '../live/streaming.js';
 import { flood, hear } from '../live/distances.js';
-import { inView, los, vis } from '../render/visibility.js';
-import { beam, gV, glow, senses } from './senses.js';
+import { los } from '../render/visibility.js';
+import { gV, glow, senses } from './senses.js';
 import { clearSpot, touch } from './pathing.js';
 import { comeDown, goPerch, nav, perch } from './navigate.js';
-import { due, grab, holding, net, note } from '../game.js';
+import { due } from '../director/due.js';
+import { grab } from './blows.js';
+import { holding } from './holds.js';
+import { note } from '../app/log.js';
+import { walked, seenBy } from './seen.js';
 
-// The stalker. It wants to be behind you, and it wants you not to know. Look at it and it goes; stop checking and it comes.
-export function visibleTo(e) {
-  return (
-    Math.hypot(e.x - player.x, e.z - player.z) < 2 ||
-    glow(e.R, e.x + e.rig.N[0] * 0.5, e.z + e.rig.N[2] * 0.5) > 0.12 ||
-    beam(e.x + e.rig.N[0] * 0.4, e.y + (e.up ? 1.2 : 1.4) * e.rig.N[1], e.z + e.rig.N[2] * 0.4) > 0.15
-  );
-} // you can't scare off what you can't make out
-export const eyed = (x, y, z) => {
-  if (!net.own) return inView(x, y, z);
-  const dx = x - player.x,
-    dy = y - player.y - player.eye,
-    dz = z - player.z,
-    d = Math.hypot(dx, dy, dz) || 1,
-    c = Math.cos(player.pitch);
-  return (
-    d < 45 && (-dx * Math.sin(player.yaw) * c + dy * Math.sin(player.pitch) - dz * Math.cos(player.yaw) * c) / d > 0.66
-  );
-};
-export function seenBy(e) {
-  if ((!net.own && !vis.has(e.R.id)) || !visibleTo(e)) return false;
-  if (e.on || e.climb) {
-    const n = e.rig.N,
-      x = e.x + n[0] * 0.45,
-      y = e.y + n[1] * 0.45,
-      z = e.z + n[2] * 0.45;
-    return eyed(x, y, z) && los(player.R, player.x, player.y + player.eye, player.z, x, y, z);
-  }
-  for (const h of [1.5, 0.8])
-    if (eyed(e.x, e.y + h, e.z) && los(player.R, player.x, player.y + player.eye, player.z, e.x, e.y + h, e.z))
-      return true;
-  return false;
-}
 export function hideFrom(e) {
   const f = flood(e.R, e.x, e.z, 34, 0.6);
   let b = null,
@@ -61,8 +32,6 @@ export function hideFrom(e) {
   }
   return b ? { x: b.x, y: floorY(b, b.x, b.z), z: b.z, R: b } : null;
 }
-// Somewhere dark, just inside a doorway or a crawl hole that you have used and may use again
-export const walked = [];
 export function ambush(e) {
   const f = flood(e.R, e.x, e.z, 32, 0.6),
     been = new Set(walked),

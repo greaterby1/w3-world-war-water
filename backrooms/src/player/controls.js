@@ -5,32 +5,15 @@ import { game } from '../app/state.js';
 import { $, TOUCH, clamp, save, store } from '../app/save.js';
 import { renderer } from '../render/renderer.js';
 import { viewfinder } from '../render/frame.js';
-import { player } from './player.js';
+import { player, keys } from '../live/here.js';
 import { top } from '../live/collision.js';
 import { flash } from '../creatures/senses.js';
-import {
-  act,
-  bookOn,
-  chatOpen,
-  cut,
-  film,
-  gate,
-  mapOn,
-  moves,
-  net,
-  netUI,
-  raise,
-  say,
-  shop,
-  showBook,
-  showMap,
-  stuckUI,
-  talk,
-  talkOn,
-  use,
-  worldUI,
-  zoom,
-} from '../game.js';
+import { act, use } from './actions.js';
+import { bookOn, chatOpen, mapOn, netUI, showBook, showMap, stuckUI, talk, talkOn, worldUI } from '../game.js';
+import { cut, film, raise, zoom } from './camera.js';
+import { gate } from '../camp/places.js';
+import { net, shop, moves } from '../app/kit.js';
+import { say } from '../ui/say.js';
 
 // ---- input
 // nobody is ever to be wedged in a crawl space for good. Push for a second without getting anywhere and you make yourself smaller, and find the way through
@@ -84,7 +67,6 @@ export const hop = () => {
     if (player.run) moves.early();
   }
 }; // a small one: enough to get over a kerb or off a corner
-export const keys = {};
 export let joy = null,
   lookT = null,
   crT = 0;

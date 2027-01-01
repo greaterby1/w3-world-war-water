@@ -1,11 +1,10 @@
 // The world: rooms made when asked for, and what has been changed in them.
 import { hash, rng } from '../../core/rng.js';
-import { floorOf } from '../build.js';
+import { floorOf } from '../build/outline.js';
 import { furnish, LABY } from '../lab.js';
 import { S, LV } from '../../core/size.js';
 import { genChunk } from './chunk.js';
-import { holed } from './dress.js';
-import { ceilY, floorY, inside } from './measure.js';
+import { holed, ceilY, floorY, inside } from './measure.js';
 import { power } from './fittings.js';
 
 // Between glances the building edits itself: n small changes, always the same ones for the same n.

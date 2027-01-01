@@ -7,25 +7,25 @@ import { game } from '../app/state.js';
 import { $, clamp, save, store } from '../app/save.js';
 import { camera, renderer } from '../render/renderer.js';
 import { fovNow, viewfinder } from '../render/frame.js';
-import { player } from './player.js';
+import { player, ents } from '../live/here.js';
 import { los } from '../render/visibility.js';
-import { ents, glow } from '../creatures/senses.js';
-import { visibleTo } from '../creatures/stalker.js';
-import { NAME } from '../creatures/factions.js';
-import { centi, mass, reachOne } from '../creatures/giants.js';
-import { note } from '../director/director.js';
-import { say } from '../camp/arrival.js';
-import { NOTES, showBook } from '../ui/notebook.js';
-import { carry, showMap } from '../game.js';
+import { glow } from '../creatures/senses.js';
+import { visibleTo } from '../creatures/seen.js';
+import { NAME, PERSON, SMILER } from '../creatures/kinds.js';
+import { centi, mass, reachOne, carry } from '../app/kit.js';
+import { note } from '../app/log.js';
+import { say } from '../ui/say.js';
+import { NOTES } from '../ui/papers.js';
+import { lower, lowers } from './inhand.js';
 
 // ---- the camera
+lowers('camera', () => viewfinder.up && raise(false));
 export function raise(v = !viewfinder.up) {
   if (v === viewfinder.up || (v && (!player.alive || player.grab || game.wait))) return;
   if (v && carry.held) carry.drop(1);
   viewfinder.up = v;
   if (v) {
-    showMap(false);
-    showBook(false);
+    lower('map', 'book');
     viewfinder.zt = 1;
   } else {
     cut();
@@ -49,7 +49,7 @@ export function framed() {
     ky = f.h / innerHeight,
     t = Math.tan((camera.fov * Math.PI) / 360) * ky;
   for (const e of ents) {
-    if (e.kind === 10 || !e.m.visible) continue;
+    if (e.kind === PERSON || !e.m.visible) continue;
     const h = e.rig.head || [e.x, e.y + 1, e.z],
       c = [(h[0] + e.x) / 2, (h[1] + e.y) / 2, (h[2] + e.z) / 2];
     iv.set(...c).project(camera);
@@ -67,7 +67,7 @@ export function framed() {
       )
     )
       continue;
-    if (e.kind !== 6 && !visibleTo(e) && glow(e.R, e.x, e.z) < 0.05) {
+    if (e.kind !== SMILER && !visibleTo(e) && glow(e.R, e.x, e.z) < 0.05) {
       viewfinder.dim = true;
       continue;
     }

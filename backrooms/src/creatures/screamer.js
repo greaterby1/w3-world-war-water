@@ -1,20 +1,26 @@
 // What the screamer does.
-import { HURTS } from '../player/fight.js';
+import { HURTS, CALM } from './kinds.js';
 import * as sound from '../sound/audio.js';
 import { game } from '../app/state.js';
 import { clamp } from '../app/save.js';
 import { camera, uniforms } from '../render/renderer.js';
 import { mFin } from '../render/frame.js';
-import { bodies, leaks, loaded } from '../live/streaming.js';
-import { player } from '../player/player.js';
+import { bodies, leaks, loaded, ents, vis, player, tagv } from '../live/here.js';
 import { hear } from '../live/distances.js';
 import { top } from '../live/collision.js';
-import { vis } from '../render/visibility.js';
-import { ents, senses } from './senses.js';
+import { senses } from './senses.js';
 import { clearSpot, touch } from './pathing.js';
 import { Ent } from './ent.js';
-import { out } from './spawning.js';
-import { CALM, holding, kc, lose, loud, net, note, pick, run, runStep, stats, struck, tagv, wrap } from '../game.js';
+import { out } from '../live/outside.js';
+import { holding } from './holds.js';
+import { lose, struck } from './blows.js';
+import { loud } from '../game.js';
+import { runStep, run } from './run.js';
+import { net } from '../app/kit.js';
+import { kc } from '../player/view.js';
+import { note, stats } from '../app/log.js';
+import { pick } from '../live/chance.js';
+import { wrap } from '../core/math.js';
 
 const PULSE = 0.44,
   SHRIEK = 3.96,

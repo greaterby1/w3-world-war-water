@@ -1,9 +1,9 @@
 // Money, what it buys, and using it. The camp pays for rooms and for finished jobs, and sells from a shelf by the wall.
 import * as THREE from 'three';
-import { inside, floorY, ceilY } from '../world/gen.js';
+import { inside, floorY, ceilY } from '../world/gen/measure.js';
 import { occluders } from '../light/trace.js';
-const r2 = v => Math.round(v * 100) / 100,
-  HELD = 20,
+import { cents } from '../core/math.js';
+const HELD = 20,
   WORK = 14,
   REACH = 5.3,
   MOST = 9,
@@ -565,7 +565,7 @@ export function makeShop(X) {
     X.slide(b, fx * 0.95, fz * 0.95, 0.3, 1.75, 0.6, 1.95);
     if (Math.hypot(b.x - P.x, b.z - P.z) < 0.5) return X.say('There is no room for it there.', 1800);
     take('lure');
-    const c = [b.R.id, r2(b.x), r2(b.z), r2(P.yaw + Math.PI)];
+    const c = [b.R.id, cents(b.x), cents(b.z), cents(P.yaw + Math.PI)];
     prop(c);
     X.net().kit(['c', c]);
     X.say('It is talking. Do not be here when they come.', 3400);
@@ -595,7 +595,7 @@ export function makeShop(X) {
   function strike(q, dx, dz) {
     if (q.f) return;
     topple(q, dx, dz);
-    X.net().kit(['C', CID(q.c), r2(dx), r2(dz)]);
+    X.net().kit(['C', CID(q.c), cents(dx), cents(dz)]);
   }
   function topple(q, dx, dz) {
     q.f = 0.001;
@@ -792,7 +792,7 @@ export function makeShop(X) {
     X.slide(b, fx * 0.8, fz * 0.8, 0.3, 1.3, 0.6, 1.95);
     if (b.R !== P.R || Math.hypot(b.x - P.x, b.z - P.z) < 0.45) return X.say('There is no room for it there.', 1800);
     take('dev');
-    const d = [j.rid, r2(b.x), r2(b.z), r2(P.yaw + Math.PI)];
+    const d = [j.rid, cents(b.x), cents(b.z), cents(P.yaw + Math.PI)];
     set(d);
     X.net().kit(['d', d]);
     X.say('It is working. It is loud. Give it a quarter of a minute.', 4200);

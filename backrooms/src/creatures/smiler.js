@@ -1,17 +1,16 @@
 // What the smiler does.
 import * as sound from '../sound/audio.js';
 import { clamp } from '../app/save.js';
-import { player } from '../player/player.js';
+import { player, vis, torch } from '../live/here.js';
 import { hear } from '../live/distances.js';
-import { los, vis } from '../render/visibility.js';
-import { facing, glow, senses, torch } from './senses.js';
+import { los } from '../render/visibility.js';
+import { facing, glow, senses } from './senses.js';
 import { touch } from './pathing.js';
-import { nav } from './navigate.js';
-import { stroll } from './hider.js';
+import { nav, stroll } from './navigate.js';
 import { grab } from './blows.js';
 import { holding } from './holds.js';
-import { SPD } from './factions.js';
-import { note } from '../game.js';
+import { SPD } from './kinds.js';
+import { note } from '../app/log.js';
 
 export function tickSmile(e, dt) {
   // only the dark holds it up. It cannot follow you into the light

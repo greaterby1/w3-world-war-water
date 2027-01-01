@@ -1,11 +1,10 @@
 // How the room you are in sounds.
-import { ceilY } from '../world/gen.js';
+import { ceilY } from '../world/gen/measure.js';
 import { M } from '../world/props.js';
 import * as sound from './audio.js';
 import { game } from '../app/state.js';
 import { clamp } from '../app/save.js';
-import { doors, loaded } from '../live/streaming.js';
-import { player } from '../player/player.js';
+import { doors, loaded, player } from '../live/here.js';
 import { silence } from '../director/director.js';
 
 // how much each material soaks up, at low, middle and high pitch

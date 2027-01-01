@@ -1,7 +1,6 @@
 // What you are pointing at.
-import { doors } from '../live/streaming.js';
-import { player } from './player.js';
-import { carry } from '../game.js';
+import { doors, player } from '../live/here.js';
+import { carry } from '../app/kit.js';
 
 export function aimed() {
   let b = null,

@@ -1,7 +1,6 @@
 // The camp.
 import { M } from '../props.js';
-import { H1 } from './lattice.js';
-import { ceilY, floorY, inside } from './measure.js';
+import { H1, ceilY, floorY, inside } from './measure.js';
 
 export function clearStairs(R) {
   if (!R.foot.length) return;

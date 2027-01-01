@@ -6,19 +6,15 @@ import * as sound from '../sound/audio.js';
 import { game } from '../app/state.js';
 import { $, clamp, save, world } from '../app/save.js';
 import { camera, uniforms } from '../render/renderer.js';
-import { bodies, lerp, loaded } from '../live/streaming.js';
-import { player } from '../player/player.js';
+import { bodies, loaded, torch, player } from '../live/here.js';
+import { lerp } from '../core/math.js';
 import { DR, hear, lookup } from '../live/distances.js';
 import { lampsAt } from '../render/lamps.js';
 import { los } from '../render/visibility.js';
-import { V, net } from '../game.js';
+import { V } from '../player/view.js';
+import { net } from '../app/kit.js';
+import { SMILER } from './kinds.js';
 
-// ---- inhabitants
-export const ents = [],
-  spent = new Set();
-
-// ---- the flashlight, and who can see what by it
-export const torch = { on: false, yaw: 0, pitch: 0, k: 0, d: 5 };
 export function flash() {
   if (!player.alive || (player.hid && !torch.on)) return;
   torch.on = !torch.on;
@@ -145,7 +141,7 @@ export function glow(R, x, z) {
 export let gV = 1;
 export function sight(e) {
   // how far off this one could make you out right now
-  if (e.kind === 6) return player.under && player.still > 0.4 ? 3.5 : 26; // the dark is no trouble to a smiler
+  if (e.kind === SMILER) return player.under && player.still > 0.4 ? 3.5 : 26; // the dark is no trouble to a smiler
   if (game.gT !== uniforms.uT.value) {
     game.gT = uniforms.uT.value;
     gV = glow(player.R, player.x, player.z);

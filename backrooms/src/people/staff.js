@@ -2,13 +2,11 @@
 import * as sound from '../sound/audio.js';
 import { clamp, world } from '../app/save.js';
 import { uniforms } from '../render/renderer.js';
-import { bodies, loaded } from '../live/streaming.js';
-import { player } from '../player/player.js';
+import { bodies, loaded, ents, player } from '../live/here.js';
 import { hear } from '../live/distances.js';
-import { ents } from '../creatures/senses.js';
-import { GS, folk } from '../creatures/pathing.js';
+import { GS, folk } from '../creatures/ground.js';
 import { Ent } from '../creatures/ent.js';
-import { pick } from '../game.js';
+import { pick } from '../live/chance.js';
 
 // ---- the people at the door. They read their instruments. They have been told not to get attached
 export let staff = [];

@@ -1,7 +1,8 @@
 // Now and then a room has one thing in it that is worth stopping for. A light, and something in the light. Few parts, one or two lamps, and never the same way twice.
 import { rng, hash } from '../core/rng.js';
 import { M } from './props.js';
-import { B, DARK, STEEL, struct } from './style.js';
+import { B, struct } from './hang.js';
+import { DARK, STEEL } from './style.js';
 const glow = (R, x, y, z, L, h = 0.16) => R.lights.push({ x, y, z, pt: 1, ux: 1, uz: 0, hl: h, hw: h, v: 1, L });
 const SHOW = {
   home: ['telly', 'supper', 'supper', 'crib'],

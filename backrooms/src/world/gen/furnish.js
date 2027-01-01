@@ -2,13 +2,12 @@
 import { hash, rng, noise } from '../../core/rng.js';
 import { FOOT, M } from '../props.js';
 import { bulkheads, scene } from '../scenes.js';
-import { scatter, loose, wrong, wrongAt } from '../items.js';
+import { scatter, loose } from '../items/scatter.js';
+import { wrong, wrongAt } from '../items/wrong.js';
 import { shop } from '../shop.js';
-import { along, joined, lobby, zone, columns, furnish as fitOut, islands, lampsDown } from '../style.js';
-import { H1 } from './lattice.js';
-import { extent } from './chunk.js';
-import { holed } from './dress.js';
-import { ceilY, floorY, inside } from './measure.js';
+import { along } from '../hang.js';
+import { joined, lobby, zone, columns, furnish as fitOut, islands, lampsDown } from '../style.js';
+import { H1, ceilY, floorY, inside, extent, holed } from './measure.js';
 import { PAL } from './looks.js';
 import { camp } from './camp.js';
 import { partitions } from './partitions.js';

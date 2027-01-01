@@ -1,17 +1,18 @@
 // What the hider does.
-import { floorY } from '../world/gen.js';
+import { floorY } from '../world/gen/measure.js';
 import * as sound from '../sound/audio.js';
-import { clamp, world } from '../app/save.js';
-import { shut } from '../live/streaming.js';
-import { player } from '../player/player.js';
+import { clamp } from '../app/save.js';
+import { player, torch } from '../live/here.js';
 import { hear } from '../live/distances.js';
 import { los } from '../render/visibility.js';
-import { VIEW, glow, listen, noise, sight, torch } from './senses.js';
+import { VIEW, listen, noise, sight } from './senses.js';
 import { touch } from './pathing.js';
-import { out } from './spawning.js';
-import { comeDown, goPerch, nav, perch } from './navigate.js';
+import { comeDown, goPerch, nav, perch, stroll } from './navigate.js';
 import { hideFrom, lieIn } from './stalker.js';
-import { HOSTILE, RAIN, grab, holding, net, note, pick } from '../game.js';
+import { grab } from './blows.js';
+import { holding } from './holds.js';
+import { net } from '../app/kit.js';
+import { note } from '../app/log.js';
 
 export function tickLost(e, dt) {
   // Far off it wanders. Nearer, it hides. If it sees you it comes, but mostly it listens.
@@ -233,37 +234,4 @@ export function tickLost(e, dt) {
       e.t = 1;
     }
   }
-}
-export function stroll(e, v, dt, h, w = 0.5) {
-  // from room to room, for no reason anyone will find out
-  if (!e.to || e.t > 26 || nav(e, e.to, v, dt, 0.24, h, w)) {
-    e.sp = 0;
-    e.moved = 0;
-    if (e.t > 0) {
-      const o = e.R.opens
-        .filter(q => q.pass && q.h > h && !shut(q) && q.base <= e.R.base + 1 && !q.stair)
-        .map(q => world.other(e.R, q))
-        .filter(
-          q =>
-            q &&
-            !q.way &&
-            !q.foot.length &&
-            !(q.hm && HOSTILE(e.kind) && !RAIN(e.kind)) &&
-            !(e.dim && glow(q, q.x, q.z) > 0.3),
-        );
-      const hs = HOSTILE(e.kind) && o.length && out(e.R) < 7,
-        q = hs ? o.reduce((a, b) => (out(b) + Math.random() * 0.5 > out(a) + 0.25 ? b : a)) : o.length ? pick(o) : e.R;
-      /* nothing settles near the camp */ e.to = { x: q.x, z: q.z, y: floorY(q, q.x, q.z), R: q };
-      e.t = -2 - Math.random() * 6;
-    }
-  }
-  e.sp = e.moved / dt;
-  if (e.sp < 0.02) {
-    e.jam = (e.jam || 0) + dt;
-    if (e.jam > 9) {
-      e.jam = 0;
-      e.to = null;
-      e.t = 1;
-    }
-  } else e.jam = 0;
 }

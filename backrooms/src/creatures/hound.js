@@ -1,16 +1,15 @@
 // What the hound does.
 import * as sound from '../sound/audio.js';
 import { clamp } from '../app/save.js';
-import { player } from '../player/player.js';
+import { player } from '../live/here.js';
 import { hear } from '../live/distances.js';
 import { slide } from '../live/collision.js';
 import { beam, senses } from './senses.js';
 import { touch } from './pathing.js';
-import { nav } from './navigate.js';
-import { stroll } from './hider.js';
+import { nav, stroll } from './navigate.js';
 import { grab } from './blows.js';
 import { holding } from './holds.js';
-import { note } from '../game.js';
+import { note } from '../app/log.js';
 
 export function tickHound(e, dt) {
   e.door(dt); // fast, low, fits through the small doors. It does not like a light in its eyes, for a while

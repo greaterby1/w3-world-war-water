@@ -1,10 +1,8 @@
 // What the centipede is made of.
 import * as THREE from 'three';
+import { clamp, lerp, speck, step, bell } from '../core/math.js';
 
-export const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
-  lerp = (a, b, t) => a + (b - a) * t;
-export const CENTI = 14,
-  REACH = 12; // from the ceiling to the floor. In a room taller than this even it can't get to you
+export const REACH = 12; // from the ceiling to the floor. In a room taller than this even it can't get to you
 export const N = 52,
   PITCH = 0.375,
   NECK = 0.62,
@@ -106,22 +104,22 @@ function skull() {
       sr = (Math.sqrt(ex * ex * 0.92 + ey * ey * 1.25) / big) * (1 + 0.05 * n),
       front = st(0.3, 0.55, z),
       soc = (1 - st(0.62, 1.0, sr)) * front,
-      rim = bell2(sr - 1.12, 0.2) * front,
+      rim = bell(sr - 1.12, 0.2) * front,
       nx = Math.max(0, a - 0.035 - Math.max(0, 0.24 - y) * 0.34),
       ns = Math.sqrt(nx * nx * 5 + (y - 0.08) ** 2 * 0.9) / 0.16,
-      nose = (1 - st(0.55, 1.0, ns)) * st(0.6, 0.85, z) * (1 - 0.55 * bell2(x, 0.022)),
+      nose = (1 - st(0.55, 1.0, ns)) * st(0.6, 0.85, z) * (1 - 0.55 * bell(x, 0.022)),
       brow = b(a, y, z, 0.44, 0.68, 0.62, 0.24),
       cheek = b(a, y, z, 0.84, -0.1, 0.56, 0.24),
       under = b(a, y, z, 0.6, -0.42, 0.7, 0.22),
       temple = b(a, y, z, 0.97, 0.3, 0.26, 0.34),
       crest = Math.exp(-((x / 0.06) ** 2)) * Math.max(0, y) * st(0.55, 0.2, z),
-      sut = bell2(z + 0.1 + 0.05 * Math.sin(x * 34) + 0.02 * Math.sin(x * 71), 0.022) * Math.max(0, y);
+      sut = bell(z + 0.1 + 0.05 * Math.sin(x * 34) + 0.02 * Math.sin(x * 71), 0.022) * Math.max(0, y);
     const hx = x + 0.44,
       hy = y - 0.78,
       hz = z + 0.1,
       hr = Math.sqrt(hx * hx + hy * hy * 0.6 + hz * hz * 0.55) / (0.27 + 0.05 * Math.sin(Math.atan2(hz, hx) * 5)),
       hole = 1 - st(0.8, 1.0, hr),
-      dent = bell2(hr - 1.15, 0.3) * st(0, 0.4, y);
+      dent = bell(hr - 1.15, 0.3) * st(0, 0.4, y);
     const f = 1 + n * 0.016 + rim * 0.035 + crest * 0.05 - dent * 0.05 - sut * 0.02 - under * 0.1;
     X = X * f + sd * (cheek * 0.03 - temple * 0.034 - soc * 0.01);
     Y = Y * f + brow * 0.026 - (sd < 0 ? 0.01 * st(0, 1, z) : 0);
@@ -135,11 +133,11 @@ function skull() {
       grime = clamp(
         0.35 * temple +
           0.5 * under +
-          0.45 * bell2(sr - 1.05, 0.35) * front +
+          0.45 * bell(sr - 1.05, 0.35) * front +
           0.6 * dent +
           0.4 * sut +
           0.6 * Math.max(0, n) +
-          0.25 * bell2(ns - 1.1, 0.5) * st(0.6, 0.85, z) +
+          0.25 * bell(ns - 1.1, 0.5) * st(0.6, 0.85, z) +
           0.35 * st(0.1, -0.7, y) +
           0.4 * st(-0.3, -0.9, z),
         0,
@@ -155,11 +153,7 @@ function skull() {
   g.setAttribute('color', new THREE.BufferAttribute(col, 4));
   return g;
 }
-export const rnd = (i, k) => {
-  const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
-  return v - Math.floor(v);
-}; // the same injuries every time. It is one animal
-const bell2 = (x, w) => Math.exp(-(x * x) / (w * w));
+// the same injuries every time. It is one animal
 // what each piece is made of, for the shader: 1 armour, 2 wet flesh, 3 bone and teeth, 4 leg, 5 eye, 6 drool, 7 black
 export const ARM = 1,
   WET = 2,
@@ -231,12 +225,7 @@ function loft(rows, sides, f) {
   return g;
 }
 const sd3 = s => (s > 0 ? 0.112 : 0.122);
-const sst = (a, b, x) => {
-    const t = clamp((x - a) / (b - a), 0, 1);
-    return t * t * (3 - 2 * t);
-  },
-  mixc = (a, b, t) => a.map((q, i) => q + (b[i] - q) * t),
-  bell = (x, w) => Math.exp(-(x * x) / (w * w));
+const mixc = (a, b, t) => a.map((q, i) => q + (b[i] - q) * t);
 export let shapes = null;
 export function build() {
   const I4 = mat(0, 0, 0),
@@ -250,15 +239,15 @@ export function build() {
   function seg(sd, base, rim, bare) {
     // one length of it: a roof of armour, folded skin down each side, and a ribbed belly plate
     const warts = Array.from({ length: 34 }, (_, i) => [
-        (rnd(i, sd) * 2 - 1) * 1.55,
-        0.16 + 0.74 * rnd(i, sd + 1),
-        0.5 + rnd(i, sd + 2),
+        (speck(i, sd) * 2 - 1) * 1.55,
+        0.16 + 0.74 * speck(i, sd + 1),
+        0.5 + speck(i, sd + 2),
       ]),
       F = (u, a) => {
         // u runs from the front edge to the back lip. a is 0 at the spine
         const A = Math.abs(a),
-          top = 1 - sst(1.6, 1.72, A),
-          bel = sst(2.22, 2.34, A),
+          top = 1 - step(1.6, 1.72, A),
+          bel = step(2.22, 2.34, A),
           side = (1 - top) * (1 - bel),
           ca = Math.cos(a),
           sa = Math.sin(a),
@@ -267,15 +256,15 @@ export function build() {
           y = (ca > 0 ? 0.172 : 0.15) * sq(ca, 0.86),
           z = 0.235 - u * 0.5,
           d = 0;
-        const lip = sst(0.72, 0.94, u),
-          end = sst(0.95, 1, u),
-          fr = 1 - sst(0, 0.16, u);
+        const lip = step(0.72, 0.94, u),
+          end = step(0.95, 1, u),
+          fr = 1 - step(0, 0.16, u);
         if (top > 0) {
           d += top * (0.016 + 0.03 * lip - 0.014 * fr);
           d -= top * 0.013 * (bell(A - 0.56, 0.045) + 0.8 * bell(u - 0.24, 0.035) * (A < 1.4 ? 1 : 0));
           d += top * 0.014 * bell(a, 0.1);
           d += top * 0.016 * bell(A - 1.52, 0.09);
-          d += top * 0.004 * Math.sin(A * 21 + Math.sin(u * 9) * 1.5) * sst(0.5, 0.9, u);
+          d += top * 0.004 * Math.sin(A * 21 + Math.sin(u * 9) * 1.5) * step(0.5, 0.9, u);
           for (const [wa, wu, ws] of warts) {
             const q = (a - wa) ** 2 * 60 + (u - wu) ** 2 * 260;
             if (q < 5) d += top * 0.009 * ws * Math.exp(-q);
@@ -313,7 +302,7 @@ export function build() {
           ),
           bel,
         );
-        const ao = lerp(0.16, 1, sst(0.02, 0.34, u)) * (1 - 0.55 * side) * (1 - 0.75 * end);
+        const ao = lerp(0.16, 1, step(0.02, 0.34, u)) * (1 - 0.55 * side) * (1 - 0.75 * end);
         return { p: [x, y, z], c: c.map(q => q * ao), k: side > 0.5 || !k ? WET : ARM };
       };
     const P = [[loft(19, 54, F), I4]];
@@ -334,27 +323,27 @@ export function build() {
       for (let i = 0; i < 7; i++)
         P.push(
           spike(
-            s * (0.292 + 0.008 * rnd(i, sd)),
-            0.045 + 0.02 * rnd(i, sd + 5),
+            s * (0.292 + 0.008 * speck(i, sd)),
+            0.045 + 0.02 * speck(i, sd + 5),
             0.14 - i * 0.055,
             0.0035,
-            0.05 + 0.05 * rnd(i, sd + 6),
-            -1.2 - rnd(i, sd + 7),
-            s * (-1 - 0.5 * rnd(i, sd + 8)),
+            0.05 + 0.05 * speck(i, sd + 6),
+            -1.2 - speck(i, sd + 7),
+            s * (-1 - 0.5 * speck(i, sd + 8)),
             HORN,
           ),
         );
     }
     for (let i = 0; i < 6; i++)
       if (!bare) {
-        const a = -1.15 + i * 0.46 + 0.1 * rnd(i, sd);
+        const a = -1.15 + i * 0.46 + 0.1 * speck(i, sd);
         P.push(
           spike(
             0.3 * Math.sin(a) * 0.95,
             0.205 * Math.cos(a),
             -0.235,
             0.012,
-            0.05 + 0.03 * rnd(i, sd + 9),
+            0.05 + 0.03 * speck(i, sd + 9),
             -1.75,
             -a * 0.5,
           ),
@@ -397,11 +386,11 @@ export function build() {
       let q = r(u);
       q *= 1 + 0.1 * Math.cos(a * 2) + 0.05 * Math.cos(a * 5 + u * 3);
       const jt = claw ? bell(u - 0.52, 0.025) + bell(u, 0.05) : bell(u, 0.05) + bell(u - 0.97, 0.04),
-        tip = claw ? sst(0.78, 0.96, u) : 0;
+        tip = claw ? step(0.78, 0.96, u) : 0;
       let c = mixc([0.34, 0.2, 0.072], [0.105, 0.04, 0.018], clamp(jt * 0.9 + tip + 0.35 * bell(u - 0.28, 0.1), 0, 1));
       c = mixc(c, [0.03, 0.012, 0.008], tip * 0.8);
       return {
-        p: [q * Math.sin(a) + (claw ? 0.03 * sst(0.5, 1, u) ** 2 : 0), u, q * Math.cos(a)],
+        p: [q * Math.sin(a) + (claw ? 0.03 * step(0.5, 1, u) ** 2 : 0), u, q * Math.cos(a)],
         c: c.map(v => v * (1 - 0.45 * bell(u, 0.06))),
         k: LEG,
       };
@@ -417,10 +406,10 @@ export function build() {
       u =>
         0.03 +
         0.026 * bell(u - 0.22, 0.24) -
-        0.01 * sst(0.3, 0.8, u) +
+        0.01 * step(0.3, 0.8, u) +
         0.02 * bell(u - 0.97, 0.05) +
         0.01 * bell(u - 0.03, 0.04) -
-        0.034 * sst(0.985, 1, u),
+        0.034 * step(0.985, 1, u),
       [
         [0.35, 2.6, 0.07],
         [0.55, -2.7, 0.06],
@@ -431,7 +420,7 @@ export function build() {
     ),
     lo = limb(
       u =>
-        (0.026 + 0.01 * bell(u - 0.14, 0.16)) * (1 - 0.62 * sst(0.18, 0.55, u)) * (1 - 0.93 * sst(0.56, 1, u)) +
+        (0.026 + 0.01 * bell(u - 0.14, 0.16)) * (1 - 0.62 * step(0.18, 0.55, u)) * (1 - 0.93 * step(0.56, 1, u)) +
         0.012 * bell(u - 0.52, 0.028) +
         0.01 * bell(u - 0.02, 0.03),
       [
@@ -588,7 +577,7 @@ export function build() {
         [0.3, 0.055, 0.045],
         WET,
       ]); // what still holds the jaw on
-    const hk = (x, y, z) => mixc([0.26, 0.075, 0.028], [0.03, 0.012, 0.008], sst(0.3, 0.72, z));
+    const hk = (x, y, z) => mixc([0.26, 0.075, 0.028], [0.03, 0.012, 0.008], step(0.3, 0.72, z));
     if (s < 0)
       P.push(
         [
@@ -639,8 +628,8 @@ export function build() {
     P.push([new THREE.SphereGeometry(0.044, 12, 9), mat(s * 0.13, 0.165, 0.27), HORN, LEG]);
     for (let i = 0; i < 10; i++) {
       const u = (i + 0.5) / 10,
-        L = (i === 2 ? 0.125 : i === 0 ? 0.07 : 0.088 - i * 0.004) * (0.85 + 0.3 * rnd(i, 40 + s)),
-        lean = 0.16 * (rnd(i, 50 + s) - 0.5);
+        L = (i === 2 ? 0.125 : i === 0 ? 0.07 : 0.088 - i * 0.004) * (0.85 + 0.3 * speck(i, 40 + s)),
+        lean = 0.16 * (speck(i, 50 + s) - 0.5);
       const [x, z] = arc(u * s);
       if (!(s < 0 ? i === 1 || i === 5 : i === 4))
         P.push([hook(L, 0.0155), mat(x, -0.052, z, 1, 1, 1, 0.05 + lean, -u * s * 1.3, lean), TOOTH, OLD, tooth]);

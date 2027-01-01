@@ -2,15 +2,6 @@
 
 // Anatomy. Bodies here are carved from cross-sections (chest, waist, calf, skull) set on a standing skeleton,
 // then ruined in whatever way each one was ruined. Everything is a signed distance, meshed once by body.js.
-export const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k],
-  sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
-  dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
-  len = a => Math.hypot(a[0], a[1], a[2]);
-export const nrm = a => {
-    const l = len(a) || 1;
-    return [a[0] / l, a[1] / l, a[2] / l];
-  },
-  cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 // hip, sh: joint heights. w, hw: how far out the shoulders and hips are. z: stoop. n: where the skull sits on the neck
 export const FOLK = {
   1: { hip: 0.95, sh: 1.46, w: 0.176, hw: 0.09, z: 0, n: 1.605, arm: [0.36, 0.36, 0.1], foot: 1 },

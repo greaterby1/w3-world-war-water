@@ -28,5 +28,34 @@ for (const dir of PURE)
     if (BROWSER.test(code)) say(f, 'touches the browser: ' + code.match(BROWSER)[0]);
     if (CHANCE.test(code)) say(f, 'is not the same every time: ' + code.match(CHANCE)[0]);
   }
+// Some files still call each other in a ring. A list (a file of `export * from`, like game.js or world/gen.js) says in what order a ring
+// starts. Coming into a ring from outside anywhere but through its list starts it in the wrong order, and the page stays black.
+const every = readdirSync(src, { recursive: true }).filter(f => f.endsWith('.js')),
+  asks = {},
+  listed = {};
+for (const f of every) {
+  const text = readFileSync(join(src, f), 'utf8'),
+    at = p => relative(src, join(src, dirname(f), p));
+  asks[f] = [...text.matchAll(/(?:from|import) '(\.[^']+)'/g)].map(m => at(m[1]));
+  for (const [, p] of text.matchAll(/^export \* from '(\.[^']+)'/gm)) (listed[at(p)] ||= []).push(f);
+}
+const reaches = f => {
+  const seen = new Set(),
+    todo = [...asks[f]];
+  while (todo.length) {
+    const x = todo.pop();
+    if (seen.has(x) || !asks[x]) continue;
+    seen.add(x);
+    todo.push(...asks[x]);
+  }
+  return seen;
+};
+const far = Object.fromEntries(every.map(f => [f, reaches(f)]));
+for (const f of every)
+  for (const to of asks[f])
+    for (const list of listed[to] || [])
+      if (f !== list && far[to]?.has(list) && !far[list].has(f)) say(f, 'has to ask ' + list + ' for what is in ' + to);
+const rings = every.filter(f => far[f].has(f));
+console.log(every.length + ' files, ' + rings.length + ' of them in a ring');
 console.log(bad ? bad + ' to fix' : 'layers are clean');
 process.exitCode = bad ? 1 : 0;

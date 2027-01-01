@@ -1,20 +1,37 @@
 // What a noise does to everything that hears it.
 import { swing } from '../bodies/kill.js';
-import { floorY, ceilY } from '../world/gen.js';
+import { floorY, ceilY } from '../world/gen/measure.js';
 import { clamp, world } from '../app/save.js';
 import { uniforms } from '../render/renderer.js';
-import { player } from '../player/player.js';
+import { player, ents } from '../live/here.js';
 import { flood, hear } from '../live/distances.js';
-import { ents, glow, listen, noise, senses } from './senses.js';
+import { glow, listen, noise, senses } from './senses.js';
 import { clearSpot } from './pathing.js';
 import { nav } from './navigate.js';
 import { bolt } from './screamer.js';
-import { CALM, NAME, NH, NW, SPD, cry } from './factions.js';
+import {
+  CALM,
+  NAME,
+  NH,
+  NW,
+  SPD,
+  HOSTILE,
+  STILL_ONE,
+  PERSON,
+  STALKER,
+  SMILER,
+  TURNED,
+  TANGLE,
+  SWOLLEN,
+  SCREAMER,
+} from './kinds.js';
+import { cry } from './voices.js';
 import { unhand } from './killing.js';
-import { TICK, run } from './minds.js';
-import { centi, reachOne } from './giants.js';
-import { note } from '../director/director.js';
-import { HOSTILE, shop, wrap } from '../game.js';
+import { TICK } from './minds.js';
+import { run } from './run.js';
+import { centi, reachOne, shop } from '../app/kit.js';
+import { note } from '../app/log.js';
+import { wrap } from '../core/math.js';
 
 // ---- something made a noise over there
 export function rout(o, x, z, why) {
@@ -35,7 +52,7 @@ export function rout(o, x, z, why) {
   o.lure = null;
   o.hark = null;
   if (o.load) unhand(o);
-  const st = CALM[o.kind] ?? (o.kind === 1 ? 'pose' : 'wander'),
+  const st = CALM[o.kind] ?? (o.kind === STILL_ONE ? 'pose' : 'wander'),
     R = world.at(x, z, o.y + 0.5) || o.R;
   run(o, R);
   if (!o.way?.length) {
@@ -65,7 +82,7 @@ export function rainCall(x, z, R) {
       e.dead ||
       e.mfl ||
       e.lifted ||
-      e.kind === 10 ||
+      e.kind === PERSON ||
       e.show ||
       own(e.kind) ||
       ['hold', 'melt', 'bolt'].includes(e.st)
@@ -107,11 +124,11 @@ export function loud(x, z, R, far = 34, only) {
       ['hold', 'wake', 'rouse', 'bristle', 'face', 'melt', 'flee'].includes(e.st)
     )
       continue;
-    if (['hunt', 'lunge'].includes(e.st) && (e.kind === 2 ? e.blind : e.lost) < 1.2) continue;
+    if (['hunt', 'lunge'].includes(e.st) && (e.kind === STALKER ? e.blind : e.lost) < 1.2) continue;
     if (
-      (e.kind === 6 && glow(R, c.x, c.z) > 0.4) ||
-      (e.kind === 13 && glow(R, c.x, c.z) > 0.42) ||
-      (e.kind === 12 && R.D !== 'classic')
+      (e.kind === SMILER && glow(R, c.x, c.z) > 0.4) ||
+      (e.kind === TURNED && glow(R, c.x, c.z) > 0.42) ||
+      (e.kind === TANGLE && R.D !== 'classic')
     )
       continue;
     const p = f.get(e.R.id);
@@ -208,7 +225,7 @@ function maul(e, dt) {
   e.moved = 0;
   e.snd?.at(hear(e.x, e.y + 1, e.z, e.R));
   g.look = [b.x, b.y + 1.5, b.z];
-  g.yaw += wrap(Math.atan2(-fx, -fz) - g.yaw) * Math.min(1, dt * (e.kind === 8 ? 1.5 : 6));
+  g.yaw += wrap(Math.atan2(-fx, -fz) - g.yaw) * Math.min(1, dt * (e.kind === SWOLLEN ? 1.5 : 6));
   const s = e.bt - 0.45;
   if (s > 0 && s < 0.75) {
     const q = (g.act = swing(e.kind, s, { x: b.x, y: b.y, z: b.z, eye: 1.6 }, fx, fz));
@@ -244,21 +261,21 @@ export function lured(e, dt) {
       g.reach = 0;
       g.look = null;
       e.st = CALM[e.kind] ?? 'wander';
-      if (e.kind === 0) {
+      if (e.kind === SCREAMER) {
         e.st = 'search';
         e.srch = 3;
       }
-      if (e.kind === 2) e.mem = { x: e.x, y: e.y, z: e.z, R: e.R };
+      if (e.kind === STALKER) e.mem = { x: e.x, y: e.y, z: e.z, R: e.R };
     };
   if (senses(e, 1)) {
     const st = e.st;
     done();
-    if (e.kind === 0 && st === 'wait') {
+    if (e.kind === SCREAMER && st === 'wait') {
       e.st = 'wait';
     }
     e.last = { x: player.x, y: player.y, z: player.z, R: player.R };
     e.lost = 0;
-    if (e.kind === 2) e.mem = e.last;
+    if (e.kind === STALKER) e.mem = e.last;
     return false;
   } // that was you
   if (l.w <= 0 && maul(e, dt)) return true;
@@ -293,7 +310,7 @@ export function lured(e, dt) {
     g.low = 0;
     g.face = 0;
   }
-  if (e.kind === 2) {
+  if (e.kind === STALKER) {
     if (!e.climb) {
       const h = Math.min(e.door(dt), ceilY(e.R, e.x, e.z) - e.y);
       g.fold += (clamp((2.42 - h) / 1.71, 0.06, 1) - g.fold) * Math.min(1, dt * 8);
@@ -308,7 +325,7 @@ export function lured(e, dt) {
   }
   if (!l.at) {
     const was = { x: e.x, y: e.y, z: e.z, R: e.R },
-      dim = e.kind === 6 ? 0.4 : e.kind === 13 ? 0.42 : 9;
+      dim = e.kind === SMILER ? 0.4 : e.kind === TURNED ? 0.42 : 9;
     g.look = [l.x, l.y + 0.6, l.z];
     if (
       nav(e, l, SPD[e.kind] * (l.v || 0.55), dt, 0.26, NH[e.kind], NW[e.kind]) ||
@@ -317,7 +334,7 @@ export function lured(e, dt) {
       l.at = 0.001;
     if (
       (glow(e.R, e.x, e.z) > dim && glow(was.R, was.x, was.z) <= dim) ||
-      (e.kind === 12 && e.R.D !== 'classic' && was.R.D === 'classic')
+      (e.kind === TANGLE && e.R.D !== 'classic' && was.R.D === 'classic')
     ) {
       Object.assign(e, was);
       e.moved = 0;

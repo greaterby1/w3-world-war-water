@@ -1,9 +1,10 @@
 // A body that moves.
 import { vaultPose } from '../stunt.js';
 import { hinge } from '../person.js';
-import { FOLK } from '../sculpt.js';
+import { FOLK } from '../sculpt/stance.js';
 import { poseScreamer } from '../screamer.js';
-import { DRESSED, HINGED, TALL, WALKS, add, cross, dot, len, mixv, nrm, skeleton, sub } from './skeleton.js';
+import { DRESSED, HINGED, TALL, WALKS, skeleton } from './skeleton.js';
+import { add, cross, dot, len, mix, unit, sub } from '../../core/math.js';
 
 function fabrik(root, target, ls, pts, pole, lim) {
   // lim: keeps the joints in between out of walls and door frames
@@ -11,15 +12,15 @@ function fabrik(root, target, ls, pts, pole, lim) {
   let tot = 0;
   for (const l of ls) tot += l;
   const d = len(sub(target, root));
-  if (d > tot * 0.995) target = add(root, nrm(sub(target, root)), tot * 0.995);
+  if (d > tot * 0.995) target = add(root, unit(sub(target, root)), tot * 0.995);
   pts[0] = root;
-  for (let i = 1; i < n; i++) pts[i] = add(mixv(root, target, i / n), pole, Math.sin((i / n) * Math.PI) * tot * 0.5);
+  for (let i = 1; i < n; i++) pts[i] = add(mix(root, target, i / n), pole, Math.sin((i / n) * Math.PI) * tot * 0.5);
   pts[n] = target;
   for (let it = 0; it < 7; it++) {
     pts[n] = target;
-    for (let i = n - 1; i >= 0; i--) pts[i] = add(pts[i + 1], nrm(sub(pts[i], pts[i + 1])), ls[i]);
+    for (let i = n - 1; i >= 0; i--) pts[i] = add(pts[i + 1], unit(sub(pts[i], pts[i + 1])), ls[i]);
     pts[0] = root;
-    for (let i = 0; i < n; i++) pts[i + 1] = add(pts[i], nrm(sub(pts[i + 1], pts[i])), ls[i]);
+    for (let i = 0; i < n; i++) pts[i + 1] = add(pts[i], unit(sub(pts[i + 1], pts[i])), ls[i]);
     if (lim && it < 6) for (let i = 1; i < n; i++) lim(pts[i]);
   }
 }
@@ -27,9 +28,9 @@ function boneMat(out, o, ra, rb, ca, cb, yaw, sw = 1, big = 1) {
   // yaw first, then the shortest swing onto the target direction
   const cy = Math.cos(yaw),
     sy = Math.sin(yaw),
-    rd = nrm(sub(rb, ra)),
+    rd = unit(sub(rb, ra)),
     yd = [rd[0] * cy + rd[2] * sy, rd[1], -rd[0] * sy + rd[2] * cy],
-    d = nrm(sub(cb, ca));
+    d = unit(sub(cb, ca));
   let v = cross(yd, d),
     c = dot(yd, d);
   if (c < -0.9995) {
@@ -326,20 +327,20 @@ export class Rig {
     } else if (K) {
       if (look && (kd !== 3 || crw || this.face < 0.3)) {
         const c = pts[2][0],
-          d = nrm(sub(look, c));
+          d = unit(sub(look, c));
         pts[2][1] = add(add(c, [0, 1, 0], 0.13), d, 0.05);
       }
     } else {
       const hd = pts[2][1],
         base = pts[2][0];
-      let d = look && !(kd === 2 && fo > 0.45) ? nrm(sub(look, hd)) : nrm(sub(hd, base));
-      if ((kd === 5 || !kd) && !look) d = nrm([sy, 0.02, cy]);
-      else if (kd === 2 && fo > 0.45) d = nrm([sy, -0.05 * f, cy]);
-      else if (fo > 0.5 && !this.look) d = nrm([d[0], -0.8 * f, d[2]]);
-      d = nrm(add(d, [j[3] * 2, j[4] * 2, j[5] * 2]));
-      const nk = add(base, nrm(add(nrm(sub(hd, base)), d, 0.5)), kd ? 0.32 : 0.47);
+      let d = look && !(kd === 2 && fo > 0.45) ? unit(sub(look, hd)) : unit(sub(hd, base));
+      if ((kd === 5 || !kd) && !look) d = unit([sy, 0.02, cy]);
+      else if (kd === 2 && fo > 0.45) d = unit([sy, -0.05 * f, cy]);
+      else if (fo > 0.5 && !this.look) d = unit([d[0], -0.8 * f, d[2]]);
+      d = unit(add(d, [j[3] * 2, j[4] * 2, j[5] * 2]));
+      const nk = add(base, unit(add(unit(sub(hd, base)), d, 0.5)), kd ? 0.32 : 0.47);
       if (kd === 2) {
-        const n2 = add(base, nrm(add(nrm(sub(hd, base)), d, 0.8)), 0.36);
+        const n2 = add(base, unit(add(unit(sub(hd, base)), d, 0.8)), 0.36);
         pts[2][1] = n2;
         pts[3] = [n2, add(n2, d, 0.34)];
       } else {
@@ -348,11 +349,11 @@ export class Rig {
       }
     }
     if (K && (act || ak > 0.01)) {
-      if (act) this.hup = nrm(add(act.up, [cy, 0, -sy], act.tilt));
+      if (act) this.hup = unit(add(act.up, [cy, 0, -sy], act.tilt));
       const c = pts[2][0],
         h = sub(pts[2][1], c),
         L = len(h);
-      pts[2][1] = add(c, nrm(mixv(nrm(h), this.hup, ak)), L);
+      pts[2][1] = add(c, unit(mix(unit(h), this.hup, ak)), L);
     } // bows its head to you, so that you get the face
     S.L.forEach((l, i) => {
       const pr = pts[l.par],
@@ -372,7 +373,7 @@ export class Rig {
         const a = Math.sin(this.t * 1.3) * 0.12;
         tgt = w([l.root[0] + 0.42 + a, l.root[1] - 0.12 + Math.sin(this.t * 2.1) * 0.1, 0.28 + a]);
         pole = [cy * 0.3, 0.5, -sy * 0.3];
-        if (this.reach && look) tgt = mixv(tgt, look, this.reach * 0.8);
+        if (this.reach && look) tgt = mix(tgt, look, this.reach * 0.8);
       } else if (l.free) {
         tgt = add(root, [
           Math.sin(this.t * 2.3) * 0.3 + j[3] * 3,
@@ -381,7 +382,7 @@ export class Rig {
         ]);
         pole = [sy * -0.5, 0.3, cy * -0.5];
         if (this.reach && look)
-          tgt = mixv(
+          tgt = mix(
             tgt,
             act ? add(act.look, [cy * 0.1, 0.16, -sy * 0.1]) : add(look, [cy * 0.5, 0.35, -sy * 0.5]),
             this.reach,
@@ -395,11 +396,11 @@ export class Rig {
           (kd === 3 ? 0.25 : kd === 6 ? 0.3 : 0.03 + (l.root[2] > 0.05 ? 0.1 : 0)) + sw,
         ]);
         if (this.reach && look && !(this.point && s < 0))
-          tgt = mixv(tgt, grip(s, add(look, [cy * s * 0.13, -0.12, -sy * s * 0.13])), this.reach);
+          tgt = mix(tgt, grip(s, add(look, [cy * s * 0.13, -0.12, -sy * s * 0.13])), this.reach);
         pole = [-sy * 0.2, 0, -cy * 0.2];
         if (this.face) {
           const c = pts[2][1];
-          tgt = mixv(
+          tgt = mix(
             tgt,
             add(c, [cy * s * 0.06 + sy * 0.07, -0.02 + Math.sin(this.t * 9) * 0.006, -sy * s * 0.06 + cy * 0.07]),
             this.face,
@@ -490,7 +491,7 @@ export class Rig {
           );
           const e = F.t < 0.8 ? Math.pow(F.t / 0.8, 1.5) * 1.04 : 1.04 - (F.t - 0.8) * 0.2,
             hi = Math.sin(Math.pow(F.t, 0.75) * Math.PI) * (K ? 0.1 : kd === 2 ? 0.24 : 0.2) * f;
-          F.p = add(mixv(F.a, home, e), NN, hi);
+          F.p = add(mix(F.a, home, e), NN, hi);
           if (F.t >= 1) {
             this.steps++;
             this.last = F.p;
@@ -499,7 +500,7 @@ export class Rig {
         tgt = toV(F.p);
         if (this.reach && look && l.par === 1 && (kd !== 2 || i < 2)) {
           const s = Math.sign(l.root[0]);
-          tgt = mixv(tgt, grip(s, add(look, [cy * s * 0.16, -0.1, -sy * s * 0.16])), this.reach);
+          tgt = mix(tgt, grip(s, add(look, [cy * s * 0.16, -0.1, -sy * s * 0.16])), this.reach);
         }
         pole =
           K && !crw
@@ -545,11 +546,11 @@ export class Rig {
               n = len(d),
               m = Math.min(n - (act ? 0.09 : 0.13), ar * (act ? 0.97 : 0.9));
             g = add(root, d, m / n);
-            t = add(mixv(t, g, re), [0, 1, 0], Math.sin(re * 3.14) * 0.05);
+            t = add(mix(t, g, re), [0, 1, 0], Math.sin(re * 3.14) * 0.05);
           }
           const hd1 = this.hold && this.hold[s > 0 ? 1 : 0];
           const hw = hd1 ? (this.hw ? this.hw[s > 0 ? 1 : 0] : 1) : 0;
-          if (hd1) t = hw < 1 ? mixv(t, hd1, hw) : hd1;
+          if (hd1) t = hw < 1 ? mix(t, hd1, hw) : hd1;
           q = hinge(
             root,
             t,
@@ -575,13 +576,13 @@ export class Rig {
                   0.5 * re,
                 ),
           );
-          const fd = nrm(sub(q[2], q[1])),
+          const fd = unit(sub(q[2], q[1])),
             pm = hd1 && this.palm && this.palm[s > 0 ? 1 : 0],
             hd = pm
-              ? nrm(mixv(fd, nrm(pm), hw))
+              ? unit(mix(fd, unit(pm), hw))
               : hd1 && !this.hw
-                ? nrm(add(fd, f3, 0.7))
-                : nrm(add(add(fd, [0, -1, 0], 0.25 * (1 - re)), add(f3, [0, -0.35, 0]), 0.35 * re));
+                ? unit(add(fd, f3, 0.7))
+                : unit(add(add(fd, [0, -1, 0], 0.25 * (1 - re)), add(f3, [0, -0.35, 0]), 0.35 * re));
           pts[l.ids[2]] = [q[2], add(q[2], hd, l.ls[2])];
         } else {
           const lift2 = F.t < 1 ? Math.sin(F.t * Math.PI) : 0,
@@ -592,8 +593,8 @@ export class Rig {
             add(
               q[2],
               VP
-                ? nrm(mixv([0, -1, 0], nrm(add(nrm(sub(q[2], q[1])), f3, 0.25)), VP.air))
-                : nrm(add([0, -1, 0], f3, -0.45 * lift2 * Math.min(1, speed))),
+                ? unit(mix([0, -1, 0], unit(add(unit(sub(q[2], q[1])), f3, 0.25)), VP.air))
+                : unit(add([0, -1, 0], f3, -0.45 * lift2 * Math.min(1, speed))),
               l.ls[2],
             ),
           ];

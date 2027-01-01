@@ -5,7 +5,8 @@ import * as shaders from './shaders.js';
 import { game } from '../app/state.js';
 import { TOUCH, save } from '../app/save.js';
 import { camera, mk, renderer, scene, uniforms } from './renderer.js';
-import { bodies, loaded, note, torch } from '../game.js';
+import { bodies, loaded, torch } from '../live/here.js';
+import { note } from '../app/log.js';
 
 const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
 quad.frustumCulled = false;

@@ -1,12 +1,6 @@
 // A body with nobody in it: 21 points, bones that keep their length, joints that only go one way. Verlet, so it can't blow up.
-const len = a => Math.hypot(a[0], a[1], a[2]),
-  sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
-  dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
-  cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
-  unit = a => {
-    const l = len(a) || 1;
-    return [a[0] / l, a[1] / l, a[2] / l];
-  };
+import { len, sub, dot, cross, unit } from '../core/math.js';
+
 const turn = (v, x, c) => {
   const k = 1 / (1 + c),
     d = dot(x, v) * k,

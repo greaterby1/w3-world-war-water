@@ -4,24 +4,26 @@ import * as sound from '../sound/audio.js';
 import { game } from '../app/state.js';
 import { $, clamp, save } from '../app/save.js';
 import { viewfinder } from '../render/frame.js';
-import { player } from '../player/player.js';
-import { glow, torch } from '../creatures/senses.js';
-import { walked } from '../creatures/stalker.js';
-import { campRoom } from '../people/scouts.js';
-import { say } from '../camp/arrival.js';
-import { MAP, bookOn, showBook } from './notebook.js';
-import { raise, zoom } from '../player/camera.js';
+import { player, torch } from '../live/here.js';
+import { glow } from '../creatures/senses.js';
+import { walked } from '../creatures/seen.js';
+import { campRoom } from '../camp/places.js';
+import { say } from './say.js';
+import { MAP } from './papers.js';
+import { bookOn, showBook } from './notebook.js';
+import { zoom } from '../player/camera.js';
+import { lower, lowers } from '../player/inhand.js';
 
 // ---- the map
 export let mapOn = false;
 let inR = 0,
   lastR = null;
+lowers('map', () => showMap(false));
 export function showMap(v = !mapOn) {
   if (v && (!player.alive || player.grab)) return;
   if (v === mapOn) return;
   if (v) {
-    if (viewfinder.up) raise(false);
-    showBook(false);
+    lower('camera', 'book');
   }
   mapOn = v;
   $('map').classList.toggle('on', v);

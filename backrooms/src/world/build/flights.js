@@ -1,7 +1,8 @@
 // Stairs between storeys, and the holes they need.
 import { hash01 } from '../../core/rng.js';
 import { S } from '../../core/size.js';
-import { tilesIn, mallsNear } from '../fold.js';
+import { tilesIn } from '../fold/slice.js';
+import { mallsNear } from '../fold/malls.js';
 import { AIR, area, both, flights, has } from './outline.js';
 import { back, floor, links, over, sides } from './floors.js';
 import { room } from '../build.js';

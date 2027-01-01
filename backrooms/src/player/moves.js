@@ -1,12 +1,11 @@
 // What your own body does with the place: over a rail with a hand on it, and sideways through a gap that was not made for anybody.
 import * as THREE from 'three';
-import { inside, ceilY } from '../world/gen.js';
+import { inside, ceilY } from '../world/gen/measure.js';
 import { occluders, trace, hit } from '../light/trace.js';
 import { PROPS, M, box, tube } from '../world/props.js';
 import { along } from '../bodies/stunt.js';
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
-  ease = t => t * t * (3 - 2 * t),
-  T = 0.11;
+import { clamp, ease } from '../core/math.js';
+const T = 0.11;
 const SUIT = [0.6, 0.44, 0.05],
   GLOVE = [0.045, 0.045, 0.05];
 // a hand, palm down at the origin, fingers along -z, and the sleeve going back along +z

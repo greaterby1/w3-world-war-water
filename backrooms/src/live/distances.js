@@ -2,9 +2,10 @@
 import { hit } from '../light/trace.js';
 import { game } from '../app/state.js';
 import { clamp, world } from '../app/save.js';
-import { doors, loaded, shut } from './streaming.js';
-import { PL } from '../player/player.js';
-import { crosses, net } from '../game.js';
+import { doors, loaded, PL } from './here.js';
+import { shut } from './streaming.js';
+import { crosses } from '../creatures/ground.js';
+import { net } from '../app/kit.js';
 
 game.paths = new Map();
 export function flood(R, x, z, max, walk, legs, dry, stop) {

@@ -1,7 +1,7 @@
 // Which place a room belongs to, and how high it is.
 import { hash, hash01, noise } from '../../core/rng.js';
 import { LV } from '../../core/size.js';
-import { beside } from '../fold.js';
+import { beside } from '../fold/slice.js';
 import { AIR, HALF, LID, both, has, neat } from './outline.js';
 import { floor } from './floors.js';
 

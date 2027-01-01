@@ -1,6 +1,7 @@
 // Shops. Bright, wide, a little too high, and nobody on the tills.
 import { PROPS, FOOT, M, box, cyl, tube, ghost } from './props.js';
 import { rng, hash } from '../core/rng.js';
+import { trade } from './mall-fronts.js';
 let insideOf;
 const WHITE = [0.72, 0.72, 0.69],
   DARK = [0.05, 0.05, 0.055],
@@ -239,9 +240,6 @@ const ITEMS = {
 }
 Object.assign(PROPS, ITEMS);
 Object.assign(FOOT, { chiller: [1.54, 0.78], cart: [0.56, 0.9], totem: [1.3, 0.5] });
-
-import { TUNE } from './gen.js';
-import { trade } from './mall-fronts.js';
 export const shopKind = R => {
   const q = rng(hash(R.rs, 931));
   if (R.area < 210) {

@@ -1,11 +1,12 @@
 // Ramps, wells and the kind of each place.
 import { hash } from '../../core/rng.js';
-import { V, area, holds } from '../shapes.js';
+import { V, area, holds } from '../polygon.js';
 import { makeRamps } from '../ramps.js';
 import { planOf, planTile } from '../plans.js';
 import { around, beside } from './slice.js';
 import { first, same, seams, wells, zonesBy } from './fields.js';
-import { drawn, mallsNear, str } from '../fold.js';
+import { drawn, str } from '../fold.js';
+import { mallsNear } from './malls.js';
 
 // which piece of land a point is on. Asked very often, so the few that could be the answer are kept for every square of ground
 export const spots = new Map(),

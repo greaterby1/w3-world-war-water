@@ -1,7 +1,7 @@
 // One living thing: its body, its doors, its walking.
 import * as THREE from 'three';
 import { disarm, hold, carry as bear, fire } from '../bodies/soldier.js';
-import { H, floorY, ceilY, inside } from '../world/gen.js';
+import { H, floorY, ceilY, inside } from '../world/gen/measure.js';
 import { occluders } from '../light/trace.js';
 import { Rig } from '../bodies/body.js';
 import * as shaders from '../render/shaders.js';
@@ -9,16 +9,20 @@ import * as sound from '../sound/audio.js';
 import { SLOW } from './spew.js';
 import { clamp, world } from '../app/save.js';
 import { mk, scene } from '../render/renderer.js';
-import { amb6, bodies, doors, lerp } from '../live/streaming.js';
-import { player } from '../player/player.js';
+import { amb6 } from '../live/streaming.js';
+import { bodies, doors, ents, player } from '../live/here.js';
+import { lerp } from '../core/math.js';
 import { hear } from '../live/distances.js';
 import { ambAt } from '../render/lamps.js';
 import { slide, top } from '../live/collision.js';
-import { ER, ents, eyesOf } from './senses.js';
-import { ROOM, backOut, clearLine, crowd, findWay, folk, grid } from './pathing.js';
-import { carry, spew, stain3, stats } from '../game.js';
+import { ER, eyesOf } from './senses.js';
+import { ROOM, backOut, clearLine, crowd, findWay } from './pathing.js';
+import { folk, grid } from './ground.js';
+import { carry, spew } from '../app/kit.js';
+import { stain3 } from '../live/stains.js';
+import { stats } from '../app/log.js';
+import { TURN, SCREAMER, STALKER, HOUND, PERSON, SWOLLEN, SMILER, HIDER, FACELING, TANGLE } from './kinds.js';
 
-export const TURN = [4.6, 1.7, 3.8, 3.6, 2.2, 5, 3, 2.8, Math.PI / 4, 2.3, 2.4, 1, 2.6, 2.6]; // the fastest each can turn, in radians a second
 export class Ent {
   constructor(kind, R, x, z) {
     this.kind = kind;
@@ -250,7 +254,7 @@ export class Ent {
         : 0.45;
   } // when it wants you, a desk is only a step
   get up() {
-    return this.kind !== 0 && this.kind !== 2 && this.kind !== 5;
+    return this.kind !== SCREAMER && this.kind !== STALKER && this.kind !== HOUND;
   }
   door(dt) {
     if (this.on || this.climb) {
@@ -276,7 +280,7 @@ export class Ent {
       k = o && moving ? clamp((1.9 - b) / 0.9, 0, 1) : 0,
       tight = o ? clamp((1.5 - o.hw) / 0.7, 0, 1) : 0;
     g.sq = (g.sq || 0) + (k * tight - (g.sq || 0)) * Math.min(1, dt * 7);
-    if (this.kind === 10 && !this.pl) {
+    if (this.kind === PERSON && !this.pl) {
       const c = o ? k * clamp((1.92 - o.y1 + this.y) / 0.5, 0, 1) : 0;
       g.crouch = (g.crouch || 0) + (c - (g.crouch || 0)) * Math.min(1, dt * 6);
     }
@@ -287,7 +291,7 @@ export class Ent {
   turned(dt) {
     // nothing alive snaps round: every change of heading, whoever asked for it, goes through here
     const g = this.rig,
-      m = this.kind === 8 && spew.busy(this) ? SLOW : TURN[this.kind] * (this.on || this.climb ? 0.8 : 1);
+      m = this.kind === SWOLLEN && spew.busy(this) ? SLOW : TURN[this.kind] * (this.on || this.climb ? 0.8 : 1);
     if (this.oy === undefined) {
       this.oy = g.yaw;
       this.tw = 0;
@@ -303,14 +307,14 @@ export class Ent {
   }
   pose(dt) {
     const g = this.rig;
-    if (this.kind === 10 && !this.m.visible && !this.dead && !this.lifted) {
+    if (this.kind === PERSON && !this.m.visible && !this.dead && !this.lifted) {
       this.pd = (this.pd || 0) + dt;
       if (this.pd < 0.1) return;
       dt = this.pd;
     }
     this.pd = 0;
     /* nobody can see them, so they need not move so smoothly */ this.turned(dt);
-    if (this.kind === 8) spew.pose(this, dt);
+    if (this.kind === SWOLLEN) spew.pose(this, dt);
     if (this.kit) {
       if (this.net) {
         this.aimAt = this.st === 'aim' ? g.look : null;
@@ -354,22 +358,26 @@ export class Ent {
       stats.mend = (stats.mend || 0) + 1;
       return;
     }
-    if (this.kind === 8) {
+    if (this.kind === SWOLLEN) {
       if (this.sp > 0.15 && g.steps !== n) {
         const a = hear(this.x, this.y, this.z, this.R);
         sound.stomp(a);
       }
     } else if (this.sp > 0.5 && g.steps !== n) {
       const a = hear(this.x, this.y, this.z, this.R);
-      if (this.kind === 2) {
+      if (this.kind === STALKER) {
         if (a.d < 34) sound.tick(a);
         this.mark(g.last);
-      } else if (this.kind === 6) {
-      } else if (this.kind === 5) sound.step(this.R.fm, 0.7, false, a);
+      } else if (this.kind === SMILER) {
+      } else if (this.kind === HOUND) sound.step(this.R.fm, 0.7, false, a);
       else if (this.up)
         sound.step(
           player.R === this.R ? this.R.fm : 2,
-          this.kind === 3 ? 0.6 : this.kind === 4 || this.kind === 10 || this.kind === 12 ? 1.4 : 2.2,
+          this.kind === HIDER
+            ? 0.6
+            : this.kind === FACELING || this.kind === PERSON || this.kind === TANGLE
+              ? 1.4
+              : 2.2,
           this.kind > 6 && this.kind < 10,
           a,
         );
@@ -400,14 +408,14 @@ export class Ent {
     }
   }
   go(tx, tz, v, dt, r, h, w) {
-    if (this.kind === 8) v *= 0.8;
+    if (this.kind === SWOLLEN) v *= 0.8;
     /* the swollen is slow at everything */ const dx = tx - this.x,
       dz = tz - this.z,
       d = Math.hypot(dx, dz);
     if (d < 0.05) return true;
     let wx = tx,
       wz = tz;
-    const care = this.kind === 10,
+    const care = this.kind === PERSON,
       who = care ? crowd(this) : null;
     if (who && d < 0.95 && who.some(p => Math.hypot(p[0] - tx, p[1] - tz) < ROOM)) return true;
     /* somebody is already there */ if (this.off) {

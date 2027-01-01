@@ -1,14 +1,14 @@
 // Your map and your notebook.
-import { mapInit } from './map.js';
-import { bookInit, bookSet, bookOpen } from './book.js';
-import { district } from '../world/gen.js';
+import { bookSet, bookOpen } from './book.js';
+import { district } from '../world/gen/lattice.js';
 import * as sound from '../sound/audio.js';
 import { game } from '../app/state.js';
 import { $, save, store } from '../app/save.js';
-import { viewfinder } from '../render/frame.js';
-import { player } from '../player/player.js';
-import { keys, lock, locked } from '../player/controls.js';
-import { jobs, raise, showMap } from '../game.js';
+import { player, keys } from '../live/here.js';
+import { lock, locked } from '../player/controls.js';
+import { jobs } from '../game.js';
+import { MAP, NOTES } from './papers.js';
+import { lower, lowers } from '../player/inhand.js';
 
 // ---- the notebook
 if ((save.gen || 0) < 6 && save.x !== undefined) {
@@ -30,21 +30,18 @@ if ((save.gen || 0) < 7)
   for (const k in save.loose || {})
     if (/^0,0,\w+#\d{1,4}$/.test(k) && +k.split('#')[1] < 5000)
       delete save.loose[k]; /* the camp was laid out again round its map */
-export const MAP = mapInit(save);
-export const NOTES = bookInit(save),
-  rec = { k: 0, id: null };
 export let bookOn = false;
 const later = () => {
   clearTimeout(later.t);
   later.t = setTimeout(store, 400);
 };
 bookSet({ job: () => jobs.text(), box: $('book'), N: NOTES, M: MAP, save: later, onclose: () => showBook(false) });
+lowers('book', () => showBook(false));
 export function showBook(v) {
   if (v === bookOn || (v && (!player.alive || player.grab || !game.playing))) return;
   bookOn = v;
   if (v) {
-    showMap(false);
-    if (viewfinder.up) raise(false);
+    lower('map', 'camera');
     for (const k in keys) keys[k] = 0;
     if (locked()) document.exitPointerLock();
     bookOpen(save.n);

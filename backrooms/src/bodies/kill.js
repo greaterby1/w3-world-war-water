@@ -1,31 +1,29 @@
 // How each of them does it. One clock per killing; from it come where your head is and where its face and hands are,
 // so the two of you (and anyone watching) always agree. Heights are over the floor you stood on, distances in metres.
-const S = (a, b, t) => {
-    t = Math.max(0, Math.min(1, (t - a) / (b - a)));
-    return t * t * (3 - 2 * t);
-  },
-  sin = Math.sin;
+import { step } from '../core/math.js';
+
+const sin = Math.sin;
 // T: how long. at(t) -> h: head height, w: how far it has replaced your own, b: knocked back, side, roll; el/dist: where its face is from yours (angle up, metres);
 // lean: bowing over you; gap: how far off its feet are; reach, hx, hy, hz: hands, from your eyes: apart, up, towards it; pin: hands go to the floor beside you
 export const KILL = {
   0: {
     T: 2.9,
     at: t => {
-      const d = S(0.18, 0.55, t),
-        l = S(2.35, 2.75, t);
+      const d = step(0.18, 0.55, t),
+        l = step(2.35, 2.75, t);
       return {
         h: 0.42,
         w: d,
         b: 0.75 * d,
-        roll: 0.16 * d + 0.03 * sin(t * 31) * S(0.9, 1.2, t),
+        roll: 0.16 * d + 0.03 * sin(t * 31) * step(0.9, 1.2, t),
         el: 0.25 + 0.75 * d,
-        dist: 0.8 - 0.3 * S(0.6, 1.1, t) + 0.16 * S(1.9, 2.3, t) - 0.32 * l,
+        dist: 0.8 - 0.3 * step(0.6, 1.1, t) + 0.16 * step(1.9, 2.3, t) - 0.32 * l,
         gap: 0.8 - 0.1 * d,
         reach: 1,
         hx: 0.24,
         hy: -0.12,
         hz: 0.1,
-        pin: S(0.35, 0.6, t),
+        pin: step(0.35, 0.6, t),
         lean: 0.3 * d,
       };
     },
@@ -39,22 +37,22 @@ export const KILL = {
   2: {
     T: 3.5,
     at: t => {
-      const u = S(0.5, 1.7, t),
-        s = S(3.05, 3.2, t);
+      const u = step(0.5, 1.7, t),
+        s = step(3.05, 3.2, t);
       return {
         h: 1.62 + 0.42 * u,
-        w: S(0.3, 0.8, t),
+        w: step(0.3, 0.8, t),
         b: 0,
         roll: 0.1 * sin(t * 1.1) * u + 1.25 * s,
         el: 0.12,
-        dist: 0.9 - 0.62 * S(0.7, 2.8, t),
+        dist: 0.9 - 0.62 * step(0.7, 2.8, t),
         gap: 0.85,
-        reach: S(0, 0.45, t),
-        hx: 0.15 - 0.035 * S(1.2, 2.8, t),
+        reach: step(0, 0.45, t),
+        hx: 0.15 - 0.035 * step(1.2, 2.8, t),
         hy: 0.02,
         hz: 0.13,
         lean: 0,
-        tilt: 0.5 * S(1.6, 2.8, t),
+        tilt: 0.5 * step(1.6, 2.8, t),
       };
     },
     beats: [
@@ -68,8 +66,8 @@ export const KILL = {
   3: {
     T: 2.8,
     at: t => {
-      const d = S(0.35, 1.3, t),
-        c = S(1.5, 2.35, t);
+      const d = step(0.35, 1.3, t),
+        c = step(1.5, 2.35, t);
       return {
         h: 0.75,
         w: d,
@@ -96,9 +94,9 @@ export const KILL = {
   5: {
     T: 2.9,
     at: t => {
-      const d = S(0.1, 0.4, t),
-        k = S(0.8, 1, t) * (1 - S(2.5, 2.7, t)),
-        g = S(1.1, 2.6, t);
+      const d = step(0.1, 0.4, t),
+        k = step(0.8, 1, t) * (1 - step(2.5, 2.7, t)),
+        g = step(1.1, 2.6, t);
       return {
         h: 0.34,
         w: d,
@@ -106,13 +104,13 @@ export const KILL = {
         side: 0.1 * sin(t * 17) * k,
         roll: 0.35 * d + 0.3 * sin(t * 17 + 0.6) * k,
         el: 0.75,
-        dist: 0.55 - 0.33 * S(0.55, 0.8, t),
+        dist: 0.55 - 0.33 * step(0.55, 0.8, t),
         gap: 0.85 + 0.2 * g,
         reach: 0.9,
         hx: 0.26,
         hy: -0.1,
         hz: 0.05,
-        pin: S(0.3, 0.5, t),
+        pin: step(0.3, 0.5, t),
         lean: 0.2,
         sway: 0.16 * sin(t * 17) * k,
       };
@@ -129,17 +127,17 @@ export const KILL = {
   6: {
     T: 3,
     at: t => {
-      const c = S(0.5, 2.5, t),
-        l = S(2.72, 2.95, t);
+      const c = step(0.5, 2.5, t),
+        l = step(2.72, 2.95, t);
       return {
         h: 1.5,
-        w: S(0, 1, t),
-        b: 0.3 * S(0.2, 1.4, t),
+        w: step(0, 1, t),
+        b: 0.3 * step(0.2, 1.4, t),
         roll: 0.05 * sin(t * 0.9),
         el: 0.16,
         dist: 1.25 - 0.72 * c - 0.3 * l,
         gap: 1.15 - 0.45 * c,
-        reach: S(1.2, 2.2, t),
+        reach: step(1.2, 2.2, t),
         hx: 0.2,
         hy: -0.02,
         hz: 0.06,
@@ -156,8 +154,11 @@ export const KILL = {
   7: {
     T: 3,
     at: t => {
-      const d = S(0.3, 0.75, t),
-        p = [1.15, 1.6, 2.05, 2.5].reduce((a, q) => a + S(q - 0.2, q - 0.06, t) * (1 - S(q - 0.06, q + 0.16, t)), 0);
+      const d = step(0.3, 0.75, t),
+        p = [1.15, 1.6, 2.05, 2.5].reduce(
+          (a, q) => a + step(q - 0.2, q - 0.06, t) * (1 - step(q - 0.06, q + 0.16, t)),
+          0,
+        );
       return {
         h: 0.4,
         w: d,
@@ -185,18 +186,18 @@ export const KILL = {
   8: {
     T: 3.3,
     at: t => {
-      const u = S(0.4, 1.2, t),
-        q = S(1.3, 3.1, t);
+      const u = step(0.4, 1.2, t),
+        q = step(1.3, 3.1, t);
       return {
         h: 1.56 + 0.16 * u - 0.1 * q,
-        w: S(0.2, 0.8, t),
+        w: step(0.2, 0.8, t),
         b: -0.14 * u,
         side: 0.012 * sin(t * 37) * q,
         roll: 0.12 * u + 0.22 * q,
         el: 0.12,
         dist: 0.6 - 0.2 * q,
         gap: 0.72 - 0.08 * q,
-        reach: S(0, 0.4, t),
+        reach: step(0, 0.4, t),
         hx: 0.34 - 0.16 * q,
         hy: -0.42,
         hz: -0.12,
@@ -214,8 +215,8 @@ export const KILL = {
   9: {
     T: 3.2,
     at: t => {
-      const d = S(0.7, 1.5, t),
-        p = S(1.4, 2.9, t);
+      const d = step(0.7, 1.5, t),
+        p = step(1.4, 2.9, t);
       return {
         h: 0.85,
         w: d,
@@ -243,19 +244,19 @@ export const KILL = {
   13: {
     T: 3.1,
     at: t => {
-      const u = S(0.35, 1.1, t),
-        q = S(1.0, 2.5, t),
-        s = S(2.72, 2.9, t);
+      const u = step(0.35, 1.1, t),
+        q = step(1.0, 2.5, t),
+        s = step(2.72, 2.9, t);
       return {
         h: 1.6 - 0.06 * q,
-        w: S(0.2, 0.7, t),
+        w: step(0.2, 0.7, t),
         b: 0,
         side: 0.008 * sin(t * 41) * q,
         roll: 0.22 * q - 1.1 * s,
         el: 0.02,
         dist: 0.72 - 0.46 * q,
         gap: 0.72,
-        reach: S(0, 0.4, t),
+        reach: step(0, 0.4, t),
         hx: 0.15 - 0.02 * u,
         hy: 0.01,
         hz: 0.05,
@@ -273,18 +274,18 @@ export const KILL = {
   12: {
     T: 3.4,
     at: t => {
-      const u = S(0.8, 2.2, t),
-        j = S(1.4, 1.7, t);
+      const u = step(0.8, 2.2, t),
+        j = step(1.4, 1.7, t);
       return {
         h: 1.62 + 0.5 * u,
-        w: S(0.3, 0.9, t),
+        w: step(0.3, 0.9, t),
         b: 0,
         side: 0.02 * sin(t * 53) * j,
         roll: 0.16 * sin(t * 2.3) * u + 0.05 * sin(t * 61) * j,
         el: 0.1,
-        dist: 0.85 - 0.42 * S(0.9, 3, t),
+        dist: 0.85 - 0.42 * step(0.9, 3, t),
         gap: 0.85,
-        reach: S(0, 0.5, t),
+        reach: step(0, 0.5, t),
         hx: 0.15 - 0.04 * u,
         hy: -0.05,
         hz: 0.1,
@@ -343,9 +344,9 @@ export function pose(k, t, E, fx, fz, floor) {
 // the ordinary blow: wind up, across, through. Lands at BLOW seconds, over at 0.75. A hound has no use for hands and snaps instead
 export const BLOW = 0.28;
 export function swing(k, t, v, fx, fz) {
-  const w = S(0, 0.2, t),
-    h = S(0.2, 0.34, t),
-    o = S(0.42, 0.75, t),
+  const w = step(0, 0.2, t),
+    h = step(0.2, 0.34, t),
+    o = step(0.42, 0.75, t),
     E = {
       x: v.x,
       y: v.y + v.eye,

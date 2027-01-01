@@ -1,92 +1,30 @@
 // What happens, and when.
-import * as THREE from 'three';
-import { inside } from '../world/gen.js';
-import * as shaders from '../render/shaders.js';
+import { inside } from '../world/gen/measure.js';
 import * as sound from '../sound/audio.js';
 import { game } from '../app/state.js';
-import { save, world } from '../app/save.js';
-import { mk, scene, uniforms } from '../render/renderer.js';
-import { bodies, doors, leaks, loaded, pool, redo } from '../live/streaming.js';
-import { player } from '../player/player.js';
-import { hear, lookup } from '../live/distances.js';
-import { f3 } from '../render/lamps.js';
-import { inView, vis } from '../render/visibility.js';
-import { ents } from '../creatures/senses.js';
-import { cellAt, clearSpot, grid } from '../creatures/pathing.js';
+import { save } from '../app/save.js';
+import { uniforms } from '../render/renderer.js';
+import { bodies, doors, leaks, loaded, ents, vis, player } from '../live/here.js';
+import { redo } from '../live/streaming.js';
+import { hear } from '../live/distances.js';
+import { inView } from '../render/visibility.js';
+import { cellAt, grid } from '../creatures/ground.js';
+import { clearSpot } from '../creatures/pathing.js';
 import { Ent } from '../creatures/ent.js';
-import { FAR, RARE, out, quiet } from '../creatures/spawning.js';
-import { centi, mass, reachOne } from '../creatures/giants.js';
-import { carry, gather, net, openLeak } from '../game.js';
+import { FAR, RARE, out, quiet } from '../live/outside.js';
+import { centi, mass, reachOne, net } from '../app/kit.js';
+import { gather, openLeak } from '../live/rain.js';
+import { pick } from '../live/chance.js';
+import { note } from '../app/log.js';
+import { TN, trail } from '../live/stains.js';
+import { STALKER } from '../creatures/kinds.js';
+import { due } from './due.js';
+import { reroll } from '../live/reroll.js';
 
-export const due = {
-  ev: 90,
-  sil: 260,
-  leak: 170,
-  dark: 95,
-  scare: 420,
-  br: 240,
-  stalk: 300,
-  mass: 540,
-  centi: 330,
-  reach: 480,
-  stop: null,
-  stopWhen: 0,
-};
 mass.D(due);
 centi.D = due;
 reachOne.D = due;
-export let silence = 0; // ---- the trail: one pool of reusable marks, overwritten oldest first
-export const TN = 700,
-  trail = { i: 0, a: new Float32Array(TN * 4), b: new Float32Array(TN * 4), R: [] };
-{
-  const g = new THREE.InstancedBufferGeometry(),
-    q = new THREE.PlaneGeometry(2, 2);
-  g.index = q.index;
-  g.setAttribute('position', q.attributes.position);
-  trail.ga = new THREE.InstancedBufferAttribute(trail.a, 4);
-  trail.gb = new THREE.InstancedBufferAttribute(trail.b, 4);
-  trail.s = new Float32Array(TN * 2);
-  trail.gs = new THREE.InstancedBufferAttribute(trail.s, 2);
-  g.setAttribute('aG', trail.gs);
-  g.setAttribute('aT', trail.ga);
-  g.setAttribute('aU', trail.gb);
-  g.instanceCount = TN;
-  const m = new THREE.Mesh(
-    g,
-    mk(
-      shaders.trailVS,
-      shaders.trailFS,
-      {},
-      {
-        transparent: true,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-        polygonOffset: true,
-        polygonOffsetFactor: -2,
-        polygonOffsetUnits: -4,
-      },
-    ),
-  );
-  m.frustumCulled = false;
-  m.renderOrder = 3;
-  scene.add(m);
-}
-export function stain3(x, y, z, rot, len, type, R, gx = 0, gz = 0) {
-  const L = loaded.get(R.id);
-  let v = 0.15;
-  if (L) {
-    lookup(L, 0, (x - R.x0) / (R.x1 - R.x0), (z - R.z0) / (R.z1 - R.z0), f3);
-    v = f3[1];
-  }
-  const i = trail.i;
-  trail.i = (i + 1) % TN;
-  trail.a.set([x, y + 0.012, z, rot], i * 4);
-  trail.b.set([Math.max(0.02, len), uniforms.uT.value, v, type], i * 4);
-  trail.R[i] = R.id;
-  trail.s[i * 2] = gx;
-  trail.s[i * 2 + 1] = gz;
-  trail.gs.needsUpdate = trail.ga.needsUpdate = trail.gb.needsUpdate = true;
-}
+export let silence = 0;
 // ---- what happens where you aren't looking
 export const away = new Map();
 let mt = 0;
@@ -159,27 +97,9 @@ export function unseen() {
     reroll(id, m);
   }
 }
-export function reroll(id, m) {
-  if (carry.touched(id)) return;
-  /* not where somebody has been moving the furniture */ {
-    save.edits[id] = m;
-    const ks = Object.keys(save.edits).filter(k => k[0] !== 'h');
-    if (ks.length > 160) delete save.edits[ks[0]];
-    world.reroll(id, m);
-    world.edits = { ...save.edits };
-    for (const w of pool) w.postMessage({ edits: { [id]: m } });
-    redo.set(id, m);
-    note('edited');
-  }
-}
-export const stats = { woke: 0, events: [] };
-export const note = s => {
-  stats.events.push([Math.round(uniforms.uT.value), s]);
-};
 function roomsAt(a, b) {
   return [...game.paths.values()].filter(p => p.h >= a && p.h <= b && p.d < 32);
 }
-export const pick = a => a[Math.floor(Math.random() * a.length)];
 export function direct(dt) {
   if (player.R.camp || player.R.way || player.R.lab) {
     for (const k of ['ev', 'leak', 'scare', 'dark', 'br', 'stalk']) due[k] = Math.max(due[k], 9);
@@ -299,14 +219,14 @@ export function direct(dt) {
     }
   }
   {
-    const e = out(player.R) < FAR - 3 && ents.find(q => q.kind === 2 && !q.dead && q.st === 'stalk');
+    const e = out(player.R) < FAR - 3 && ents.find(q => q.kind === STALKER && !q.dead && q.st === 'stalk');
     if (e && !vis.has(e.R.id)) {
       e.gone();
       due.stalk = 200;
     }
   } // it does not follow you home
   if (due.stalk < 0 && out(player.R) < FAR) due.stalk = 45; // the wait only counts once you are well out
-  if (due.stalk < 0 && !ents.some(e => e.kind === 2) && bodies[2]) {
+  if (due.stalk < 0 && !ents.some(e => e.kind === STALKER) && bodies[2]) {
     const c = roomsAt(3, 7).filter(
       p =>
         out(p.R) >= FAR && p.d > 14 && loaded.has(p.R.id) && !vis.has(p.R.id) && p.R.h > 2 && p.R.area > 7 && !p.R.leak,

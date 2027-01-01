@@ -10,3 +10,4 @@ export * from './fold/draft.js'; // Walls and rooms of one tile
 export * from './fold/pits.js'; // Pits and holes
 export * from './fold/rooms.js'; // Joining tiles into rooms, and sweeping up scraps
 export * from './fold/plot.js'; // The finished plan
+export * from './fold/refold.js'; // Forgetting the plans already drawn

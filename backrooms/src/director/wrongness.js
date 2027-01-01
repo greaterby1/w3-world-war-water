@@ -1,21 +1,19 @@
 // Places that are wrong, and what they do to you.
 import { mapRoom, mapBreak, mapMark } from '../ui/map.js';
-import { floorY } from '../world/gen.js';
+import { floorY } from '../world/gen/measure.js';
 import * as sound from '../sound/audio.js';
 import { game } from '../app/state.js';
 import { $, clamp, store, world } from '../app/save.js';
 import { viewfinder } from '../render/frame.js';
-import { leaks, loaded } from '../live/streaming.js';
-import { player } from '../player/player.js';
+import { leaks, loaded, ents, player, keys } from '../live/here.js';
 import { flood } from '../live/distances.js';
-import { ents } from '../creatures/senses.js';
-import { centi, mass, reachOne } from '../creatures/giants.js';
-import { note } from './director.js';
-import { keys } from '../player/controls.js';
-import { say } from '../camp/arrival.js';
-import { MAP, bookOn, rec } from '../ui/notebook.js';
-import { HOSTILE, chalk, fans, jobs, shop } from '../app/systems.js';
-import { net } from '../net/session.js';
+import { centi, mass, reachOne, shop, fans, net } from '../app/kit.js';
+import { note } from '../app/log.js';
+import { say } from '../ui/say.js';
+import { MAP, rec } from '../ui/papers.js';
+import { bookOn } from '../ui/notebook.js';
+import { HOSTILE, PERSON } from '../creatures/kinds.js';
+import { chalk, jobs } from '../app/systems.js';
 import { stand } from '../game.js';
 
 let odd = 0;
@@ -65,7 +63,7 @@ export function through() {
     if (r && r.area > 12 && !r.camp && !r.an && !r.nest && !r.leak && !r.fluid && r.mode !== 'off' && r.h > 2) N = r;
   }
   if (!N) N = player.R;
-  for (const e of [...ents]) if (!e.scout && e.kind !== 10 && !e.net && !net.give(e)) e.gone();
+  for (const e of [...ents]) if (!e.scout && e.kind !== PERSON && !e.net && !net.give(e)) e.gone();
   mapBreak(MAP);
   stand(N);
   player.sy = player.y;

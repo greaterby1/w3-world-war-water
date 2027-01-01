@@ -1,8 +1,8 @@
 // Places that grow from one point until they have had enough. Homes are small ones and there are a lot of them. A neighborhood is a rare one, put down whole.
 // How big is only ever likely, never fixed: each time one could stop there is a chance that it carries on.
 import { hash, noise, rng } from '../core/rng.js';
-import { TUNE } from './gen.js';
-import { V, holds } from './shapes.js';
+import { TUNE } from './tune.js';
+import { V, holds } from './polygon.js';
 
 const KINDS = {
   home: { grid: 104, few: 7, more: 10, on: 0.27, step: 5, full: 0.5, usual: 11, clear: 62 },

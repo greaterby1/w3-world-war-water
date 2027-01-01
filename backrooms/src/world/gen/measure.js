@@ -1,5 +1,4 @@
 // Floors, ceilings and edges of a room.
-import { H, RISE } from './lattice.js';
 
 export const ceilY = (R, x, z) => R.c0 + R.cx * x + R.cz * z;
 // over the hole in this room's floor (or, for the one below, under it)
@@ -28,3 +27,37 @@ export function floorY(R, x, z) {
   const y = H(x, z) + R.base;
   return R.step ? Math.floor(y / RISE + 0.001) * RISE : y;
 }
+
+// LV: storey height
+export const RISE = 0.165;
+
+export function H(x, z) {
+  return 0; // one continuous ground, shared by every room, so doors always line up
+}
+
+export const H1 = H;
+
+// which wall of this room an opening is in
+export const wallOf = (R, o) => {
+  for (const e of R.edges) for (const k of e.opens) if (k.o === o || k.o.id === o.id) return e;
+  return null;
+};
+
+export function extent(p, ux, uz) {
+  let a = 1e9,
+    b = -1e9,
+    c = 1e9,
+    d = -1e9;
+  for (const q of p) {
+    const s = q.x * ux + q.z * uz,
+      t = -q.x * uz + q.z * ux;
+    a = Math.min(a, s);
+    b = Math.max(b, s);
+    c = Math.min(c, t);
+    d = Math.max(d, t);
+  }
+  return [a, b, c, d];
+}
+
+// is there a floor here
+export const holed = (R, x, z, m = 0) => R.holes.some(h => inHole(h, x, z, m));

@@ -1,11 +1,17 @@
 // Going to a point in any room, and up walls.
-import { floorY, ceilY, T } from '../world/gen.js';
+import { floorY, ceilY } from '../world/gen/measure.js';
+import { T } from '../core/size.js';
 import { occluders } from '../light/trace.js';
 import { clamp, world } from '../app/save.js';
-import { loaded } from '../live/streaming.js';
+import { loaded } from '../live/here.js';
 import { flood, lookup } from '../live/distances.js';
 import { f3 } from '../render/lamps.js';
 import { los } from '../render/visibility.js';
+import { PERSON, STALKER, HOSTILE, RAIN } from './kinds.js';
+import { shut } from '../live/streaming.js';
+import { glow } from './senses.js';
+import { out } from '../live/outside.js';
+import { pick } from '../live/chance.js';
 
 export function perch(R, e) {
   // the darkest high place in a room that can't be seen from its doorways
@@ -120,11 +126,11 @@ export function nav(e, to, v, dt, r, h, w) {
     on = e.R === to.R;
   if (!on) {
     if (!e.route || e.rt < 0 || e.rR !== e.R) {
-      const f = flood(e.R, e.x, e.z, 70, h, e.kind === 10, !!e.load, to.R.id);
+      const f = flood(e.R, e.x, e.z, 70, h, e.kind === PERSON, !!e.load, to.R.id);
       let k = f.get(to.R.id);
       while (k && k.h > 1) k = f.get(k.from);
       e.route = k ? k.via : null;
-      e.rt = e.kind === 10 && k && e.st !== 'run' && !(e.jam > 0.5) ? 1.6 + Math.random() * 0.8 : 0.5;
+      e.rt = e.kind === PERSON && k && e.st !== 'run' && !(e.jam > 0.5) ? 1.6 + Math.random() * 0.8 : 0.5;
       e.rR = e.R;
     }
     e.rt -= dt;
@@ -166,7 +172,14 @@ export function nav(e, to, v, dt, r, h, w) {
       if (Math.hypot(tx - e.x, tz - e.z) < 0.4) e.onS = 1;
     }
   } else e.onS = 0;
-  if (e.kind === 2 && !on && e.route && ty > e.y + 1.1 && !e.R.stairs.length && Math.hypot(tx - e.x, tz - e.z) < 1.5) {
+  if (
+    e.kind === STALKER &&
+    !on &&
+    e.route &&
+    ty > e.y + 1.1 &&
+    !e.R.stairs.length &&
+    Math.hypot(tx - e.x, tz - e.z) < 1.5
+  ) {
     const o = e.route,
       ed = e.R.edges.find(q => q.opens.some(k => k.o.id === o.id)),
       N = world.other(e.R, o);
@@ -188,4 +201,38 @@ export function nav(e, to, v, dt, r, h, w) {
   } // that one doesn't need stairs
   const got = e.go(tx, tz, v, dt, r, h, w);
   return got && on && Math.abs(e.y - to.y) < 1;
+}
+
+export function stroll(e, v, dt, h, w = 0.5) {
+  // from room to room, for no reason anyone will find out
+  if (!e.to || e.t > 26 || nav(e, e.to, v, dt, 0.24, h, w)) {
+    e.sp = 0;
+    e.moved = 0;
+    if (e.t > 0) {
+      const o = e.R.opens
+        .filter(q => q.pass && q.h > h && !shut(q) && q.base <= e.R.base + 1 && !q.stair)
+        .map(q => world.other(e.R, q))
+        .filter(
+          q =>
+            q &&
+            !q.way &&
+            !q.foot.length &&
+            !(q.hm && HOSTILE(e.kind) && !RAIN(e.kind)) &&
+            !(e.dim && glow(q, q.x, q.z) > 0.3),
+        );
+      const hs = HOSTILE(e.kind) && o.length && out(e.R) < 7,
+        q = hs ? o.reduce((a, b) => (out(b) + Math.random() * 0.5 > out(a) + 0.25 ? b : a)) : o.length ? pick(o) : e.R;
+      /* nothing settles near the camp */ e.to = { x: q.x, z: q.z, y: floorY(q, q.x, q.z), R: q };
+      e.t = -2 - Math.random() * 6;
+    }
+  }
+  e.sp = e.moved / dt;
+  if (e.sp < 0.02) {
+    e.jam = (e.jam || 0) + dt;
+    if (e.jam > 9) {
+      e.jam = 0;
+      e.to = null;
+      e.t = 1;
+    }
+  } else e.jam = 0;
 }

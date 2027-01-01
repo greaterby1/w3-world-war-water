@@ -1,26 +1,24 @@
 // Which mind belongs to which creature, and the tangle.
 import * as sound from '../sound/audio.js';
-import { game } from '../app/state.js';
 import { clamp } from '../app/save.js';
-import { shut } from '../live/streaming.js';
-import { player } from '../player/player.js';
-import { flood, hear } from '../live/distances.js';
+import { player } from '../live/here.js';
+import { hear } from '../live/distances.js';
 import { senses } from './senses.js';
 import { touch } from './pathing.js';
-import { nav } from './navigate.js';
+import { nav, stroll } from './navigate.js';
 import { tickRem } from './screamer.js';
 import { tickStalk } from './stalker.js';
-import { stroll, tickLost } from './hider.js';
+import { tickLost } from './hider.js';
 import { grab } from './blows.js';
 import { tickTurned } from './turned.js';
 import { holding } from './holds.js';
-import { SPD } from './factions.js';
+import { SPD } from './kinds.js';
 import { tickFig } from './still-one.js';
 import { tickFace } from './faceling.js';
 import { tickHound } from './hound.js';
 import { tickSmile } from './smiler.js';
 import { tickRain } from './rain-kind.js';
-import { mass, note } from '../game.js';
+import { note } from '../app/log.js';
 
 export const TICK = [
   tickRem,
@@ -140,38 +138,4 @@ export function tickWire(e, dt) {
       e.t = 1;
     }
   }
-}
-export function run(e, away) {
-  // flees through you, not to you
-  e.st = 'run';
-  e.t = 0;
-  const f = flood(e.R, e.x, e.z, 70),
-    bad = flood(away, e.x, e.z, 70);
-  let best = null,
-    bs = -1;
-  const cut = k => {
-    for (; k && k.via; k = f.get(k.from)) if (mass.has(k.R) || mass.creeping(k.R)) return true;
-    return false;
-  };
-  for (const [id, p] of f) {
-    if (mass.on && p.h && cut(p)) continue;
-    const s = (bad.get(id)?.d || 60) - p.d * 0.4 + (game.paths.get(id)?.h === 1 ? 4 : 0);
-    if (p.d > 14 && s > bs) {
-      bs = s;
-      best = p;
-    }
-  }
-  e.way = [];
-  if (!best) return;
-  const chain = [];
-  for (let k = best; k && k.via; k = f.get(k.from)) chain.unshift(k);
-  let R = e.R;
-  for (const k of chain) {
-    const o = k.via;
-    if (o.h < 1.6 || shut(o)) break;
-    const ed = R.edges.find(q => q.opens.some(z => z.o.id === o.id));
-    if (ed) e.way.push({ x: o.x + ed.nx * 0.5, z: o.z + ed.nz * 0.5 }, { x: o.x - ed.nx * 0.5, z: o.z - ed.nz * 0.5 });
-    R = k.R;
-  }
-  e.way.push({ x: R.x, z: R.z });
 }

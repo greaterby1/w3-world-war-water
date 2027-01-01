@@ -1,18 +1,12 @@
 // The survey staff. Creatures in here are grown; people are tailored: every part is a lofted surface with its own
 // cross-sections, cut like the real garment, with the cloth's folds in the geometry.
-const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k],
-  sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
-  dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
-  nrm = a => {
-    const l = Math.hypot(...a) || 1;
-    return [a[0] / l, a[1] / l, a[2] / l];
-  };
-const st = (a, b, x) => {
-    const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
-    return t * t * (3 - 2 * t);
-  },
-  bell = (x, c, w) => Math.exp(-(((x - c) / w) ** 2)),
+import { add, sub, dot, cross, step } from '../core/math.js';
+
+const nrm = a => {
+  const l = Math.hypot(...a) || 1;
+  return [a[0] / l, a[1] / l, a[2] / l];
+};
+const bell = (x, c, w) => Math.exp(-(((x - c) / w) ** 2)),
   ridge = a => Math.pow(0.5 + 0.5 * Math.sin(a), 2.2) - 0.35;
 export const ARM = { root: [0.174, 1.437, -0.005], dir: nrm([0.24, -0.97, 0.02]), ls: [0.29, 0.265, 0.1] },
   LEG = { root: [0.096, 0.93, 0], ls: [0.425, 0.415, 0.09] },
@@ -170,31 +164,34 @@ export function person() {
               ridge(y * 118 + 1.9 * Math.sin(t * 2 + 0.7) + Math.sin(t * 5)) *
               (bell(y, 1.1, 0.045) + 0.55 * bell(y, 0.975, 0.04)); // gathered at the waist, and hanging over it
           d +=
-            0.0055 * ridge((y - 1.4) * 46 + sd * 5.5 + 0.8 * Math.sin(t * 4)) * bell(y, 1.36, 0.1) * st(0.35, 0.95, sd); // pulled from the armpits
+            0.0055 *
+            ridge((y - 1.4) * 46 + sd * 5.5 + 0.8 * Math.sin(t * 4)) *
+            bell(y, 1.36, 0.1) *
+            step(0.35, 0.95, sd); // pulled from the armpits
           d +=
             0.006 *
             ridge((y - 0.84) * 60 - sd * 5 + Math.sin(t * 3 + 1)) *
             bell(y, 0.875, 0.05) *
-            st(0.15, 0.7, 1 - sd + 0.3);
+            step(0.15, 0.7, 1 - sd + 0.3);
           d +=
             0.0035 *
             Math.sin(y * 21 + 2.3 * Math.sin(t + 1.1)) *
             Math.sin(t * 2 + y * 7) *
-            st(0.84, 0.95, y) *
-            (1 - st(1.42, 1.52, y));
+            step(0.84, 0.95, y) *
+            (1 - step(1.42, 1.52, y));
           d +=
             0.0048 *
             ridge(y * 92 + 1.5 * Math.cos(t) + 0.9 * Math.sin(t * 3)) *
             bell(y, 1.545, 0.032) *
             (1.1 - 0.3 * fr);
-          d += 0.0018 * ridge(t * 7 + y * 30) * bell(y, 1.64, 0.06) * st(0.2, -0.3, fr);
-          d *= st(0.806, 0.84, y) * (1 - st(1.72, 1.79, y));
+          d += 0.0018 * ridge(t * 7 + y * 30) * bell(y, 1.64, 0.06) * step(0.2, -0.3, fr);
+          d *= step(0.806, 0.84, y) * (1 - step(1.72, 1.79, y));
           (D[j] ||= [])[i] = d;
           let x = ox * (a + d),
             z = z0 + oz * ((fr > 0 ? f : k) + d);
           if (fr > 0) {
             const e = Math.hypot(x / 0.057, (y + HY - 1.778) / 0.071);
-            z -= 0.045 * st(1.0, 0.82, e);
+            z -= 0.045 * step(1.0, 0.82, e);
           }
           return [x, y, z];
         });
@@ -206,9 +203,9 @@ export function person() {
       (j, i) => ys[j],
       (c, j) => {
         const y = c[1];
-        if (y > 1.49) return blend(1, 2, st(1.49, 1.6, y));
-        if (y < 1.2) return blend(0, 1, st(0.99, 1.14, y));
-        return blend(1, c[0] > 0 ? 3 : 6, 0.3 * st(0.12, 0.19, Math.abs(c[0])) * st(1.3, 1.44, y));
+        if (y > 1.49) return blend(1, 2, step(1.49, 1.6, y));
+        if (y < 1.2) return blend(0, 1, step(0.99, 1.14, y));
+        return blend(1, c[0] > 0 ? 3 : 6, 0.3 * step(0.12, 0.19, Math.abs(c[0])) * step(1.3, 1.44, y));
       },
       (j, i) => 0.52 + D[j][i] * 120,
     );
@@ -228,7 +225,9 @@ export function person() {
         return [0, 1, 2].map(k => r0[k] + d[k] * t + u[k] * x * r + v[k] * z * ry);
       };
     const armW = (c, t) =>
-      t < L1 + 0.07 ? blend(b, b + 1, st(L1 - 0.055, L1 + 0.055, t)) : blend(b + 1, b + 2, st(L2 - 0.02, L2 + 0.02, t));
+      t < L1 + 0.07
+        ? blend(b, b + 1, step(L1 - 0.055, L1 + 0.055, t))
+        : blend(b + 1, b + 2, step(L2 - 0.02, L2 + 0.02, t));
     {
       const ts = steps(-0.062, 0.5, 62, [-0.0615, -0.0605, -0.058, -0.055]),
         M = 44,
@@ -249,7 +248,7 @@ export function person() {
             q +=
               0.0055 * ridge(a * 9 + 1.4 * Math.sin(a * 2 + ph)) * bell(t, 0.432, 0.018) +
               0.0055 * ridge(t * 150 + 1.4 * Math.sin(a * 2 + ph)) * bell(t, 0.415, 0.025);
-            q *= st(-0.055, -0.01, t);
+            q *= step(-0.055, -0.01, t);
             (D[j] ||= [])[i] = q;
             return at(t, a, r + q);
           });
@@ -393,10 +392,10 @@ export function person() {
     const lb = s > 0 ? 9 : 12,
       legW = y =>
         y > 0.7
-          ? blend(lb, 0, 0.55 * st(0.84, 0.95, y))
+          ? blend(lb, 0, 0.55 * step(0.84, 0.95, y))
           : y > 0.25
-            ? blend(lb, lb + 1, st(0.57, 0.44, y))
-            : blend(lb + 1, lb + 2, st(0.17, 0.1, y));
+            ? blend(lb, lb + 1, step(0.57, 0.44, y))
+            : blend(lb + 1, lb + 2, step(0.17, 0.1, y));
     {
       const ys = steps(0.955, 0.285, 72),
         M = 48,
@@ -415,11 +414,11 @@ export function person() {
             q +=
               0.0088 * ridge(y * 132 + 1.7 * Math.sin(a * 2 + ph) + 0.8 * Math.sin(a * 3 + 1)) * bell(y, 0.358, 0.04) +
               0.006 * ridge(a * 10 + Math.sin(a * 3 + ph)) * bell(y, 0.316, 0.018);
-            q *= st(0.95, 0.88, y);
+            q *= step(0.95, 0.88, y);
             (D[j] ||= [])[i] = q;
             let X = s * LEG.root[0] + x * (w + q);
             if (y > 0.45) {
-              const lim = 0.0035 + 0.012 * st(0.8, 0.5, y);
+              const lim = 0.0035 + 0.012 * step(0.8, 0.5, y);
               if (X * s < lim) X = s * (lim + 0.0);
             }
             return [X, y, z * ((z > 0 ? f : k) + q) - 0.004];
@@ -547,8 +546,8 @@ export function person() {
         z +=
           0.0235 *
           Math.exp(-((x / (0.0075 + 0.1 * Math.max(0, 1.806 - y))) ** 2)) *
-          st(1.818, 1.768, y) *
-          st(1.747, 1.758, y);
+          step(1.818, 1.768, y) *
+          step(1.747, 1.758, y);
         z += 0.006 * gz(a, y, 0.026, 1.829, 0.024, 0.009);
         z -= 0.01 * gz(a, y, 0.033, 1.806, 0.017, 0.0125);
         z += 0.0042 * gz(a, y, 0.0325, 1.803, 0.0105, 0.0075);

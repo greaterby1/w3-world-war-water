@@ -1,5 +1,6 @@
 // A whole room, built and lit.
-import { H as H9, T, floorY, ceilY, RISE } from '../../world/gen.js';
+import { H as H9, RISE, floorY, ceilY } from '../../world/gen/measure.js';
+import { T } from '../../core/size.js';
 import { partsOf } from '../trace.js';
 import { M, CARRY } from '../../world/props.js';
 import { clampIn } from './layout.js';

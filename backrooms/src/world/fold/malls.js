@@ -1,7 +1,7 @@
 // Where malls stand.
 import { hash, hash01, rng } from '../../core/rng.js';
-import { TUNE } from '../gen.js';
-import { V } from '../shapes.js';
+import { TUNE } from '../tune.js';
+import { V } from '../polygon.js';
 import { floorPlan, plan } from '../mall.js';
 import { TAU, malls } from './slice.js';
 

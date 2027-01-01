@@ -1,55 +1,30 @@
 // Who is out there, and how rare each of them is.
 import { rng } from '../core/rng.js';
-import { ceilY, inside } from '../world/gen.js';
+import { ceilY, inside } from '../world/gen/measure.js';
 import * as sound from '../sound/audio.js';
 import { game } from '../app/state.js';
-import { JOIN, save, world } from '../app/save.js';
+import { save } from '../app/save.js';
 import { uniforms } from '../render/renderer.js';
-import { bodies, leaks, loaded } from '../live/streaming.js';
-import { player } from '../player/player.js';
+import { bodies, leaks, loaded, ents, spent, vis, player } from '../live/here.js';
 import { slide } from '../live/collision.js';
-import { vis } from '../render/visibility.js';
-import { ents, glow, spent } from './senses.js';
-import { cellAt, clearSpot, grid } from './pathing.js';
+import { glow } from './senses.js';
+import { cellAt, grid } from './ground.js';
+import { clearSpot } from './pathing.js';
 import { Ent } from './ent.js';
-import { NAME, centi, crew2, mass, net, note, perch, reachOne, returned, sit, staff } from '../game.js';
+import { NAME, PERSON, SCREAMER, HIDER, TANGLE, STILL_ONE, TURNED, SMILER, FACELING, HOUND } from './kinds.js';
+import { centi, mass, reachOne, crew2, net } from '../app/kit.js';
+import { perch, sit } from './navigate.js';
+import { returned } from '../game.js';
+import { staff } from '../people/staff.js';
+import { note } from '../app/log.js';
+import { STILL, out, lives, rainKind, quiet } from '../live/outside.js';
 
-// How many doorways from the camp a room is. Near it there is almost nothing; what screams and what stalks only live ten rooms out and beyond
-export const FAR = 10;
-let outMap = null;
-export function out(R) {
-  if (!outMap) {
-    const c = world.chunk(0, 0).rooms.find(q => q.camp);
-    outMap = new Map([[c.id, 0]]);
-    let q = [c];
-    for (let h = 1; h < FAR; h++) {
-      const n = [];
-      for (const A of q)
-        for (const o of A.opens) {
-          if (!o.pass) continue;
-          const N = world.other(A, o);
-          if (N && !outMap.has(N.id)) {
-            outMap.set(N.id, h);
-            n.push(N);
-          }
-        }
-      q = n;
-    }
-  }
-  return outMap.get(R.id) ?? FAR;
-}
-export const rainKind = v => (v < 0.43 ? 7 : v < 0.86 ? 9 : 8); // the swollen is one in seven
-export const RARE = 0.63,
-  STILL = 0.68; // how often anything turns up, for every kind at once, and the still ones again on top
-export function lives(R, wild) {
-  const h = out(R);
-  return rng(R.rs + 77).r(0, 1) < (h < 4 ? 0 : h < FAR ? (wild ? 0 : 0.22) : wild ? 0.6 : 0.8) * RARE;
-}
-export const quiet = () => !!save.quiet && !JOIN && !net.on; // explorer mode: alone, with nothing else in here but the staff
+// how often anything turns up, for every kind at once, and the still ones again on top
+
 export function empty() {
   // whatever was already about, gone
   for (const e of [...ents])
-    if (e.kind !== 10 && !e.net && !e.pl) {
+    if (e.kind !== PERSON && !e.net && !e.pl) {
       if (player.by === e) {
         player.by = null;
         player.grab = 0;
@@ -83,7 +58,7 @@ export function spawn() {
       spent.add(id);
       continue;
     }
-    if (R.nest && game.calm <= 0 && ents.filter(e => e.kind === 0).length < 2) {
+    if (R.nest && game.calm <= 0 && ents.filter(e => e.kind === SCREAMER).length < 2) {
       spent.add(id);
       const r = rng(R.rs + 4),
         hi = R.h > 3.6 && r.p(0.6),
@@ -103,7 +78,7 @@ export function spawn() {
       }
       n.snd = sound.voice();
       ents.push(n);
-    } else if (R.lost && !ents.some(e => e.kind === 3)) {
+    } else if (R.lost && !ents.some(e => e.kind === HIDER)) {
       spent.add(id);
       const c3 = clearSpot(R, R.x, R.z);
       if (!c3) continue;
@@ -140,14 +115,14 @@ export function spawn() {
         else spent.add(id);
       } else if (Math.hypot(R.x - 18, R.z - 18) < 22) spent.add(id);
       else if (R.D === 'classic' && v > 0.95 && R.area > 12 && R.h > 2.5) {
-        if (lives(R) && game.calm <= 0 && !ents.some(e => e.kind === 12)) put(12, 'still');
+        if (lives(R) && game.calm <= 0 && !ents.some(e => e.kind === TANGLE)) put(12, 'still');
         else spent.add(id);
       } else if (dk) {
         if (R.figure || v < 0.11) {
           spent.add(id);
-          if (rng(R.rs + 733).p(STILL) && ents.filter(e => e.kind === 1).length < 2) figure(R, r);
+          if (rng(R.rs + 733).p(STILL) && ents.filter(e => e.kind === STILL_ONE).length < 2) figure(R, r);
         } else if (v < 0.205 && v >= 0.18 && R.area > 7 && R.h > 2) {
-          if (!ents.some(e => e.kind === 13) && game.calm <= 0) {
+          if (!ents.some(e => e.kind === TURNED) && game.calm <= 0) {
             const e = put(13, 'back');
             if (e) {
               const i = r.i ? Math.floor(r.r(0, 4)) : 0;
@@ -156,12 +131,12 @@ export function spawn() {
             }
           }
         } else if (R.D === 'basement' && v > 0.3 && v < 0.75 && R.area > 7 && R.h > 1.9) {
-          /* they are only ever down there */ if (!ents.some(e => e.kind === 6) && game.calm <= 0) put(6, 'lurk');
+          /* they are only ever down there */ if (!ents.some(e => e.kind === SMILER) && game.calm <= 0) put(6, 'lurk');
         } else spent.add(id);
       } else if (v < 0.016 && R.h > 1.9) {
-        if (ents.filter(e => e.kind === 4).length < 2) put(4, 'idle');
+        if (ents.filter(e => e.kind === FACELING).length < 2) put(4, 'idle');
       } else if (v < 0.023 && R.h > 1.2) {
-        if (t > 60 && game.calm <= 0 && !ents.some(e => e.kind === 5)) put(5, 'prowl');
+        if (t > 60 && game.calm <= 0 && !ents.some(e => e.kind === HOUND)) put(5, 'prowl');
       } else spent.add(id);
     }
   }

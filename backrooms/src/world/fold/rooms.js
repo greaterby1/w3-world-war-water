@@ -1,6 +1,7 @@
 // Joining tiles into rooms, and sweeping up scraps.
 import { hash01 } from '../../core/rng.js';
-import { V, along, both, holds, joinUp, ok, sideOpen } from '../shapes.js';
+import { V, both, holds, ok } from '../polygon.js';
+import { along, joinUp, sideOpen } from '../shapes.js';
 import { carve, fitDoors } from '../plans.js';
 import { AIR, beside, raws } from './slice.js';
 import { level, tank } from './fields.js';

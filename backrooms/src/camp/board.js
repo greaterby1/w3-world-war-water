@@ -4,15 +4,16 @@ import { PAY } from '../player/supplies.js';
 import * as sound from '../sound/audio.js';
 import { game } from '../app/state.js';
 import { store, world } from '../app/save.js';
-import { player } from '../player/player.js';
-import { note } from '../director/director.js';
-import { MAP, gate, net, say, shop } from '../game.js';
+import { player } from '../live/here.js';
+import { note } from '../app/log.js';
+import { MAP, rooms } from '../ui/papers.js';
+import { gate } from './places.js';
+import { net, shop } from '../app/kit.js';
+import { say } from '../ui/say.js';
 
 // ---- power. A switch does one room, a breaker does the whole block, one room after another as it comes back
 // ---- the board at camp. Everybody's map is one map, but only of what somebody has walked back in with
-export const rooms = k => k + (k === 1 ? ' room' : ' rooms'),
-  known = m => (m.q ? m.q[0] : m.v),
-  pins = [];
+export const pins = [];
 export function atBoard() {
   const p = player.R.board;
   if (!player.R.camp || !p) return false;

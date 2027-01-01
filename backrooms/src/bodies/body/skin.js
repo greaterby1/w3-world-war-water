@@ -1,10 +1,12 @@
 // From bones to a skin.
 import { person } from '../person.js';
 import { tangle } from '../wire.js';
-import { FOLK, sculpt } from '../sculpt.js';
+import { FOLK } from '../sculpt/stance.js';
+import { sculpt } from '../sculpt/anatomy.js';
 import { nets, curve } from '../../core/nets.js';
 import { meshScreamer } from '../screamer.js';
-import { DRESSED, SCULPT, add, cross, dot, len, nrm, skeleton, sub } from './skeleton.js';
+import { DRESSED, SCULPT, skeleton } from './skeleton.js';
+import { add, cross, dot, len, unit, sub, smin } from '../../core/math.js';
 
 // Nothing alive is a tube. Bones stay thin; muscle bellies, tendons, ribs and knuckles are laid over them, no two sides the same.
 export function flesh(B, L, F, kind) {
@@ -20,10 +22,10 @@ export function flesh(B, L, F, kind) {
   L.forEach((l, li) =>
     l.ids.forEach((id, k) => {
       const c = B[id],
-        d = nrm(sub(c.b, c.a)),
+        d = unit(sub(c.b, c.a)),
         ln = len(sub(c.b, c.a));
       if (ln < 0.1) return;
-      const s = nrm(cross(d, Math.abs(d[1]) > 0.9 ? [0, 0, 1] : [0, 1, 0])),
+      const s = unit(cross(d, Math.abs(d[1]) > 0.9 ? [0, 0, 1] : [0, 1, 0])),
         u = cross(s, d),
         at = (t, x, y) => add(add(add(c.a, d, ln * t), s, x), u, y),
         r = c.r0;
@@ -51,9 +53,9 @@ export function flesh(B, L, F, kind) {
   const T = B[1],
     z = kind === 0 || kind === 5 ? 1 : 0,
     rib = kind === 2 || kind === 6 ? 0.088 : kind === 3 ? 0.1 : kind === 5 ? 0.112 : kind === 9 ? 0.14 : 0.118,
-    ax = nrm(sub(T.b, T.a)),
+    ax = unit(sub(T.b, T.a)),
     side = [1, 0, 0],
-    fr = nrm(cross(side, ax));
+    fr = unit(cross(side, ax));
   T.r1 *= 0.86;
   if (kind !== 8)
     for (let i = 0; i < 7; i++) {
@@ -147,10 +149,6 @@ export function meshBody(kind) {
     f = new Float32Array(n[0] * n[1] * n[2]).fill(0.12),
     cav = new Float32Array(f.length),
     id = (i, j, k) => (k * n[1] + j) * n[0] + i;
-  const smin = (a, b, k) => {
-    const t = Math.max(k - Math.abs(a - b), 0) / k;
-    return Math.min(a, b) - t * t * k * 0.25;
-  };
   const wob = (x, y, z) => Math.sin(x * 41 + y * 17) * Math.sin(y * 37 - z * 23) * Math.sin(z * 43 + x * 11);
   let ct = 0;
   const cdn = (c, x, y, z) => {
@@ -396,13 +394,13 @@ export function meshBody(kind) {
   if (U)
     for (let q = 0; q < nv; q++) {
       pos.set(P[q], q * 3);
-      nor.set(nrm(N[q]), q * 3);
+      nor.set(unit(N[q]), q * 3);
       W.set(bind(P[q]), q * 4);
       CC[q * 2] = C[q];
     }
   else
     for (let q = 0; q < nv; q++) {
-      const nn = nrm(N[q]);
+      const nn = unit(N[q]);
       pos.set(P[q], q * 3);
       nor.set(nn, q * 3);
       let a = [9, 0],

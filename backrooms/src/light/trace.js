@@ -1,6 +1,8 @@
 // Ray tracing through convex rooms joined by openings. Used for baking light, line of sight, and exposure.
-import { H, T, floorY, inHole } from '../world/gen.js';
+import { H, floorY, inHole } from '../world/gen/measure.js';
+import { T } from '../core/size.js';
 import { PROPS } from '../world/props.js';
+import '../world/items/catalogue.js';
 export function columnParts(p) {
   return [
     {

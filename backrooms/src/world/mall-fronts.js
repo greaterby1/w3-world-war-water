@@ -1,7 +1,7 @@
 // What a mall has that no other place does: a front for every shop, whether or not there is a shop behind it.
 import { M, tube, cyl } from './props.js';
 import { rng, hash } from '../core/rng.js';
-import { along, struct, B } from './style.js';
+import { along, struct, B } from './hang.js';
 export const WALK = { street: 1, court: 1, hall: 1, gallery: 1, bridge: 1, pass: 1 },
   UNIT = { shop: 1, anchor: 1 };
 export const TONES = [

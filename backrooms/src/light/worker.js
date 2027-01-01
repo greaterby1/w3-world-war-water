@@ -1,6 +1,7 @@
 import { setSeed } from '../core/rng.js';
-import { World, genChunk } from '../world/gen.js';
-import { bakeRoom } from './bake.js';
+import { World } from '../world/gen/world.js';
+import { genChunk } from '../world/gen/chunk.js';
+import { bakeRoom } from './bake/room.js';
 import { meshBody } from '../bodies/body.js';
 import { thin } from '../core/thin.js';
 import { warmMall } from '../world/fold.js';

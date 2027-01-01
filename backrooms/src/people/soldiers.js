@@ -1,27 +1,30 @@
 // The soldiers.
 import { hurtIt } from '../player/fight.js';
 import { arm, fire } from '../bodies/soldier.js';
-import { floorY } from '../world/gen.js';
+import { floorY } from '../world/gen/measure.js';
 import * as shaders from '../render/shaders.js';
 import * as sound from '../sound/audio.js';
-import { MASS } from '../creatures/mass.js';
+import { MASS, NAME, RAIN, HOSTILE, HOUND, TURNED, PERSON } from '../creatures/kinds.js';
 import { game } from '../app/state.js';
 import { clamp } from '../app/save.js';
 import { mk, uniforms } from '../render/renderer.js';
-import { bodies, doors, loaded } from '../live/streaming.js';
-import { player } from '../player/player.js';
+import { bodies, doors, loaded, ents, player } from '../live/here.js';
 import { hear } from '../live/distances.js';
 import { slide } from '../live/collision.js';
 import { los } from '../render/visibility.js';
-import { ents, glow } from '../creatures/senses.js';
+import { glow } from '../creatures/senses.js';
 import { clearSpot } from '../creatures/pathing.js';
 import { Ent } from '../creatures/ent.js';
 import { nav } from '../creatures/navigate.js';
-import { NAME, RAIN, cry } from '../creatures/factions.js';
+import { cry } from '../creatures/voices.js';
 import { kill } from '../creatures/killing.js';
 import { spray } from '../creatures/fallen.js';
-import { campRoom, camped, fright, recruit, tickScout } from './scouts.js';
-import { HOSTILE, centi, mass, net, note, reachOne, room0, rout, seal, wrap } from '../game.js';
+import { campRoom, camped, room0 } from '../camp/places.js';
+import { fright, recruit, tickScout } from './scouts.js';
+import { centi, mass, reachOne, net } from '../app/kit.js';
+import { rout } from '../game.js';
+import { note } from '../app/log.js';
+import { wrap } from '../core/math.js';
 
 // ---- the soldier. He does not go far. He shoots until it leaves, and now and then until it doesn't
 
@@ -37,7 +40,7 @@ export function posted(C) {
     return;
   const Y = room0('way'),
     g = Y.gate,
-    late = game.sold0 && !seal && loaded.has(Y.id),
+    late = game.sold0 && !game.seal && loaded.has(Y.id),
     s = late ? { x: g.x + g.nx * 0.35, z: g.z + g.nz * 0.35 } : clearSpot(C, C.x, C.z, 6);
   if (!s || (game.sold0 && !late)) return;
   game.sold0 = 0; /* the first one was already here, and still is if you only walked away. After a death the next one comes the way you did */
@@ -55,7 +58,7 @@ export function enter(o) {
     Y = room0('way'),
     g = Y.gate;
   if (
-    seal ||
+    game.seal ||
     !bodies[10] ||
     !loaded.has(Y.id) ||
     !loaded.has(C.id) ||
@@ -162,9 +165,9 @@ export function shotAt(o, x, z) {
   o.shots = (o.shots || 0) + 1;
   if (hurtIt(o, 13.4)) return kill(o, { kind: 10, x, z });
   /* the hound and what used to be one of us go down quickly. The rest mostly leave first */ if (o.mfl) return;
-  if ((o.kind === 5 || o.kind === 13) && Math.hypot(o.x - x, o.z - z) < 9) return;
+  if ((o.kind === HOUND || o.kind === TURNED) && Math.hypot(o.x - x, o.z - z) < 9) return;
   /* close to, those two keep coming, and that is what kills them */ if (
-    o.hits < (o.kind === 13 ? 4 : RAIN(o.kind) ? 5 : o.kind === 5 ? 4 : 2)
+    o.hits < (o.kind === TURNED ? 4 : RAIN(o.kind) ? 5 : o.kind === HOUND ? 4 : 2)
   )
     return;
   o.hits = 0;
@@ -178,7 +181,7 @@ const inLine = (e, o, d) => {
       const a = (p.x - e.x) * ux + (p.z - e.z) * uz;
       return a > 0.2 && a < d + 1 && Math.abs((p.x - e.x) * uz - (p.z - e.z) * ux) < 0.5;
     };
-  return (player.alive && hit(player)) || ents.some(q => q !== e && q.kind === 10 && !q.dead && hit(q));
+  return (player.alive && hit(player)) || ents.some(q => q !== e && q.kind === PERSON && !q.dead && hit(q));
 };
 export function tickSoldier(e, dt) {
   const g = e.rig,
@@ -211,7 +214,7 @@ export function tickSoldier(e, dt) {
         !HOSTILE(o.kind) ||
         o.mfl ||
         (o.net && o.st === 'run') ||
-        (o.kind === 13 && o.st === 'back') ||
+        (o.kind === TURNED && o.st === 'back') ||
         Math.abs(o.y - e.y) > 6
       )
         continue;

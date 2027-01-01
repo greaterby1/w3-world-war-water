@@ -1,9 +1,7 @@
 // Cutting a flat plan out of five dimensions.
 import { hash, hash01, noise } from '../../core/rng.js';
-import { V, mid, mix } from '../shapes.js';
-import { clearPlots } from '../streets.js';
-import { clearPlans } from '../plans.js';
-import { drafts, patches, pits, ramps, seams, spots, wells, zones } from '../fold.js';
+import { V, mid, mix } from '../polygon.js';
+import { ease } from '../../core/math.js';
 
 export const L = 17,
   TAU = Math.PI * 2,
@@ -16,32 +14,12 @@ export const tiles = new Map(),
   rooms = new Map(),
   raws = new Map();
 export const camp = { spot: null };
-export const refold = () => {
-  spots.clear();
-  zones.clear();
-  wells.clear();
-  ramps.clear();
-  patches.clear();
-  seams.clear();
-  drafts.clear();
-  pits.clear();
-  clearPlots();
-  clearPlans();
-  camp.spot = null;
-  raws.clear();
-  tiles.clear();
-  made.clear();
-  mem.clear();
-  malls.clear();
-  rooms.clear();
-};
 export const cap = (m, n) => {
-    if (m.size > n) m.clear();
-  },
-  smooth = t => t * t * (3 - 2 * t);
+  if (m.size > n) m.clear();
+};
 export function deep(x, z, y, id) {
   const k = Math.floor(y),
-    f = smooth(y - k);
+    f = ease(y - k);
   return noise(x, z, id * 97 + k * 13 + 500) * (1 - f) + noise(x, z, id * 97 + (k + 1) * 13 + 500) * f;
 } // a field with a third way to move
 const gam = n => hash01(n, 7, 1200) * 0.8 + 0.1; // where the cut is made. Another seed, another cut
@@ -55,7 +33,7 @@ const corner5 = K => {
   }
   return V(x + (noise(x / 58, z / 58, 1201) - 0.5) * 17, z + (noise(x / 58 + 31, z / 58, 1202) - 0.5) * 17);
 }; // and nothing was built quite straight
-const made = new Map(); // a tile is looked at from every square round it, and is only worked out for the first
+export const made = new Map(); // a tile is looked at from every square round it, and is only worked out for the first
 function make(a, b, ka, kb) {
   const key = (ka + 4096) * 8192 * 25 + (kb + 4096) * 25 + a * 5 + b;
   let t = made.get(key);

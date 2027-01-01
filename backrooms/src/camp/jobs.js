@@ -1,8 +1,9 @@
 // The work. Somewhere out there the building is wrong, and somebody has to walk in and put a sign up.
 import * as THREE from 'three';
-import { wrongNear } from '../world/items.js';
+import { wrongNear } from '../world/items/wrong.js';
 import { PROPS } from '../world/props.js';
-import { inside, floorY, S } from '../world/gen.js';
+import { inside, floorY } from '../world/gen/measure.js';
+import { S } from '../core/size.js';
 export function makeJobs({
   boss = () => true,
   save,

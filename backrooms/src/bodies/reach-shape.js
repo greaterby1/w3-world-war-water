@@ -1,30 +1,9 @@
 // What the Reach is made of.
 import * as THREE from 'three';
+import { clamp, lerp, step, mix, speck, bell } from '../core/math.js';
 
-export const REACHER = 15;
 export const DARK = 10,
   FLICK = 20; // lamps go out this near it, and shake this near it
-export const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
-  lerp = (a, b, t) => a + (b - a) * t,
-  sst = (a, b, x) => {
-    const t = clamp((x - a) / (b - a), 0, 1);
-    return t * t * (3 - 2 * t);
-  };
-export const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k],
-  sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
-  dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
-  cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
-  len = a => Math.hypot(a[0], a[1], a[2]),
-  unit = a => {
-    const l = len(a) || 1;
-    return [a[0] / l, a[1] / l, a[2] / l];
-  },
-  mix = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
-export const rnd = (i, k) => {
-    const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
-    return v - Math.floor(v);
-  },
-  bell = (x, w) => Math.exp(-(x * x) / (w * w));
 export const ARM = 30,
   FLY = 3,
   HAUL = 2,
@@ -129,10 +108,10 @@ export function skull(x, y, z) {
   // from a ball to a head: long, swept back, narrow at the crown and the chin
   const W =
       y > 0
-        ? (0.325 - 0.035 * bell(y - 0.1, 0.12)) * lerp(1, 0.86, sst(0.4, 1, y))
-        : lerp(0.315, 0.165, sst(-0.2, -1, y)),
-    H = y > 0 ? 0.345 + 0.045 * sst(0.15, 0.8, y) : 0.37 + 0.15 * sst(-0.3, -1, y);
-  return [x * W, y * H, z * (z > 0 ? 0.285 : 0.56) + (y < 0 && z > 0 ? -y * 0.07 : 0) - 0.1 * sst(0.2, 1, y)];
+        ? (0.325 - 0.035 * bell(y - 0.1, 0.12)) * lerp(1, 0.86, step(0.4, 1, y))
+        : lerp(0.315, 0.165, step(-0.2, -1, y)),
+    H = y > 0 ? 0.345 + 0.045 * step(0.15, 0.8, y) : 0.37 + 0.15 * step(-0.3, -1, y);
+  return [x * W, y * H, z * (z > 0 ? 0.285 : 0.56) + (y < 0 && z > 0 ? -y * 0.07 : 0) - 0.1 * step(0.2, 1, y)];
 }
 function face(part) {
   // 0 the head, 1 the jaw. Long, heavy, no nose to speak of, and a smile that is part of the bone
@@ -146,8 +125,8 @@ function face(part) {
       z = p.getZ(i);
     const a = Math.atan2(x, z),
       s = Math.abs(x),
-      front = sst(-0.15, 0.35, z),
-      wide = sst(GAPE + 0.25, GAPE - 0.1, Math.abs(a));
+      front = step(-0.15, 0.35, z),
+      wide = step(GAPE + 0.25, GAPE - 0.1, Math.abs(a));
     const L = lerp(-0.05, lip(a), wide);
     let in1 = 0;
     if (Math.abs(y - L) < 0.085) y = L;
@@ -162,7 +141,7 @@ function face(part) {
     const ex = s - 0.4,
       ey = y - 0.27,
       r = Math.sqrt(ex * ex + ey * ey * 1.1) / 0.23,
-      soc = in1 ? 0 : (1 - sst(0.55, 1, r)) * front,
+      soc = in1 ? 0 : (1 - step(0.55, 1, r)) * front,
       rim = in1 ? 0 : bell(r - 1.1, 0.22) * front,
       cheek = in1 ? 0 : bell(s - 0.62, 0.2) * bell(y + 0.08, 0.16) * front,
       temple = in1 ? 0 : bell(s - 0.92, 0.25) * bell(y - 0.3, 0.3),
@@ -177,7 +156,7 @@ function face(part) {
     p.setXYZ(i, X, Y, Z);
     const dk = soc,
       c = in1
-        ? mix(GUM, VOID, sst(0.0, 0.35, Math.abs(p.getY(i) / 0.45 - L) + (1 - Math.max(0, z)) * 0.5))
+        ? mix(GUM, VOID, step(0.0, 0.35, Math.abs(p.getY(i) / 0.45 - L) + (1 - Math.max(0, z)) * 0.5))
         : mix(
             [0.026, 0.0235, 0.023].map(q => q * (1 + 0.7 * br + 0.8 * cheek + 0.4 * rim)),
             VOID,
@@ -210,20 +189,20 @@ export function build() {
   for (let i = 0; i < N; i++)
     for (const lo of [0, 1]) {
       if (gone1.includes(i * 2 + lo)) continue;
-      const a = ((i + 0.5 + lo * 0.5 + (rnd(i, 21 + lo) - 0.5) * 0.3) / N - 0.5 - lo * 0.02) * 2 * (GAPE - 0.04),
+      const a = ((i + 0.5 + lo * 0.5 + (speck(i, 21 + lo) - 0.5) * 0.3) / N - 0.5 - lo * 0.02) * 2 * (GAPE - 0.04),
         y = lip(a),
         k = Math.sqrt(Math.max(0.05, 1 - y * y)),
         x = Math.sin(a) * k * 1.045,
         z = Math.cos(a) * k * 1.04,
-        L = (0.125 - (0.05 * Math.abs(a)) / GAPE) * (0.74 + 0.48 * rnd(i, 3 + lo)),
+        L = (0.125 - (0.05 * Math.abs(a)) / GAPE) * (0.74 + 0.48 * speck(i, 3 + lo)),
         [X0, Y0, Z0] = skull(x * 0.98, y, z),
-        g = fang(L, (0.0265 - 0.006 * Math.abs(a)) * (0.85 + 0.35 * rnd(i, 31 + lo))),
+        g = fang(L, (0.0265 - 0.006 * Math.abs(a)) * (0.85 + 0.35 * speck(i, 31 + lo))),
         P0 = g.attributes.position,
         col = new Float32Array(P0.count * 4),
-        tn = 0.55 + 0.6 * rnd(i, 9 + lo);
+        tn = 0.55 + 0.6 * speck(i, 9 + lo);
       for (let q = 0; q < P0.count; q++) {
         const u = clamp(-P0.getY(q) / L, 0, 1);
-        col.set([...mix([0.085, 0.03, 0.016], rot, sst(0.0, 0.45, u)).map(v => v * tn), PALE], q * 4);
+        col.set([...mix([0.085, 0.03, 0.016], rot, step(0.0, 0.45, u)).map(v => v * tn), PALE], q * 4);
       }
       g.setAttribute('color', new THREE.BufferAttribute(col, 4));
       (lo ? j : h).push([
@@ -237,7 +216,7 @@ export function build() {
           1,
           lo ? Math.PI : 0,
           lo ? Math.PI - a : a,
-          (rnd(i, 5 + lo) - 0.5) * 0.3,
+          (speck(i, 5 + lo) - 0.5) * 0.3,
         ),
       ]);
     }
@@ -268,7 +247,7 @@ export function build() {
       [
         stick(
           (y, a) =>
-            (lerp(0.255, 0.105, sst(0.05, 0.85, y)) + 0.055 * bell(y - 0.3, 0.17) + 0.05 * bell(y - 1, 0.09)) *
+            (lerp(0.255, 0.105, step(0.05, 0.85, y)) + 0.055 * bell(y - 0.3, 0.17) + 0.05 * bell(y - 1, 0.09)) *
             (1 + 0.11 * Math.cos(a * 2 + y * 2.2)),
           7,
           5,
@@ -318,7 +297,7 @@ export function build() {
               i,
               x * (0.062 + 0.022 * y),
               (y + 1) * 0.098,
-              z * 0.026 * (1 + 0.25 * Math.cos(x * 9) * sst(0, 0.8, y)),
+              z * 0.026 * (1 + 0.25 * Math.cos(x * 9) * step(0, 0.8, y)),
             );
           }
           g.computeVertexNormals();
@@ -340,5 +319,5 @@ export function build() {
   };
 }
 export const HIPS = [-0.1, 0.55, 1.25, 2.1, 3.0],
-  fat = u => sst(0, 0.3, u) * 0.62 + 0.1 * bell(u - 0.36, 0.12) + 0.38 * bell(u - 0.88, 0.22),
+  fat = u => step(0, 0.3, u) * 0.62 + 0.1 * bell(u - 0.36, 0.12) + 0.38 * bell(u - 0.88, 0.22),
   HOOD = [-0.86, -0.56, -0.2]; // tail, hips, waist, and most of it in the shoulders. HOOD: where on the skull the last rings of skin are fixed

@@ -2,11 +2,11 @@
 // Each game runs the creatures near its own player and shows everybody else's as copies. The rooms come from the seed, so only what changes is sent.
 import { joinRoom } from 'trystero';
 import { along, ease, squeezed } from '../bodies/stunt.js';
+import { cents, wrap } from '../core/math.js';
+import { PERSON, STILL_ONE, TURNED, SMILER, SCREAMER } from '../creatures/kinds.js';
 const num = (v, a = -1e6, b = 1e6, d = 0) => (Number.isFinite(v) ? (v < a ? a : v > b ? b : v) : d),
-  r2 = v => Math.round(v * 100) / 100,
   RID = /^-?\d{1,5},-?\d{1,5},-?\w{1,6}$/,
-  PID = /^(b-?\d{1,5},-?\d{1,5}|s-?\d{1,5},-?\d{1,5},-?\w{1,6})$/,
-  wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+  PID = /^(b-?\d{1,5},-?\d{1,5}|s-?\d{1,5},-?\d{1,5},-?\w{1,6})$/;
 const text = (s, n) =>
   String(s ?? '')
     .replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, ' ')
@@ -204,7 +204,7 @@ export function makeNet(X) {
       }
   }; // somebody knocked it off them
   N.struck = (e, x, z) => {
-    for (const q of ps.values()) if (q === e.tg) say('w', [e.nid || 0, r2(x), r2(z)], q.id);
+    for (const q of ps.values()) if (q === e.tg) say('w', [e.nid || 0, cents(x), cents(z)], q.id);
   };
   const letGo = q => {
     const e = q.by;
@@ -234,34 +234,34 @@ export function makeNet(X) {
     return [
       e.nid,
       e.wake ? 13 : e.kind,
-      r2(e.x),
-      r2(e.y),
-      r2(e.z),
-      r2(g.yaw),
-      r2(e.sp || 0),
+      cents(e.x),
+      cents(e.y),
+      cents(e.z),
+      cents(g.yaw),
+      cents(e.sp || 0),
       e.st,
       e.R.id,
-      r2(g.fold || 0),
+      cents(g.fold || 0),
       g.flip ? 1 : 0,
-      r2(g.reach || 0),
-      r2(g.pain || 0),
+      cents(g.reach || 0),
+      cents(g.pain || 0),
       g.low ? 1 : 0,
-      r2(g.face || 0),
+      cents(g.face || 0),
       g.point ? 1 : 0,
-      L ? [r2(L[0]), r2(L[1]), r2(L[2])] : 0,
-      n ? [r2(n[0]), r2(n[1]), r2(n[2])] : 0,
+      L ? [cents(L[0]), cents(L[1]), cents(L[2])] : 0,
+      n ? [cents(n[0]), cents(n[1]), cents(n[2])] : 0,
       e.dead && !e.wake ? 1 : 0,
       e.scout && !e.wake ? 1 : 0,
-      r2(e.u.uVar?.value ?? 0),
-      r2(e.fallTo || 0),
-      r2(e.pit || 1),
+      cents(e.u.uVar?.value ?? 0),
+      cents(e.fallTo || 0),
+      cents(e.pit || 1),
       e.vk || (e.pio ? N.key(e.pio) : 0),
       e.load && e.got ? (e.load.nid ||= me.slice(0, 6) + (seq++).toString(36)) : 0,
       e.u.uSuit?.value ?? -1,
       e.pat ?? -1,
       e.bun || 0,
-      e.dz > 0 ? r2(e.dz) : 0,
-      e.down && !e.dead ? r2(1 + e.down) : 0,
+      e.dz > 0 ? cents(e.dz) : 0,
+      e.down && !e.dead ? cents(1 + e.down) : 0,
     ];
   };
   function unpack(q, a) {
@@ -303,7 +303,7 @@ export function makeNet(X) {
     let e = ents.find(o => o.nid === id);
     if (e && !e.net) {
       if (e.dead && !dead && kind === 13) {
-        if (e.doll && e.kind === 10) X.wake(e, q.id);
+        if (e.doll && e.kind === PERSON) X.wake(e, q.id);
         return id;
       }
       return null;
@@ -443,24 +443,24 @@ export function makeNet(X) {
       e.vo = hot ? 1.2 + Math.random() * 2 : 9 + Math.random() * 12;
       if (e.scout) {
         if (loud) A.shout(a, e.pit);
-      } else if (e.kind === 1) {
+      } else if (e.kind === STILL_ONE) {
         if (t.pain > 0.05 || t.reach > 0.3) A.warn(a, 0.5);
         e.vo = 2;
-      } else if (e.kind === 13 && !hot && !loud) {
+      } else if (e.kind === TURNED && !hot && !loud) {
         e.vo = 30 + Math.random() * 40;
         if (e.vo1 && a.d < 34) X.echo(e, a);
         e.vo1 = 1;
       } else if (
-        e.kind !== 10 &&
-        e.kind !== 6 &&
-        e.kind !== 0 &&
+        e.kind !== PERSON &&
+        e.kind !== SMILER &&
+        e.kind !== SCREAMER &&
         (hot || loud || (a.d < 18 && ![0, 2].includes(e.kind)))
       )
         X.cry(e, a, hot || loud ? 1 : 0.5);
     }
   };
   N.give = e => {
-    if (!room || e.dead || (e.kind === 10 && !e.scout) || e.net) return false;
+    if (!room || e.dead || (e.kind === PERSON && !e.scout) || e.net) return false;
     let b = null,
       m = 45;
     for (const q of ps.values())
@@ -543,7 +543,7 @@ export function makeNet(X) {
     }
   }
   N.vault = d => {
-    if (ps.size) say('va', d.map(r2));
+    if (ps.size) say('va', d.map(cents));
   };
   function over(e, q, dt) {
     // they are going over something. The whole of it is known from the start, so it plays here without waiting for the post
@@ -974,7 +974,7 @@ export function makeNet(X) {
       to,
     );
   N.shot = (o, e) => {
-    if (room && o.net) say('shot', [o.nid, r2(e.x), r2(e.z)], o.net);
+    if (room && o.net) say('shot', [o.nid, cents(e.x), cents(e.z)], o.net);
   };
   N.power = (id, on) => {
     if (room) say('b', [id, on ? 1 : 0]);
@@ -1001,7 +1001,7 @@ export function makeNet(X) {
     if (room) say('j', X.jobs.pack());
   };
   N.killed = (o, by) => {
-    if (room && o.net) say('k', [o.nid, by.kind, r2(by.x), r2(by.z)], o.net);
+    if (room && o.net) say('k', [o.nid, by.kind, cents(by.x), cents(by.z)], o.net);
   };
   N.chat = s => {
     s = text(s, 160);
@@ -1026,7 +1026,7 @@ export function makeNet(X) {
           P.by = null;
           P.grab = 0;
         }
-        if (far(P, e.x, e.z) < 48 && N.mine(e.R) && !(e.kind === 10 && !e.scout)) adopt(e);
+        if (far(P, e.x, e.z) < 48 && N.mine(e.R) && !(e.kind === PERSON && !e.scout)) adopt(e);
         else e.gone();
       }
     }
@@ -1186,30 +1186,30 @@ export function makeNet(X) {
     if (!P.R || !ps.size) return;
     const h = P.hid;
     say('p', [
-      r2(h ? h.x : P.x),
-      r2(P.y),
-      r2(h ? h.z : P.z),
-      r2(P.yaw),
-      r2(P.pitch),
+      cents(h ? h.x : P.x),
+      cents(P.y),
+      cents(h ? h.z : P.z),
+      cents(P.yaw),
+      cents(P.pitch),
       P.R.id,
-      r2(P.eye),
-      r2(P.grab ? Math.max(P.crouch, X.sag()) : Math.max(P.crouch, P.tuck || 0)),
+      cents(P.eye),
+      cents(P.grab ? Math.max(P.crouch, X.sag()) : Math.max(P.crouch, P.tuck || 0)),
       P.run && P.lean > 2.4 ? 1 : 0,
-      r2(Math.min(P.still, 99)),
+      cents(Math.min(P.still, 99)),
       P.alive ? 1 : 0,
       F.on ? (F.big ? 2 : 1) : 0,
       h ? 1 : 0,
-      r2(P.loud),
+      cents(P.loud),
       playing ? 0 : 1,
       P.under ? 1 : 0,
-      r2(P.hurt),
+      cents(P.hurt),
       P.grab ? 1 : 0,
-      r2(P.wound || 0),
+      cents(P.wound || 0),
       P.alive ? 0 : P.became || 0,
-      h ? r2(P.x) : 0,
-      h ? r2(P.z) : 0,
+      h ? cents(P.x) : 0,
+      h ? cents(P.z) : 0,
       P.spewed ? 1 : 0,
-      r2(X.kq()),
+      cents(X.kq()),
       Math.ceil(P.hp),
     ]);
     say(
@@ -1252,8 +1252,8 @@ export function makeNet(X) {
         } else if (d.to !== d.syn) {
           d.syn = d.to;
           ds.delete(id);
-          ds.set(id, r2(d.to));
-          o.push([id, r2(d.to)]);
+          ds.set(id, cents(d.to));
+          o.push([id, cents(d.to)]);
         }
       }
       if (o.length) say('d', o);

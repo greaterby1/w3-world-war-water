@@ -1,31 +1,15 @@
 // What each of them does with a door you shut on it.
 import * as sound from '../sound/audio.js';
-import { doors } from '../live/streaming.js';
-import { player } from '../player/player.js';
+import { doors, player } from '../live/here.js';
 import { hear } from '../live/distances.js';
 import { los } from '../render/visibility.js';
 import { eyeing } from './senses.js';
-import { CALM, NAME, cry } from './factions.js';
-import { runStep } from './faceling.js';
-import { carry, note, run, stats } from '../game.js';
+import { CALM, NAME, KNOCK, SCREAMER } from './kinds.js';
+import { cry } from './voices.js';
+import { runStep, run } from './run.js';
+import { carry } from '../app/kit.js';
+import { note, stats } from '../app/log.js';
 
-// ---- what each of them does with a door you shut on it. v: how hard, gap: how often, open: seconds until it is through (0 = never)
-const KNOCK = [
-  { v: 1.1, gap: 0.42, open: 0 },
-  null,
-  { v: 0.5, gap: 0.9, open: 3.4, claw: 1 },
-  { v: 0.3, gap: 1.3, open: 0 },
-  { v: 0.22, gap: 2.4, open: 3 },
-  { v: 0.7, gap: 0.5, open: 0, claw: 1 },
-  null,
-  { v: 1, gap: 0.65, open: 7 },
-  { v: 1.9, gap: 1.35, open: 5 },
-  { v: 0.9, gap: 0.33, open: 6 },
-  null,
-  null,
-  { v: 1.2, gap: 0.8, open: 5 },
-  { v: 0.5, gap: 1.1, open: 6 },
-];
 function tire(e, dt, at) {
   // nobody is kept in a room for ever. It has had enough of this door, and it goes somewhere else
   if (!at) {
@@ -40,7 +24,7 @@ function tire(e, dt, at) {
   e.bored = 20;
   run(e, player.R);
   e.st = CALM[e.kind] ?? 'wander';
-  if (e.kind === 0 && !e.rig.fold) {
+  if (e.kind === SCREAMER && !e.rig.fold) {
     e.st = 'search';
     e.srch = 6;
   }

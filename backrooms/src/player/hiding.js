@@ -1,9 +1,11 @@
 // Lockers, and being in one.
 import * as sound from '../sound/audio.js';
-import { player } from './player.js';
-import { ents, flash, senses, torch } from '../creatures/senses.js';
-import { cellAt, clearSpot, grid } from '../creatures/pathing.js';
-import { V, note } from '../game.js';
+import { player, ents, torch } from '../live/here.js';
+import { flash, senses } from '../creatures/senses.js';
+import { cellAt, grid } from '../creatures/ground.js';
+import { clearSpot } from '../creatures/pathing.js';
+import { V } from './view.js';
+import { note } from '../app/log.js';
 
 // ---- somewhere to hide
 const HOLES = { wardrobe: 0.3, locker: 0.3 };

@@ -1,8 +1,9 @@
 // A mall is one building, planned all at once: a walkway, a big shop at the end of every wing, and narrow deep ones shoulder to shoulder along it.
 // Whatever does not fit is left out, and what is left out is rock. That is where the ragged outline comes from. A few ways to crawl go through the rock
 import { hash, rng } from '../core/rng.js';
-import { S, district } from './gen.js';
-import { V, area, both, clip, holds, mid, mix, ok, pt, quadOf, thick } from './shapes.js';
+import { S } from '../core/size.js';
+import { district } from './gen/lattice.js';
+import { V, area, both, clip, holds, mid, mix, ok, pt, quadOf, thick } from './polygon.js';
 
 const TAU = Math.PI * 2,
   add = (a, b, k = 1) => V(a.x + b.x * k, a.z + b.z * k),

@@ -1,10 +1,10 @@
 // From a distance field to a skin: surface nets, and how sharply the skin turns at each point of it
-const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
-  nrm = a => {
-    const l = Math.hypot(a[0], a[1], a[2]) || 1;
-    return [a[0] / l, a[1] / l, a[2] / l];
-  },
-  cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+import { sub, cross } from './math.js';
+
+const nrm = a => {
+  const l = Math.hypot(a[0], a[1], a[2]) || 1;
+  return [a[0] / l, a[1] / l, a[2] / l];
+};
 export function nets(f, cav, n, lo, h) {
   const id = (i, j, k) => (k * n[1] + j) * n[0] + i;
   const vi = new Int32Array(f.length).fill(-1),

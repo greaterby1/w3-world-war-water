@@ -2,27 +2,26 @@
 import { mapNew } from './map.js';
 import { toss } from './shots.js';
 import * as voice from '../sound/voice.js';
-import { floorY } from '../world/gen.js';
+import { floorY } from '../world/gen/measure.js';
 import * as sound from '../sound/audio.js';
 import { codeOf, readCode } from '../net/net.js';
 import { game } from '../app/state.js';
 import { $, AT, HOME_KEY, JOIN, PREFS, TOUCH, WID, get, query, save, store, world, worldKey } from '../app/save.js';
 import { camera, uniforms } from '../render/renderer.js';
 import { fovNow } from '../render/frame.js';
-import { doors, leaks } from '../live/streaming.js';
-import { player } from '../player/player.js';
+import { doors, leaks, ents, player } from '../live/here.js';
 import { flood } from '../live/distances.js';
-import { ents } from '../creatures/senses.js';
-import { clearSpot, crosses, folk } from '../creatures/pathing.js';
+import { clearSpot } from '../creatures/pathing.js';
+import { crosses, folk } from '../creatures/ground.js';
 import { unhide } from '../player/hiding.js';
-import { campRoom } from '../people/scouts.js';
-import { note } from '../director/director.js';
+import { campRoom, gate } from '../camp/places.js';
+import { note } from '../app/log.js';
 import { hop, lock, pause, tap } from '../player/controls.js';
-import { rooms } from '../camp/board.js';
-import { gate, say } from '../camp/arrival.js';
-import { MAP } from './notebook.js';
-import { SUITS } from '../app/systems.js';
-import { chatOpen, link, net, netUI, talk } from '../net/session.js';
+import { rooms, MAP } from './papers.js';
+import { say } from './say.js';
+import { SUITS } from './chat.js';
+import { chatOpen, link, netUI, talk } from '../net/session.js';
+import { net } from '../app/kit.js';
 import { die } from '../player/life.js';
 
 // ---- menu

@@ -1,7 +1,7 @@
 // Saves, worlds and the web address.
 import { wipe } from '../ui/shots.js';
 import { setSeed } from '../core/rng.js';
-import { World } from '../world/gen.js';
+import { World } from '../world/gen/world.js';
 import { readCode } from '../net/net.js';
 import { game } from './state.js';
 

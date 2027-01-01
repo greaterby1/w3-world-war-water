@@ -1,6 +1,7 @@
 // How the Reach lives.
+import { loudness, scrap } from '../big.js';
 import * as THREE from 'three';
-import { floorY, ceilY, inside } from '../../world/gen.js';
+import { floorY, ceilY, inside, wallOf } from '../../world/gen/measure.js';
 import { trace, hit, occluders } from '../../light/trace.js';
 import { centiVS, centiFS } from '../../render/shaders.js';
 import {
@@ -16,28 +17,17 @@ import {
   LEGS,
   LO,
   LONG,
-  REACHER,
   RN,
   RS,
   UP,
-  add,
-  bell,
   build,
-  clamp,
-  cross,
-  dot,
   fat,
   hide,
-  len,
-  lerp,
   lip,
-  mix,
-  rnd,
   skull,
-  sst,
-  sub,
-  unit,
 } from '../../bodies/reach-shape.js';
+import { REACHER, PERSON } from '../kinds.js';
+import { add, bell, clamp, cross, dot, len, lerp, mix, speck, step as sst, sub, unit } from '../../core/math.js';
 
 let shapes = null;
 
@@ -333,13 +323,9 @@ export function makeReach(X) {
     }
     return f;
   }
-  const sideOf = (R, o) => {
-    for (const e of R.edges) for (const k of e.opens) if (k.o === o || k.o.id === o.id) return e;
-    return null;
-  };
   function through(A1, B, o) {
-    const e = sideOf(A1, o),
-      f = sideOf(B, o);
+    const e = wallOf(A1, o),
+      f = wallOf(B, o);
     if (!e || !f) return null;
     const wide = easy(o),
       y = o.yf + (wide ? Math.min(C(A1), C(B), o.h - 0.6) : Math.min(0.86, o.h * 0.46)),
@@ -495,16 +481,15 @@ export function makeReach(X) {
   };
   // ---- what it knows
   const safe = R => !R || R.camp || R.way || R.lab,
-    loudness = q =>
-      q === P ? X.noise() : Math.max((q.loud || 0) * 17, q.still > 0.15 ? 0 : q.run ? 12 : q.crouch > 0.5 ? 1.3 : 4.2),
+    heardAt = q => (q === P ? X.noise() : loudness(q)),
     FOOD = new Set([3, 4, 5, 7, 8, 9, 10, 13]);
   function around() {
     const L = [],
       add2 = (q, kind, n) => {
         if (!safe(q.R)) L.push({ q, kind, n, d: hp ? Math.hypot(q.x - hp[0], q.y + 1 - hp[1], q.z - hp[2]) : 99 });
       };
-    if (P.alive && !P.hid && !P.lift && !P.grab) add2(P, 0, loudness(P));
-    for (const q of X.net().ps.values()) if (q.alive && !q.hid && !q.rest) add2(q, 1, loudness(q));
+    if (P.alive && !P.hid && !P.lift && !P.grab) add2(P, 0, heardAt(P));
+    for (const q of X.net().ps.values()) if (q.alive && !q.hid && !q.rest) add2(q, 1, heardAt(q));
     for (const e of X.ents)
       if (!e.dead && !e.pl && !e.lifted && !e.on && !e.climb && FOOD.has(e.kind)) add2(e, 2, e.sp > 0.2 ? 3 : 0);
     return L;
@@ -577,7 +562,7 @@ export function makeReach(X) {
     };
     for (const h of H) {
       const w = Math.min(0.45, h.via.hw - 0.16) * ((i % 2) - 0.5) * (i < 2 ? 1 : 0.4),
-        e = sideOf(A1, h.via) || h.via;
+        e = wallOf(A1, h.via) || h.via;
       if (!leg(h.R, h.x + (e.ux || 0) * w, h.y + (i > 1 ? -0.08 : 0.06), h.z + (e.uz || 0) * w)) return null;
       A1 = h.R;
     }
@@ -707,7 +692,7 @@ export function makeReach(X) {
     if (why) X.note('hands go back: ' + why);
   };
   function gateAt(o, R, N) {
-    const e = sideOf(R, o);
+    const e = wallOf(R, o);
     if (!e) return null;
     const y0 = Math.max(o.y0, o.pass ? o.yf : -1e9),
       h = o.y1 - y0,
@@ -741,7 +726,7 @@ export function makeReach(X) {
     if (!b) return null;
     const o = b.via,
       N = f.get(b.from).R,
-      e = sideOf(b.R, o);
+      e = wallOf(b.R, o);
     if (!e) return null;
     const g = floorMap(b.R, 0),
       k = near(b.R, g, o.x + e.nx * 2.3, o.z + e.nz * 2.3, 3);
@@ -815,7 +800,7 @@ export function makeReach(X) {
             h.st = 'back';
           } else if (h.n > 0) {
             h.lull = (h.lull || 0) + dt;
-            if (h.lull > 0.25 + rnd(h.n, h.i) * 0.6) {
+            if (h.lull > 0.25 + speck(h.n, h.i) * 0.6) {
               h.lull = 0;
               const O = [
                   h.R,
@@ -1044,7 +1029,7 @@ export function makeReach(X) {
           } else X.struck(REACHER, d[0] * 0.5, d[2] * 0.5);
         } else if (q.kind !== undefined) {
           X.note('the reach bit ' + X.NAME[q.kind]);
-          if (q.kind === 10 || X.hurtIt(q, 50)) X.kill(q, self);
+          if (q.kind === PERSON || X.hurtIt(q, 50)) X.kill(q, self);
         }
       }
       return;
@@ -1108,7 +1093,7 @@ export function makeReach(X) {
       k.geometry.setAttribute(
         'iS',
         new THREE.InstancedBufferAttribute(
-          Float32Array.from({ length: n }, (_, i) => rnd(i, 3)),
+          Float32Array.from({ length: n }, (_, i) => speck(i, 3)),
           1,
         ),
       );
@@ -1139,12 +1124,7 @@ export function makeReach(X) {
   }
   function unmake() {
     if (!M) return;
-    for (const m of M.all) {
-      X.scene.remove(m);
-      m.geometry.dispose();
-      m.dispose();
-    }
-    M.mat.dispose();
+    scrap(X.scene, M);
     M = null;
   }
   const mt = new THREE.Matrix4(),
@@ -1454,7 +1434,7 @@ export function makeReach(X) {
           l.wt = 0.12;
           const n = g(),
             e = len(sub(n, l.p));
-          if (e > (slm ? 0.5 : 1.05) + 0.25 * rnd(i, 4) || (len(sub(l.p, hip)) > UP + LO - 0.3 && e > 0.25)) {
+          if (e > (slm ? 0.5 : 1.05) + 0.25 * speck(i, 4) || (len(sub(l.p, hip)) > UP + LO - 0.3 && e > 0.25)) {
             l.a = l.p;
             l.p = n;
             l.k = 0;

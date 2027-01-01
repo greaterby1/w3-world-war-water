@@ -1,6 +1,9 @@
 // The room plan and nothing else, drawn by the game's own generator, so that what you see here is what you would walk through
 import { setSeed } from '../src/core/rng.js';
-import { genChunk, district, TUNE, retune, S } from '../src/world/gen.js';
+import { genChunk, district } from '../src/world/gen.js';
+import { TUNE } from '../src/world/tune.js';
+import { retune } from '../src/world/retune.js';
+import { S } from '../src/core/size.js';
 import { glance, glanceDown, kindAt, plot, refold, spawnAt, turning } from '../src/world/fold.js';
 const OWNS = {
     ramp: 1,

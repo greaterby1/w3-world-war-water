@@ -1,11 +1,12 @@
 // The people camp sends out along your map: a soldier for every fifty rooms on the board, and pairs who carry beds and lamps to the rooms marked fit.
 import * as THREE from 'three';
-import { inside, floorY } from '../world/gen.js';
+import { inside, floorY } from '../world/gen/measure.js';
+import { wrap } from '../core/math.js';
+import { PERSON } from '../creatures/kinds.js';
 const EACH = 50,
   DOWN = 180,
   HOP = 18,
-  PAY = 5,
-  wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+  PAY = 5;
 export function makeCrew(X) {
   // { W, P, ents, save, MAP, loaded, vis, leaks, bodies, paths, flood, clearSpot, nav, glow, net, carry, scene, A, hear, say, note, camp, camped, way, enter, onMap, fit, settle, HOSTILE, recruit, scouts, ambAt, mk, coming, pay, touched }
   const { W, P, ents, save, MAP, loaded, vis, leaks, A, scene, carry } = X;
@@ -455,7 +456,7 @@ export function makeCrew(X) {
       return J;
     },
     pat,
-    busy: () => ents.reduce((n, e) => n + (e.kind === 10 && !e.dead && (e.pat !== undefined || e.mv) ? 1 : 0), 0),
+    busy: () => ents.reduce((n, e) => n + (e.kind === PERSON && !e.dead && (e.pat !== undefined || e.mv) ? 1 : 0), 0),
     lose() {
       if (J) stop();
     },

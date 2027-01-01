@@ -1,7 +1,7 @@
 // Where one floor runs into another. Two things happen round the same point: a long ramp goes from one floor to the next, and one of the two floors takes on what the other is, and only slowly goes back to being itself.
 import { hash, noise, rng } from '../core/rng.js';
-import { TUNE } from './gen.js';
-import { V, holds } from './shapes.js';
+import { TUNE } from './tune.js';
+import { V, holds } from './polygon.js';
 import { sides } from './wells.js';
 
 const GRID = 72,

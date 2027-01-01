@@ -1,31 +1,30 @@
 // The ones who go outside.
-import { floorY } from '../world/gen.js';
+import { floorY } from '../world/gen/measure.js';
 import * as sound from '../sound/audio.js';
-import { MASS } from '../creatures/mass.js';
+import { MASS, NAME, FEARS, HOSTILE } from '../creatures/kinds.js';
 import { game } from '../app/state.js';
-import { save, world } from '../app/save.js';
+import { save } from '../app/save.js';
 import { uniforms } from '../render/renderer.js';
-import { bodies, leaks, loaded } from '../live/streaming.js';
-import { player } from '../player/player.js';
+import { bodies, leaks, loaded, ents, vis, player } from '../live/here.js';
 import { flood, hear } from '../live/distances.js';
-import { inView, los, vis } from '../render/visibility.js';
-import { ents, glow } from '../creatures/senses.js';
-import { clearSpot, crosses } from '../creatures/pathing.js';
+import { inView, los } from '../render/visibility.js';
+import { glow } from '../creatures/senses.js';
+import { clearSpot } from '../creatures/pathing.js';
+import { crosses } from '../creatures/ground.js';
 import { Ent } from '../creatures/ent.js';
 import { nav } from '../creatures/navigate.js';
-import { NAME } from '../creatures/factions.js';
-import { HOSTILE, MAP, centi, crew2, known, mass, net, note, pick, reachOne, say, summon, wrap } from '../game.js';
+import { MAP, known } from '../ui/papers.js';
+import { centi, mass, reachOne, crew2, net } from '../app/kit.js';
+import { summon } from '../game.js';
+import { say } from '../ui/say.js';
+import { note } from '../app/log.js';
+import { pick } from '../live/chance.js';
+import { wrap } from '../core/math.js';
+import { campRoom, camped } from '../camp/places.js';
 
 // ---- the ones who go outside. Yellow suits, never far from the door. They see what is in front of them and nothing else
 game.scouts = [];
-export const BEAT = 34,
-  FEARS = o =>
-    !o.dead && o.kind !== 4 && o.kind !== 10 && !(o.kind === 13 && o.st === 'back') /* it looks like one of them */,
-  HUNTS = k => k !== 1 && k !== 4 && k !== 10 && k !== 11,
-  campRoom = () => {
-    const c = world.chunk(0, 0);
-    return (c.home ||= c.rooms.find(R => R.camp));
-  };
+export const BEAT = 34;
 export const charted = (q, old) => {
   const m = MAP.r[q.id],
     v = m && known(m);
@@ -86,7 +85,6 @@ export function recruit(Q, s) {
   game.scouts.push(e);
   return e;
 }
-export const camped = C => ents.some(e => !e.dead && HOSTILE(e.kind) && Math.hypot(e.x - C.x, e.z - C.z) < 30);
 export function enlist(C) {
   // half a second at a time: keep three of them out there, and replace the lost ones after a while
   game.scouts = game.scouts.filter(e => ents.includes(e) && !e.dead);

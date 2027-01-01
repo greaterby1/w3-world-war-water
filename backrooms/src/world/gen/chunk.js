@@ -3,24 +3,12 @@ import { hash, rng } from '../../core/rng.js';
 import { make } from '../build.js';
 import { lab, way, LABW, LABD, LABY } from '../lab.js';
 import { T } from '../../core/size.js';
-import { TUNE } from './lattice.js';
-import { backed, blackout, clearStairs, dress0, dress2, wire } from '../gen.js';
+import { TUNE } from '../tune.js';
+import { backed, blackout, wire } from './fittings.js';
+import { clearStairs } from './camp.js';
+import { dress0 } from './furnish.js';
+import { dress2 } from './dress.js';
 
-export function extent(p, ux, uz) {
-  let a = 1e9,
-    b = -1e9,
-    c = 1e9,
-    d = -1e9;
-  for (const q of p) {
-    const s = q.x * ux + q.z * uz,
-      t = -q.x * uz + q.z * ux;
-    a = Math.min(a, s);
-    b = Math.max(b, s);
-    c = Math.min(c, t);
-    d = Math.max(d, t);
-  }
-  return [a, b, c, d];
-}
 // One floor of one square of the board: the rooms the plan puts there, with everything in them
 export function genChunk(ci, cj, k = 0) {
   const start = ci === 0 && cj === 0 && !k,

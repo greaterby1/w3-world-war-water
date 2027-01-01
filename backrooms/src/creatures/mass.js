@@ -3,11 +3,12 @@
 // It gets from room to room only as a plug shaped to the doorway, so it can never come through a wall.
 import * as THREE from 'three';
 import { massVS, massFS } from '../render/shaders.js';
-import { floorY, inside, T } from '../world/gen.js';
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
-  v4 = (a, b, c, d) => new THREE.Vector4(a, b, c, d);
-export const MASS = 11,
-  BODY = 3; // it is about this many rooms long
+import { floorY, inside } from '../world/gen/measure.js';
+import { T } from '../core/size.js';
+import { clamp } from '../core/math.js';
+import { MASS } from './kinds.js';
+const v4 = (a, b, c, d) => new THREE.Vector4(a, b, c, d);
+export const BODY = 3; // it is about this many rooms long
 export function makeMass(X) {
   // X: what it needs from the rest of the game
   let T1 = 0;

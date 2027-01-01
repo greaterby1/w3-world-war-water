@@ -1,6 +1,7 @@
 // Walls and rooms of one tile.
 import { hash, hash01, rng } from '../../core/rng.js';
-import { V, along, area, both, holds, merge, mid, net, ok, thick, tight } from '../shapes.js';
+import { V, area, both, holds, mid, ok, thick } from '../polygon.js';
+import { along, merge, net, tight } from '../shapes.js';
 import { hits, know } from '../mall.js';
 import { plotOf, street } from '../streets.js';
 import { PLANNED, carve } from '../plans.js';

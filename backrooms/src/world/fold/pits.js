@@ -1,7 +1,7 @@
 // Pits and holes.
 import { hash, rng } from '../../core/rng.js';
-import { TUNE } from '../gen.js';
-import { area, clip, mid } from '../shapes.js';
+import { TUNE } from '../tune.js';
+import { area, clip, mid } from '../polygon.js';
 import { round, sides } from '../wells.js';
 import { TAU, cap } from './slice.js';
 import { kindOf } from './land.js';

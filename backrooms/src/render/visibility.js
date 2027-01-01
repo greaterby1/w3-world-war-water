@@ -1,19 +1,12 @@
 // Which rooms the doorways let you see, and lines of sight.
-import * as THREE from 'three';
-import { LV, T } from '../world/gen.js';
+import { LV, T } from '../core/size.js';
 import { trace } from '../light/trace.js';
 import { game } from '../app/state.js';
 import { world } from '../app/save.js';
 import { camera } from './renderer.js';
-import { doors, loaded } from '../live/streaming.js';
-import { player } from '../player/player.js';
+import { doors, loaded, vis, pv, tv, player } from '../live/here.js';
 import { DR } from '../live/distances.js';
-import { chalk, jobs } from '../game.js';
 
-// ---- portal visibility: draw only what the doorways let you see
-export const vis = new Set(),
-  pv = new THREE.Matrix4(),
-  tv = new THREE.Vector4();
 export let want = [];
 const downs = R =>
   (R.dv ||= (() => {
@@ -153,15 +146,13 @@ export function look() {
   rec(player.R, -1, -1, 1, 1, 0, null);
   for (const [id, L] of loaded) L.g.visible = vis.has(id);
   {
-    let i = 0;
+    /* nearest rooms first */ let i = 0;
     for (const id of vis) {
       const L = loaded.get(id);
       if (L) L.g.children[0].renderOrder = i - 200;
       i++;
     }
   }
-  /* nearest rooms first */ jobs.show(vis);
-  chalk.show(vis);
   for (const d of doors.values())
     d.m.visible = (loaded.has(d.o.a) || loaded.has(d.o.b)) && (vis.has(d.o.a) || vis.has(d.o.b));
 }

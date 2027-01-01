@@ -1,19 +1,7 @@
 // The screamer. Somebody's arms, dragging the rest of it: a long wet body with no legs, a neck, and one head that comes apart along both diagonals.
 // Bones: 0 belly, 1 chest, 2 neck, 3 skull, 4-9 arms, 10-14 tail, then 15-18 the four jaws, 19-22 two tongues (root and tip), which hang off bone 3.
 import { nets, curve } from '../core/nets.js';
-const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k],
-  sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
-  dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
-  len = a => Math.hypot(a[0], a[1], a[2]);
-const nrm = a => {
-    const l = len(a) || 1;
-    return [a[0] / l, a[1] / l, a[2] / l];
-  },
-  cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
-  ss = (a, b, x) => {
-    const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
-    return t * t * (3 - 2 * t);
-  };
+import { add, sub, dot, len, unit, cross, step, smin } from '../core/math.js';
 const TAIL = [
     [0, 0.26, -0.35],
     [0, 0.19, -0.65],
@@ -103,10 +91,10 @@ export function meshScreamer(S) {
     for (let i = 0; i < R.length - 1; i++) {
       const a = R[i],
         b = R[i + 1],
-        d = nrm(sub(b, a)),
+        d = unit(sub(b, a)),
         L = len(sub(b, a));
       if (L < 1e-5) continue;
-      const u = nrm(
+      const u = unit(
           sub(
             o.side || [1, 0, 0],
             d.map(x => x * dot(o.side || [1, 0, 0], d)),
@@ -170,7 +158,7 @@ export function meshScreamer(S) {
     const ab = sub(b, a),
       bc = sub(c, b),
       ca = sub(a, c),
-      N = nrm(cross(ab, sub(c, a))),
+      N = unit(cross(ab, sub(c, a))),
       e = [
         [a, ab],
         [b, bc],
@@ -200,10 +188,6 @@ export function meshScreamer(S) {
         },
       };
     return { seg: [s], k: o.k ?? 0.006, b: o.b, lo: s.lo, hi: s.hi };
-  };
-  const smin = (a, b, k) => {
-    const t = Math.max(k - Math.abs(a - b), 0) / k;
-    return Math.min(a, b) - t * t * k * 0.25;
   };
   // mesh one lot of parts at its own fineness, and hang it on its bones. mat: 0 skin, 3 tongue and gums, 5 teeth and nails, 7 fin, 9 eye
   function lay(parts, h, mat, { xf, flip, cuts = [], rough = 0, code } = {}) {
@@ -255,7 +239,7 @@ export function meshScreamer(S) {
       W = [],
       pos = [],
       base = out.pos.length / 3;
-    for (let i = 0; i < nv; i++) nor.set(nrm(N[i]), i * 3);
+    for (let i = 0; i < nv; i++) nor.set(unit(N[i]), i * 3);
     curve(P, nor, I, CC);
     for (let i = 0; i < nv; i++) {
       const p = P[i];
@@ -278,7 +262,7 @@ export function meshScreamer(S) {
       pos.push(...(xf ? xf(p) : p));
       if (xf) {
         const o = xf([0, 0, 0]),
-          m = nrm(sub(xf([nor[i * 3], nor[i * 3 + 1], nor[i * 3 + 2]]), o));
+          m = unit(sub(xf([nor[i * 3], nor[i * 3 + 1], nor[i * 3 + 2]]), o));
         nor.set(m, i * 3);
       }
     }
@@ -314,8 +298,8 @@ export function meshScreamer(S) {
       R.push(K[n]);
       const O = xf([0, 0, 0]);
       R.forEach((c, i) => {
-        const d = nrm(sub(R[Math.min(R.length - 1, i + 1)], R[Math.max(0, i - 1)])),
-          u = nrm(cross(d, Math.abs(d[0]) > 0.8 ? [0, 0, 1] : [1, 0, 0])),
+        const d = unit(sub(R[Math.min(R.length - 1, i + 1)], R[Math.max(0, i - 1)])),
+          u = unit(cross(d, Math.abs(d[0]) > 0.8 ? [0, 0, 1] : [1, 0, 0])),
           f = cross(d, u),
           sl =
             (R[Math.max(0, i - 1)][3] - R[Math.min(R.length - 1, i + 1)][3]) /
@@ -329,7 +313,7 @@ export function meshScreamer(S) {
             ),
             p = add(c, e, Math.max(0.0004, c[3]));
           out.pos.push(...xf(p));
-          out.nor.push(...nrm(sub(xf(add(e, d, sl)), O)));
+          out.nor.push(...unit(sub(xf(add(e, d, sl)), O)));
           out.W.push(...b(p));
           out.C.push(5, 0);
         }
@@ -357,7 +341,7 @@ export function meshScreamer(S) {
   const onArm = p => {
     const a = p[0] > 0 ? 4 : 7,
       [t, d] = along(B[a], p),
-      w = 0.7 * ss(-0.05, 0.13, t) * (1 - ss(0.052, 0.1, d));
+      w = 0.7 * step(-0.05, 0.13, t) * (1 - step(0.052, 0.1, d));
     return [a, w];
   };
   const spine = p => {
@@ -377,7 +361,7 @@ export function meshScreamer(S) {
       }
     }
     const o = bt > 0.5 ? Math.min(7, b + 1) : Math.max(0, b - 1),
-      k = 0.5 * (1 - ss(0, 0.45, bt > 0.5 ? 1 - bt : bt));
+      k = 0.5 * (1 - step(0, 0.45, bt > 0.5 ? 1 - bt : bt));
     return [JB[b], JB[o], 1 - k, k];
   };
   const arm = s => p => {
@@ -386,14 +370,14 @@ export function meshScreamer(S) {
       [t1, , l1] = along(B[a + 1], p),
       [t0, d0, l0] = along(B[a], p);
     if (t1 > l1 * 0.5) {
-      const w = ss(-0.03, 0.03, t2);
+      const w = step(-0.03, 0.03, t2);
       return [a + 1, a + 2, 1 - w, w];
     }
     if (t0 > l0 * 0.5) {
-      const w = ss(-0.05, 0.05, t1);
+      const w = step(-0.05, 0.05, t1);
       return [a, a + 1, 1 - w, w];
     }
-    const w = Math.max(ss(-0.05, 0.13, t0) * (1 - ss(0.075, 0.17, d0)), ss(0.12, 0.2, t0));
+    const w = Math.max(step(-0.05, 0.13, t0) * (1 - step(0.075, 0.17, d0)), step(0.12, 0.2, t0));
     return [1, a, 1 - w, w];
   };
   const skin = [],
@@ -446,7 +430,7 @@ export function meshScreamer(S) {
       j = Math.min(7, k | 0),
       w = k - j,
       p = add(J[j], sub(J[j + 1], J[j]), w),
-      d = nrm(sub(J[j + 1], J[j])),
+      d = unit(sub(J[j + 1], J[j])),
       up = [0, d[2], -d[1]],
       R =
         [0.03, 0.05, 0.075, 0.108, 0.14, 0.16, 0.15, 0.115, 0.09][j] * (1 - w) +
@@ -499,7 +483,7 @@ export function meshScreamer(S) {
       const x = (i - 2) * 0.55 + s * 0.12,
         th = i === (s > 0 ? 0 : 4),
         L = th ? 0.1 : 0.165 - Math.abs(i - 2) * 0.013,
-        d = nrm([Math.sin(x * 0.62), 0, Math.cos(x * 0.62)]),
+        d = unit([Math.sin(x * 0.62), 0, Math.cos(x * 0.62)]),
         r = add(H.b, [d[0] * 0.03, 0.012, d[2] * 0.02]),
         k1 = add(add(r, d, L * 0.42), [0, 0.026, 0]),
         k2 = add(add(r, d, L * 0.78), [0, 0.01, 0]),
@@ -623,7 +607,7 @@ export function meshScreamer(S) {
   for (const J of JAW) {
     const xf = p => place(petal(J, p)),
       jb = p => {
-        const w = ss(0.035, 0.115, p[2]);
+        const w = step(0.035, 0.115, p[2]);
         return [3, J.b, 1 - w, w];
       },
       jo = { xf },
@@ -700,17 +684,17 @@ export function meshScreamer(S) {
       for (const m of [-1, 1]) {
         const z = 0.105 + i * 0.0245 + v(-0.003, 0.003),
           big = i % 4 === 2 ? 1.55 : 1;
-        tooth(edge(z, m), nrm([m * 0.16, -1, 0.16]), v(0.017, 0.023) * big * (1 - i * 0.012), 0.005 * big ** 0.5);
+        tooth(edge(z, m), unit([m * 0.16, -1, 0.16]), v(0.017, 0.023) * big * (1 - i * 0.012), 0.005 * big ** 0.5);
       }
     for (let i = 0; i < 6; i++)
       tooth(
         [v(-0.012, 0.012), 0.026 - i * 0.0028, 0.15 + i * 0.05],
-        nrm([v(-0.1, 0.1), -1, -0.35]),
+        unit([v(-0.1, 0.1), -1, -0.35]),
         v(0.012, 0.017),
         0.004,
       ); // a row down the middle, pointing back the way it all goes
-    tooth([0, 0.006, 0.498], nrm([0, -1, 0.28]), 0.062, 0.009);
-    for (const m of [-1, 1]) tooth([m * 0.011, 0.012, 0.47], nrm([m * 0.3, -1, 0.12]), 0.036, 0.0068);
+    tooth([0, 0.006, 0.498], unit([0, -1, 0.28]), 0.062, 0.009);
+    for (const m of [-1, 1]) tooth([m * 0.011, 0.012, 0.47], unit([m * 0.3, -1, 0.12]), 0.036, 0.0068);
     cones(te, jo);
   }
   // skin between one jaw and the next. Shut, it is folded away; open, it is a sail
@@ -732,9 +716,9 @@ export function meshScreamer(S) {
               return petal(J, [e[0], e[1] + 0.006, e[2]]);
             }),
             p = ea[0].map((x, q2) => x + (ea[1][q2] - x) * u),
-            w = ss(0.035, 0.115, z);
-          out.pos.push(...place(add(p, nrm(mid), -0.004 * bow + side * 0.0014)));
-          out.nor.push(...nrm(mid).map(x => x * side));
+            w = step(0.035, 0.115, z);
+          out.pos.push(...place(add(p, unit(mid), -0.004 * bow + side * 0.0014)));
+          out.nor.push(...unit(mid).map(x => x * side));
           const h = w * (1 - u),
             h2 = w * u;
           if (w > 0.98 || h + h2 > 0.5) out.W.push(A.b, Bq.b, 1 - u, u);
@@ -755,7 +739,7 @@ export function meshScreamer(S) {
   for (const s of [1, -1]) {
     const T = s > 0 ? 19 : 21,
       tg = p => {
-        const w = ss(0.4, 0.6, p[2] - p[1] * 0.9);
+        const w = step(0.4, 0.6, p[2] - p[1] * 0.9);
         return [T, T + 1, 1 - w, w];
       },
       x = s,
@@ -790,7 +774,7 @@ export function meshScreamer(S) {
         thumb = i === 0,
         r = [e[0] + x * (thumb ? 1.5 : 1), e[1] - (thumb ? 0.02 : 0.036), e[2] + (thumb ? 0.024 : 0.046)],
         L = thumb ? 0.04 : 0.066 - Math.abs(i - 2.5) * 0.006,
-        d = nrm([Math.sin(sp) * (thumb ? 1.7 : 1), -0.62, 0.78]),
+        d = unit([Math.sin(sp) * (thumb ? 1.7 : 1), -0.62, 0.78]),
         k1 = add(add(r, d, L * 0.5), [0, 0.006, 0.004]),
         f = add(r, d, L);
       tn.push(
@@ -828,7 +812,7 @@ export function meshScreamer(S) {
       ].map(([a, L, z], i) => {
         const u = [Math.sin(a) * s, Math.cos(a)],
           r = [u[0] * 0.088 + s * 0.012, 0.004 + u[1] * 0.084, -0.034 - i * 0.002],
-          d = nrm([u[0], u[1], z * 1.25]);
+          d = unit([u[0], u[1], z * 1.25]);
         return { r, tip: add(add(r, d, L), [0, L * L * 0.22, -L * L * 0.5]), mid: add(r, d, L * 0.52), d, L };
       });
     sp.forEach((c, i) => {
@@ -967,7 +951,7 @@ export function poseScreamer(g, dt, boneMat) {
     const y = g.flip ? P[1] - r : g.g(q[0], q[2]) + r;
     q[1] += (y - q[1]) * Math.min(1, dt * 9);
     if (!g.flip && q[1] < y) q[1] = y;
-    T[i] = add(p, nrm(sub(q, p)), L);
+    T[i] = add(p, unit(sub(q, p)), L);
     p = T[i];
   }
   {
@@ -994,7 +978,7 @@ export function poseScreamer(g, dt, boneMat) {
       [2, 0.85],
       [10, 0.28],
       [11, 0.14],
-    ].forEach(([i, k]) => swell(m, i, B[i].a, nrm(sub(B[i].b, B[i].a)), (1 + k * pu) * f));
+    ].forEach(([i, k]) => swell(m, i, B[i].a, unit(sub(B[i].b, B[i].a)), (1 + k * pu) * f));
   }
   const h = (g.hd2 ||= [0, 0, 0, 0]),
     u = (g.hd3 ||= [0, 0, 0, 0]);

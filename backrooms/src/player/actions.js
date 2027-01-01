@@ -1,15 +1,16 @@
 // What click and E do.
 import * as sound from '../sound/audio.js';
 import { save } from '../app/save.js';
-import { viewfinder } from '../render/frame.js';
-import { player } from './player.js';
-import { ents } from '../creatures/senses.js';
+import { player, ents } from '../live/here.js';
 import { hide, hole, unhide } from './hiding.js';
-import { note } from '../director/director.js';
+import { note } from '../app/log.js';
 import { aimed, reach } from './aim.js';
 import { atBoard, handIn } from '../camp/board.js';
 import { ctlAt, throwIt } from '../live/power.js';
-import { HOSTILE, carry, fans, fight, raise, say, shop } from '../game.js';
+import { HOSTILE } from '../creatures/kinds.js';
+import { carry, shop, fans, fight } from '../app/kit.js';
+import { say } from '../ui/say.js';
+import { lower } from './inhand.js';
 
 export function act() {
   // E only ever hits things. You can keep filming while you do
@@ -76,7 +77,7 @@ export function use() {
   }
   const g = reach();
   if (g) {
-    if (viewfinder.up) raise(false);
+    lower('camera');
     return carry.take(g);
   }
   const w = hole(),

@@ -1,28 +1,34 @@
 // The dead who get up again.
 import * as voice from '../sound/voice.js';
 import { Doll } from '../bodies/ragdoll.js';
-import { floorY, inside } from '../world/gen.js';
+import { floorY, inside } from '../world/gen/measure.js';
 import { occluders } from '../light/trace.js';
 import { Rig } from '../bodies/body.js';
 import * as sound from '../sound/audio.js';
 import { game } from '../app/state.js';
-import { JOIN, WID, clamp, save, world } from '../app/save.js';
-import { bodies, leaks, loaded } from '../live/streaming.js';
-import { player } from '../player/player.js';
+import { clamp, save, world } from '../app/save.js';
+import { bodies, leaks, loaded, ents, spent, vis, player } from '../live/here.js';
 import { flood, hear } from '../live/distances.js';
-import { inView, los, vis } from '../render/visibility.js';
-import { ents, facing, glow, senses, sight, spent } from './senses.js';
-import { cellAt, clearSpot, grid, touch } from './pathing.js';
+import { inView, los } from '../render/visibility.js';
+import { facing, glow, senses, sight } from './senses.js';
+import { cellAt, grid } from './ground.js';
+import { clearSpot, touch } from './pathing.js';
 import { Ent } from './ent.js';
-import { out } from './spawning.js';
+import { out } from '../live/outside.js';
 import { nav } from './navigate.js';
-import { seenBy } from './stalker.js';
+import { seenBy } from './seen.js';
 import { grab } from './blows.js';
-import { NH, NW, SPD, fright, holding, net, note, openLeak, say, stain3, stats, wrap } from '../game.js';
+import { NH, NW, SPD, TURNED } from './kinds.js';
+import { fright } from '../game.js';
+import { openLeak } from '../live/rain.js';
+import { holding } from './holds.js';
+import { net } from '../app/kit.js';
+import { say } from '../ui/say.js';
+import { stain3 } from '../live/stains.js';
+import { note } from '../app/log.js';
+import { wrap } from '../core/math.js';
+import { vid, pitOf, echo1 } from './voices.js';
 
-// What came in with the rain does not leave you where you fall. You don't see that part: only, later, the marks, and who is standing at the end of them
-export const vid = n => 'voice' + (JOIN ? 'j' : WID) + n,
-  pitOf = n => 0.86 + 0.5 * ((n * 0.618) % 1);
 export function risen() {
   if (net.on && !net.alone(player.x, player.z, 45)) {
     const k = player.by;
@@ -280,7 +286,7 @@ export function returned() {
       !p ||
       !bodies[13] ||
       ents.some(e => e.pio === d.n || (net.on && e.vk && e.vk === net.key(d.n))) ||
-      ents.filter(e => e.kind === 13).length > 1
+      ents.filter(e => e.kind === TURNED).length > 1
     )
       continue;
     let b = null,
@@ -322,15 +328,6 @@ export function returned() {
     ents.push(e);
     note('pioneer ' + d.n + ' again');
   }
-}
-export function echo1(e, a) {
-  const id = e.pio > 0 ? vid(e.pio) : e.vk,
-    p = e.pit || 1;
-  if (!id) return sound.ow(a, p * 0.93);
-  voice.sound(id, sound.decode).then(c => {
-    stats.own = c ? 'yours' : 'made up';
-    c ? sound.again(a, c) : sound.ow(a, p * 0.93);
-  });
 }
 export function tickTurned(e, dt) {
   // from behind it is one of you. It would like it to stay that way until you are close enough, or stop looking

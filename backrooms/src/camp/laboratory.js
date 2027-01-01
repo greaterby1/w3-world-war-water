@@ -1,22 +1,23 @@
 // The laboratory before the first trip.
 import { briefDraw } from '../ui/map.js';
 import { arm } from '../bodies/soldier.js';
-import { floorY } from '../world/gen.js';
+import { floorY } from '../world/gen/measure.js';
 import * as shaders from '../render/shaders.js';
 import * as sound from '../sound/audio.js';
 import { game } from '../app/state.js';
 import { TOUCH, clamp, save, store } from '../app/save.js';
 import { mk, scene } from '../render/renderer.js';
-import { viewfinder } from '../render/frame.js';
-import { bad, bodies, loaded, unload } from '../live/streaming.js';
-import { player } from '../player/player.js';
+import { bad, bodies, loaded, ents, player } from '../live/here.js';
+import { unload } from '../live/streaming.js';
 import { flood } from '../live/distances.js';
-import { ents } from '../creatures/senses.js';
 import { Ent } from '../creatures/ent.js';
 import { spotOf } from '../people/staff.js';
-import { note } from '../director/director.js';
-import { arrive, beamFrom, gateMesh, panel, room0, say } from './arrival.js';
-import { raise, showMap, wrap } from '../game.js';
+import { note } from '../app/log.js';
+import { arrive, beamFrom, gateMesh, panel } from './arrival.js';
+import { room0 } from './places.js';
+import { say } from '../ui/say.js';
+import { wrap } from '../core/math.js';
+import { lower } from '../player/inhand.js';
 
 // ---- before that: a room a long way underground. While you read the board, the place on the other side of the frame is being got ready, which is true in both senses
 export const lab = { t: 0, on: 0, o: 0, ids: [], k: 0, chk: 0, said: 0, cls: 0, crew: [] },
@@ -185,8 +186,8 @@ function stepThrough() {
     lab.m.material.dispose();
     lab.m = null;
   }
-  if (viewfinder.up) raise(false);
-  showMap(false);
+  lower('camera');
+  lower('map');
   arrive();
   player.sy = player.y;
   player.vy = 0;

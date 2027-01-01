@@ -1,16 +1,16 @@
 // Being held, and getting loose.
 import { KILL, eyes, pose } from '../bodies/kill.js';
-import { ceilY, inside } from '../world/gen.js';
+import { ceilY, inside } from '../world/gen/measure.js';
 import { trace, hit } from '../light/trace.js';
 import * as sound from '../sound/audio.js';
 import { $, world } from '../app/save.js';
 import { uniforms } from '../render/renderer.js';
-import { player } from '../player/player.js';
+import { player, torch } from '../live/here.js';
 import { DR, hear } from '../live/distances.js';
 import { slide } from '../live/collision.js';
-import { torch } from './senses.js';
-import { echo1 } from './turned.js';
-import { wrap } from '../game.js';
+import { echo1 } from './voices.js';
+import { wrap } from '../core/math.js';
+import { kc } from '../player/view.js';
 
 export function holding(e, d, dt, v = player, copy) {
   // it has somebody. The whole thing runs off one clock, for whoever is watching
@@ -56,7 +56,6 @@ export const letgo = e => {
     e.hE = null;
   }
 };
-export let kc = { k: 0, x: 0, y: 0, z: 0, roll: 0, i: 0, jolt: 0 };
 export function beats(e, t) {
   const L = KILL[e.kind]?.beats || [];
   while (kc.i < L.length && t >= L[kc.i][0]) {

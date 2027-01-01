@@ -5,8 +5,9 @@ import { game } from '../app/state.js';
 import { clamp } from '../app/save.js';
 import { mk, scene, uniforms } from './renderer.js';
 import { viewfinder } from './frame.js';
-import { EC, EK, ER, EYES, beam, ents, eyesOf, torch } from '../creatures/senses.js';
-import { centi } from '../game.js';
+import { EC, EK, ER, EYES, beam, eyesOf } from '../creatures/senses.js';
+import { ents, torch } from '../live/here.js';
+import { centi } from '../app/kit.js';
 
 export const moteM = new THREE.Points(
   new THREE.BufferGeometry().setAttribute(

@@ -1,21 +1,21 @@
 // Where you start, and the gate.
 import { boardDraw } from '../ui/map.js';
 import * as THREE from 'three';
-import { floorY, inside } from '../world/gen.js';
+import { floorY, inside } from '../world/gen/measure.js';
 import * as shaders from '../render/shaders.js';
 import * as sound from '../sound/audio.js';
 import { game } from '../app/state.js';
-import { $, TOUCH, query, save, world } from '../app/save.js';
+import { TOUCH, query, save, world } from '../app/save.js';
 import { mk, scene, uniforms } from '../render/renderer.js';
-import { doors, loaded, v4 } from '../live/streaming.js';
-import { player } from '../player/player.js';
+import { doors, loaded, ents, torch, vis, player } from '../live/here.js';
+import { v4 } from '../live/streaming.js';
 import { hear } from '../live/distances.js';
-import { vis } from '../render/visibility.js';
-import { ents, torch } from '../creatures/senses.js';
-import { cellAt, grid } from '../creatures/pathing.js';
-import { campRoom } from '../people/scouts.js';
-import { rooms } from './board.js';
-import { MAP, NOTES, enterLab, jobs, shop, stand, tickLab } from '../game.js';
+import { cellAt, grid } from '../creatures/ground.js';
+import { campRoom, gate, GT, room0 } from './places.js';
+import { rooms, MAP, NOTES } from '../ui/papers.js';
+import { enterLab, jobs, stand, tickLab } from '../game.js';
+import { shop } from '../app/kit.js';
+import { say } from '../ui/say.js';
 
 // ---- life and death
 export function place0() {
@@ -44,12 +44,7 @@ export function place0() {
   if (save.x === undefined && !save.intro && !query.has('skip')) return enterLab();
   arrive();
 }
-// ---- the way in
-export const gate = { t: 99, m: null, b: null, tx: null, bt: 0, said: 0 },
-  GT = 6,
-  room0 = k => world.chunk(0, 0).rooms.find(q => q[k]);
-export let seal = 0,
-  sealT = 0; // seal: the steel door is still standing open behind you
+let sealT = 0;
 export function arrive() {
   const R = room0('way'),
     g = R?.gate;
@@ -70,7 +65,7 @@ export function arrive() {
   gate.t = 0;
   gate.said = 0;
   gate.snd = 0;
-  seal = 1;
+  game.seal = 1;
   sealT = 0;
   save.intro = 1;
   const d = doors.get(R.steel.id);
@@ -78,15 +73,6 @@ export function arrive() {
     d.lock = false;
     d.to = d.an = 1.5;
   }
-}
-export function say(s, ms = 4200) {
-  const c = $('cap');
-  c.textContent = s;
-  c.className = 'show';
-  clearTimeout(say.h);
-  say.h = setTimeout(() => {
-    c.className = '';
-  }, ms);
 }
 
 const LINES = [
@@ -197,15 +183,15 @@ export function tickGate(dt) {
       sound.gate(GT - gate.t, { x: g.x, y: g.y + 1.2, z: g.z });
     }
     gate.t += dt;
-    while (!seal && player.alive && gate.said < LINES.length && gate.t > LINES[gate.said][0] && sealT > 5) {
+    while (!game.seal && player.alive && gate.said < LINES.length && gate.t > LINES[gate.said][0] && sealT > 5) {
       const s = LINES[gate.said++][1]();
       if (s) say(s, 4600);
     }
   }
   {
     const inb = ents.some(e => e.come && !e.dead && e.R.way);
-    if (inb && !seal) {
-      seal = 2;
+    if (inb && !game.seal) {
+      game.seal = 2;
       gate.re = 3;
       const a = hear(g.x, g.y + 1.2, g.z, Y);
       sound.distant('slam', a);
@@ -226,20 +212,20 @@ export function tickGate(dt) {
   if (gate.t < GT || here) beamFrom(g, o);
   // and a steel door, which is the part that means it
   sealT += dt;
-  if (seal) {
+  if (game.seal) {
     const q = Y.steel,
       d = doors.get(q.id);
     if (
       d &&
       !player.R.way &&
       !gate.inb &&
-      (seal === 1 || !ents.some(e => (e.sold || e.mv) && Math.hypot(e.x - q.x, e.z - q.z) < 1.05)) &&
-      Math.hypot(player.x - q.x, player.z - q.z) > (seal === 1 ? 1.7 : 1.1)
+      (game.seal === 1 || !ents.some(e => (e.sold || e.mv) && Math.hypot(e.x - q.x, e.z - q.z) < 1.05)) &&
+      Math.hypot(player.x - q.x, player.z - q.z) > (game.seal === 1 ? 1.7 : 1.1)
     ) {
       if (d.to) d.to = 0;
       if (d.an < 0.03) {
-        const mine = seal === 1;
-        seal = 0;
+        const mine = game.seal === 1;
+        game.seal = 0;
         sealT = 0;
         d.an = 0;
         d.lock = true;

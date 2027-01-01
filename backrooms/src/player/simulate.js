@@ -1,24 +1,23 @@
 // One fixed step of the game.
 import { lasts } from '../bodies/kill.js';
 import { carry as bear } from '../bodies/soldier.js';
-import { ceilY, inHole } from '../world/gen.js';
+import { ceilY, inHole } from '../world/gen/measure.js';
 import { within } from '../light/trace.js';
 import * as sound from '../sound/audio.js';
 import { game } from '../app/state.js';
 import { $, TOUCH, clamp, save, world } from '../app/save.js';
 import { uniforms } from '../render/renderer.js';
 import { viewfinder } from '../render/frame.js';
-import { doors, leaks } from '../live/streaming.js';
-import { player } from './player.js';
+import { doors, leaks, ents, vis, player, keys } from '../live/here.js';
 import { hear } from '../live/distances.js';
 import { slide, top } from '../live/collision.js';
-import { vis } from '../render/visibility.js';
-import { ents } from '../creatures/senses.js';
 import { elbow } from '../creatures/pathing.js';
-import { out } from '../creatures/spawning.js';
+import { out } from '../live/outside.js';
 import { drip, lose, swiping } from '../creatures/blows.js';
-import { beats, kc, letgo } from '../creatures/holds.js';
-import { NAME, RAIN, dread2, skirmish } from '../creatures/factions.js';
+import { beats, letgo } from '../creatures/holds.js';
+import { kc, V } from './view.js';
+import { NAME, RAIN, HOSTILE, PERSON, SWOLLEN, STALKER } from '../creatures/kinds.js';
+import { dread2, skirmish } from '../creatures/factions.js';
 import { haul, standUp } from '../creatures/killing.js';
 import { RAINS, corpse, rained, sprawled } from '../creatures/fallen.js';
 import { leaves, pound } from '../creatures/doors.js';
@@ -27,25 +26,22 @@ import { tickStaff } from '../people/staff.js';
 import { tickScout } from '../people/scouts.js';
 import { tickSoldier } from '../people/soldiers.js';
 import { TICK } from '../creatures/minds.js';
-import { centi, mass, reachOne, spew } from '../creatures/giants.js';
-import { due, note } from '../director/director.js';
-import { crT, joy, keys, locked, mouse, squeeze } from './controls.js';
-import { gate, say } from '../camp/arrival.js';
+import { centi, mass, reachOne, spew, carry, moves, shop, fight, net } from '../app/kit.js';
+import { due } from '../director/due.js';
+import { note } from '../app/log.js';
+import { crT, joy, locked, mouse, squeeze } from './controls.js';
+import { gate } from '../camp/places.js';
+import { say } from '../ui/say.js';
 import { tickGuard } from '../camp/laboratory.js';
-import { raise } from './camera.js';
 import { heedful, lured } from '../creatures/noises.js';
-import { HOSTILE, carry, fight, moves, shop } from '../app/systems.js';
-import { net } from '../net/session.js';
 import { die, next } from './life.js';
 import { guard } from '../game.js';
+import { lower } from './inhand.js';
 
 // ---- loop
 export const ftm = [];
 let echo = 0;
-export const V = { yaw: 0, pitch: 0, k: 0, r: 40 },
-  wrap = a => Math.atan2(Math.sin(a), Math.cos(a)),
-  nz = (t, k) =>
-    (Math.sin(t * 11.3 + k) + Math.sin(t * 17.9 + k * 2.3) * 0.6 + Math.sin(t * 29.1 + k * 4.1) * 0.35) * 0.26; // the view follows your aim, a few hundredths of a second behind
+// the view follows your aim, a few hundredths of a second behind
 // Healing, bleeding, and the number on the screen.
 function healUp(dt, sp) {
   if (!(player.wound > 0) && player.hurt < 0.2 && player.alive && !player.grab)
@@ -76,7 +72,7 @@ function insideMass(dt) {
     /* it is the room, and a locker is in the room */ if (c) {
       if (!player.gulf) {
         sound.gulp(1);
-        if (viewfinder.up) raise(false);
+        lower('camera');
       }
       player.gulf = (player.gulf || 0) + dt;
       player.hurt = Math.min(1, player.hurt + dt * 1.5);
@@ -160,7 +156,7 @@ function tickCreatures(dt) {
       if (!ents.includes(e)) return;
       if (e.held && reachOne.holds(e)) return;
       if (e.held && !e.dead) {
-        if (e.pl || e.net || e.kind !== 10) {
+        if (e.pl || e.net || e.kind !== PERSON) {
           e.held = 0;
           e.doll = null;
           e.down = 0;
@@ -209,7 +205,7 @@ function tickCreatures(dt) {
         if (e.kit) bear(e, dt, e.y);
         if (e.doll) return;
       } else {
-        if (e.kind === 10) {
+        if (e.kind === PERSON) {
           if (rained(e, dt)) return;
           if (e.crew) {
             e.guard ? tickGuard(e, dt) : tickStaff(e, dt);
@@ -235,7 +231,7 @@ function tickCreatures(dt) {
           const safe = (player.R.camp || player.R.way || player.R.lab || (player.hid && !e.knows)) && player.alive;
           if (safe) player.alive = false;
           if (fight.reel(e, dt)) {
-          } else if (e.kind === 8 && spew.busy(e)) spew.tick(e, dt);
+          } else if (e.kind === SWOLLEN && spew.busy(e)) spew.tick(e, dt);
           else if (
             !swiping(e, dt) &&
             !dread2(e, dt) &&
@@ -272,7 +268,7 @@ function tickCreatures(dt) {
       const p = game.paths.get(e.R.id);
       if ((!p || p.d > 60) && (e.st !== 'hunt' || e.tg)) {
         if (net.give(e)) return;
-        if (e.kind === 2) due.stalk = 240;
+        if (e.kind === STALKER) due.stalk = 240;
         e.gone();
         return;
       }

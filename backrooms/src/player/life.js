@@ -1,23 +1,21 @@
 // Dying, and the next one of you.
 import { mapBreak, mapLose } from '../ui/map.js';
 import * as voice from '../sound/voice.js';
-import { floorY, inside } from '../world/gen.js';
+import { floorY, inside } from '../world/gen/measure.js';
 import { trace, hit } from '../light/trace.js';
 import { game } from '../app/state.js';
 import { $, clamp, save, store, world } from '../app/save.js';
-import { viewfinder } from '../render/frame.js';
-import { player } from './player.js';
+import { player, ents, spent, torch } from '../live/here.js';
 import { DR } from '../live/distances.js';
 import { slide } from '../live/collision.js';
-import { ents, spent, torch } from '../creatures/senses.js';
-import { pitOf, risen, turnedIn, vid } from '../creatures/turned.js';
-import { centi, mass, reachOne } from '../creatures/giants.js';
-import { due, note } from '../director/director.js';
+import { pitOf, vid } from '../creatures/voices.js';
+import { risen, turnedIn } from '../creatures/turned.js';
+import { centi, mass, reachOne, net } from '../app/kit.js';
+import { due } from '../director/due.js';
+import { note } from '../app/log.js';
 import { arrive } from '../camp/arrival.js';
-import { MAP, showBook } from '../ui/notebook.js';
-import { raise } from './camera.js';
-import { net } from '../net/session.js';
-import { showMap } from '../game.js';
+import { MAP } from '../ui/papers.js';
+import { lower } from './inhand.js';
 
 export function stand(R) {
   for (let i = 0; i < 80; i++) {
@@ -84,9 +82,9 @@ export function next() {
   if (!mass.netted && !net.pass('m', player)) mass.clear();
   due.mass = 600;
   mapBreak(MAP);
-  showMap(false);
-  showBook(false);
-  if (viewfinder.up) raise(false);
+  lower('map');
+  lower('book');
+  lower('camera');
   player.hid = null;
   if (!save.turned?.some(q => q.n === save.n)) voice.drop(vid(save.n));
   save.n++;

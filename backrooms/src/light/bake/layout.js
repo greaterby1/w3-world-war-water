@@ -1,5 +1,5 @@
 // Where each bit of light is stored.
-import { H, floorY, ceilY, inside } from '../../world/gen.js';
+import { H, floorY, ceilY, inside } from '../../world/gen/measure.js';
 
 export function ambient(R) {
   // energy balance estimate, for surfaces we have not baked

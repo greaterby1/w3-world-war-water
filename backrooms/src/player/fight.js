@@ -1,23 +1,9 @@
 // Your hands and feet, and how much everything can take. You are not here to win. A kick or a chair buys you seconds: small things go down for a while,
 // bigger ones for less, and then for a time nothing you do will stop them again. What you take off them is next to nothing, unless there are a few of you.
 import { dazed } from '../bodies/stagger.js';
-export const HP = {
-  0: 150,
-  1: 10,
-  2: 220,
-  3: 60,
-  4: 80,
-  5: 90,
-  6: 250,
-  7: 160,
-  8: 300,
-  9: 180,
-  10: 40,
-  12: 250,
-  13: 120,
-}; // you have 100. This is what they spend on each other
-export const HURTS = { 0: 15, 2: 50, 3: 25, 5: 30, 6: 50, 7: 40, 8: 50, 9: 40, 11: 60, 12: 45, 13: 30, 15: 50, 16: 75 }; // one blow to you. If that would be the last of you, it takes hold instead
-export const SIZE = { 0: 0, 3: 0, 5: 0, 2: 1, 4: 1, 6: 1, 7: 1, 9: 1, 12: 1, 13: 1, 8: 2 }; // small, medium, big
+import { clamp } from '../core/math.js';
+import { HP, SIZE, TURNED, HIDER } from '../creatures/kinds.js';
+
 export const KICK = 0,
   THING = 1,
   STUN = [
@@ -34,8 +20,7 @@ const HARM = [
 ]; // if it put it down, and if it did not
 const GRIP = { 3: 5, 5: 6, 13: 7 }; // what you can get out of the hands of by yourself, and how many clicks that is
 const NEAR = 1.6,
-  LATE = 0.74,
-  clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  LATE = 0.74;
 export const hurtIt = (e, n) => (e.hp = (e.hp ?? HP[e.kind] ?? 1e9) - n) <= 0;
 export function makeFight(X) {
   // X: { P, ents, A, hear, los, slide, kill, rout, calm, note, say, net, carry, hostile, free, now, kick, bigs, whack }
@@ -155,7 +140,7 @@ export function makeFight(X) {
       e.rig.pain = 1;
       return X.net().blow(e, how, loose);
     }
-    const flat = e.kind === 13 && how !== KICK && !loose,
+    const flat = e.kind === TURNED && how !== KICK && !loose,
       s = loose ? 2 : flat ? FLAT : STUN[how][sz],
       down = s > 0 && (loose || X.now() >= (e.firm || 0));
     e.rig.pain = 1;
@@ -175,7 +160,7 @@ export function makeFight(X) {
       e.doll.knock((e.x - x) / l, (e.z - z) / l, how ? 2.6 : 1.9);
     }
     if (hurtIt(e, HARM[how][down ? 0 : 1])) return X.kill(e, { kind: 10, x, z });
-    if (e.kind === 3 && e.hp <= HP[3] / 2 && Math.random() < 0.4) e.flee1 = [x, z];
+    if (e.kind === HIDER && e.hp <= HP[3] / 2 && Math.random() < 0.4) e.flee1 = [x, z];
   }
   function put(e, s, x, z) {
     const l = Math.hypot(e.x - x, e.z - z) || 1;

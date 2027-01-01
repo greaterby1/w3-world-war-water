@@ -1,8 +1,8 @@
 // The big spaces, placed before any floor is. Each is one shape standing up through several storeys, and every floor it passes is cut back to it: a way round, or windows, or nothing at all.
 // Shafts, rooms two and three floors high, and the ones with no bottom.
 import { hash, hash01, rng } from '../core/rng.js';
-import { TUNE } from './gen.js';
-import { V, both, holds, ok } from './shapes.js';
+import { TUNE } from './tune.js';
+import { V, both, holds, ok } from './polygon.js';
 
 const GRID = 38,
   TAU = Math.PI * 2,

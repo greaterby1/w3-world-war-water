@@ -1,17 +1,18 @@
 // The swollen does not take hold of anybody. It stops, heaves, and brings up what it has been drinking.
 // The one running it decides when and where it aims. Everybody's own game decides whether it reached them, so nobody is hit by something they did not see.
 import * as THREE from 'three';
-import { inside, floorY, ceilY } from '../world/gen.js';
+import { inside, floorY, ceilY } from '../world/gen/measure.js';
 import { trace, hit } from '../light/trace.js';
 import { centiVS, centiFS } from '../render/shaders.js';
+import { wrap } from '../core/math.js';
+import { PERSON, SWOLLEN } from './kinds.js';
 const HEAVE = 0.95,
   POUR = 2.4,
   SPENT = 1.7,
   REACH = 5,
   FAST = 8.5,
   DROPS = 84,
-  ROPE = 34,
-  wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+  ROPE = 34;
 export const SLOW = (15 * Math.PI) / 180,
   LYING = 10; // how fast it can turn while it is at it, how big it is, how long what it hits stays down
 export function makeSpew(X) {
@@ -95,7 +96,7 @@ export function makeSpew(X) {
           !q.R.camp &&
           lands(e, q, Math.min(REACH, e.t * FAST))
         ) {
-          if (q.kind === 10) {
+          if (q.kind === PERSON) {
             if (q.scout && !melts.some(m => m.o === q)) {
               melts.push({ o: q, by: e, t: 1 });
               X.fright(q, e);
@@ -350,7 +351,7 @@ export function makeSpew(X) {
   }
   function step(dt) {
     for (const e of ents)
-      if (e.kind === 8 && busy(e) && !e.dead) {
+      if (e.kind === SWOLLEN && busy(e) && !e.dead) {
         pour(e, dt);
         if (
           e.st === 'spew' &&

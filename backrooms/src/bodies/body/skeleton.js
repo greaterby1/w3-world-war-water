@@ -1,20 +1,11 @@
 // Bones.
 import { ARM, LEG } from '../person.js';
-import { FOLK, stand, houndBones } from '../sculpt.js';
+import { FOLK, stand, houndBones } from '../sculpt/stance.js';
 import { screamerBones } from '../screamer.js';
 import { flesh } from '../body.js';
+import { add, unit, cross } from '../../core/math.js';
 
 // Bodies: an SDF of capsules around a skeleton, meshed once, then skinned to procedurally animated chains.
-export const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k],
-  sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
-  len = a => Math.hypot(a[0], a[1], a[2]),
-  nrm = a => {
-    const l = len(a) || 1;
-    return [a[0] / l, a[1] / l, a[2] / l];
-  },
-  mixv = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-export const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
-  dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 export const WALKS = k => k !== 0 && k !== 2 && k !== 5; // on two legs
 export const DRESSED = k => k === 1 || k === 4 || k === 10;
 // People, and what is left of them. y: hip, shoulder; w: shoulder width; z: how far they stoop
@@ -29,19 +20,19 @@ export function skeleton(kind) {
     const ids = [];
     let p = root;
     ls.forEach((l, i) => {
-      const q = add(p, nrm(dir), l);
+      const q = add(p, unit(dir), l);
       ids.push(B.length);
       B.push({ a: p, b: q, r0: rs[i], r1: rs[i + 1] });
       p = q;
     });
-    const d = nrm(dir),
-      side = nrm(cross(d, [0, 1, 0]));
+    const d = unit(dir),
+      side = unit(cross(d, [0, 1, 0]));
     for (let i = 0; i < (o.f || 0); i++) {
       const t = i / (o.f - 1) - 0.5,
         e = add(add(p, d, o.fl * (1 - Math.abs(t) * 0.4)), side, t * o.fs);
       F.push({ a: add(p, side, t * o.fs * 0.3), b: e, r0: 0.017, r1: 0.0105, bone: ids[ids.length - 1] });
     }
-    L.push({ ids, root, par, ls, dir: nrm(dir), ...o });
+    L.push({ ids, root, par, ls, dir: unit(dir), ...o });
   };
   if (kind === 10) {
     // somebody ordinary

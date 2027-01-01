@@ -1,7 +1,7 @@
 // The insides of the places somebody built. Every area is one building with a direction of its own, drawn with a ruler, and then cut to the shape of the land it was given.
 // The leaning tiles underneath only say where the land ends. Rooms run straight over the joins, so there is no telling where the tiles are.
 import { hash, hash01, rng } from '../core/rng.js';
-import { V, area, clip, mid, ok, thick } from './shapes.js';
+import { V, area, clip, mid, ok, thick } from './polygon.js';
 
 // P: how long a block is, D: how deep, w: half the corridor, jit: how uneven, cross: how often there is a way between two blocks
 const KIND = {

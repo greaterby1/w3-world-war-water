@@ -1,7 +1,7 @@
 // Marks you leave on the walls as you go, in the same blue as the pencil on your map. By the door of every room you have been in: an arrow, pointing at the way home, and a tick by any other door you have used.
 // A door with nothing beside it is one you have not been through. Only what you have walked is known, so an arrow is the shortest way you have found, not the shortest there is.
 import * as THREE from 'three';
-import { floorY, ceilY, inside } from '../world/gen.js';
+import { floorY, ceilY, inside } from '../world/gen/measure.js';
 const BLUE = [0.06, 0.19, 0.58];
 function drawn(L) {
   // rough strokes: [x0,y0,x1,y1]

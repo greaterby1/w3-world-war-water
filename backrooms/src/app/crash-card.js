@@ -3,14 +3,11 @@ import { game } from './state.js';
 import { $, HOME_KEY, get, query, save, store, world } from './save.js';
 import { renderer } from '../render/renderer.js';
 import { viewfinder } from '../render/frame.js';
-import { loaded } from '../live/streaming.js';
-import { player } from '../player/player.js';
-import { ents, torch } from '../creatures/senses.js';
-import { NAME } from '../creatures/factions.js';
-import { mass } from '../creatures/giants.js';
-import { stats } from '../director/director.js';
+import { loaded, ents, torch, player } from '../live/here.js';
+import { NAME } from '../creatures/kinds.js';
+import { mass, net } from './kit.js';
+import { stats } from './log.js';
 import { pause } from '../player/controls.js';
-import { net } from '../net/session.js';
 
 // ---- the last thing known before it stopped. It stays in this browser unless somebody copies it out
 const LOG = HOME_KEY + ':log',

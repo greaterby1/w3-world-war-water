@@ -1,31 +1,13 @@
 // What the faceling does.
 import * as sound from '../sound/audio.js';
 import { game } from '../app/state.js';
-import { leaks } from '../live/streaming.js';
-import { player } from '../player/player.js';
+import { leaks, player } from '../live/here.js';
 import { hear } from '../live/distances.js';
 import { slide } from '../live/collision.js';
 import { los } from '../render/visibility.js';
-import { stroll } from './hider.js';
-import { run } from '../game.js';
+import { stroll } from './navigate.js';
+import { run, runStep } from './run.js';
 
-export function runStep(e, dt, v, then) {
-  const w = e.way[0];
-  if (!w) {
-    e.st = then;
-    e.sp = 0;
-    e.t = 0;
-    e.to = null;
-    return;
-  }
-  if (e.go(w.x, w.z, v, dt, 0.22, 1.5, 0.5) || (e.moved < 0.002 && (e.jam = (e.jam || 0) + dt) > 0.5)) {
-    e.way.shift();
-    e.jam = 0;
-  }
-  e.sp = e.moved / dt;
-  e.rig.look = null;
-  if (e.t > 40) e.st = then;
-}
 export function tickFace(e, dt) {
   // the ones who work here. They mean nothing by it
   const d = Math.hypot(e.x - player.x, e.z - player.z),

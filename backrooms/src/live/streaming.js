@@ -2,7 +2,7 @@
 import { knit } from '../light/knit.js';
 import * as THREE from 'three';
 import { solid } from '../bodies/soldier.js';
-import { S } from '../world/gen.js';
+import { S } from '../core/size.js';
 import { M } from '../world/props.js';
 import * as shaders from '../render/shaders.js';
 import workerSrc from 'worker:../light/worker.js';
@@ -10,7 +10,10 @@ import { game } from '../app/state.js';
 import { TOUCH, clamp, query, save, world } from '../app/save.js';
 import { camera, mk, renderer, scene, uniforms } from '../render/renderer.js';
 import { mDepth, meter } from '../render/frame.js';
-import { carry, lampsOn, player, seal, stats, vis } from '../game.js';
+import { carry } from '../app/kit.js';
+import { lampsOn } from './lamps-on.js';
+import { player, vis, loaded, pending, doors, leaks, bad, bodies } from './here.js';
+import { stats } from '../app/log.js';
 
 const yardAt = R => {
   let a = 1e9,
@@ -29,13 +32,6 @@ const yardAt = R => {
     t = (c + d) / 2;
   return new THREE.Vector4(s * R.ux - t * R.uz, s * R.uz + t * R.ux, (b - a) / 2, (d - c) / 2);
 };
-// ---- streaming
-export const loaded = new Map(),
-  pending = new Set(),
-  doors = new Map(),
-  leaks = new Map(),
-  bad = new Map(),
-  bodies = Array(13).fill(null);
 export const url = URL.createObjectURL(new Blob([workerSrc], { type: 'text/javascript' })),
   nW = clamp(
     (navigator.hardwareConcurrency || 4) - 1,
@@ -405,6 +401,8 @@ const doorGeo = (() => {
   return g;
 })();
 export const amb6 = () => Array.from({ length: 6 }, () => new THREE.Vector3(0.1, 0.1, 0.1));
+// what anything loose is painted with: both sides, lit by whatever six directions it is told
+export const paint = () => mk(shaders.doorVS, shaders.doorFS, { uAmb: { value: amb6() } }, { side: THREE.DoubleSide });
 let steelG = null;
 const steelGeo = () =>
   (steelG ||= solid(
@@ -424,8 +422,8 @@ function mkDoor(o) {
   );
   m.frustumCulled = false;
   const s = o.hinge;
-  const lock = o.steel ? !seal : !world.other(world.room(o.a), o),
-    ajar = o.steel ? (seal ? 1.5 : 0) : o.ajar;
+  const lock = o.steel ? !game.seal : !world.other(world.room(o.a), o),
+    ajar = o.steel ? (game.seal ? 1.5 : 0) : o.ajar;
   m.position.set(o.x - o.ux * o.hw * s, o.yf + 0.012, o.z - o.uz * o.hw * s);
   m.scale.x = (o.hw * 2) / 0.96;
   scene.add(m);
@@ -436,7 +434,6 @@ export const shut = o => {
   const d = doors.get(o.id);
   return (d ? d.an : o.ajar) < 0.3;
 };
-export const lerp = (a, b, t) => a + (b - a) * t;
 export const redo = new Map(),
   flip = new Set(),
   stale = new Set();

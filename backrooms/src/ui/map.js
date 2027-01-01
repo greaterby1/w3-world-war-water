@@ -1,7 +1,7 @@
 // The map: a sheet of paper you draw on as you go. A room is drawn once, the first time you are in it, and never corrected.
+import { cents } from '../core/math.js';
 
-const r2 = v => Math.round(v * 100) / 100,
-  BIG = {
+const BIG = {
     desk: [1.5, 0.74],
     table: [2.6, 1.05],
     bed: [1, 2],
@@ -34,7 +34,7 @@ export function mapRoom(M, R) {
     }
     c.sort((a, b) => a[0] - b[0]);
     let s = 0;
-    const at = t => [r2(e.ax + e.ux * t), r2(e.az + e.uz * t)];
+    const at = t => [cents(e.ax + e.ux * t), cents(e.az + e.uz * t)];
     for (const [a, b, leaf] of c) {
       if (a > s + 0.05) w.push([...at(s), ...at(a)]);
       d.push([...at(a), ...at(b), leaf]);
@@ -47,18 +47,36 @@ export function mapRoom(M, R) {
     if (!(p.k in BIG) || p.hang || p.up || f.length > 23) continue;
     const s = p.s || 1,
       b = p.k === 'column' ? [p.r * 2, p.r * 2] : BIG[p.k].map(v => v * s);
-    f.push([r2(p.x), r2(p.z), r2(p.yaw), r2(b[0]), r2(b[1]), p.k === 'locker' || p.k === 'wardrobe' ? 1 : 0]);
+    f.push([
+      cents(p.x),
+      cents(p.z),
+      cents(p.yaw),
+      cents(b[0]),
+      cents(b[1]),
+      p.k === 'locker' || p.k === 'wardrobe' ? 1 : 0,
+    ]);
   }
   const u = [];
-  for (const s of R.stairs || []) u.push([r2(s.foot.x), r2(s.foot.z), r2(s.top.x), r2(s.top.z)]);
+  for (const s of R.stairs || []) u.push([cents(s.foot.x), cents(s.foot.z), cents(s.top.x), cents(s.top.z)]);
   for (const w of R.wells || [])
     if (!w.ladder) {
       const a = w.well.way[0],
         b = w.well.way[w.well.way.length - 1];
-      u.push([r2(a[0]), r2(a[2]), r2(b[0]), r2(b[2])]);
-    } else if (w.well.up === R.id) u.push([r2(w.well.x), r2(w.well.z)]);
-  for (const l of R.ladders || []) u.push([r2(l.x), r2(l.z)]);
-  M.r[R.id] = { n: ++M.n, l: R.lev, w, d, f, u, x: r2(R.x), z: r2(R.z), a: Math.round(R.area), c: R.camp ? 1 : 0 };
+      u.push([cents(a[0]), cents(a[2]), cents(b[0]), cents(b[2])]);
+    } else if (w.well.up === R.id) u.push([cents(w.well.x), cents(w.well.z)]);
+  for (const l of R.ladders || []) u.push([cents(l.x), cents(l.z)]);
+  M.r[R.id] = {
+    n: ++M.n,
+    l: R.lev,
+    w,
+    d,
+    f,
+    u,
+    x: cents(R.x),
+    z: cents(R.z),
+    a: Math.round(R.area),
+    c: R.camp ? 1 : 0,
+  };
   const ks = Object.keys(M.r);
   if (ks.length > MAXR) {
     let o = ks[0];
@@ -71,7 +89,7 @@ export function mapStep(M, x, z, l) {
   const t = M.t,
     p = t[t.length - 1];
   if (p && Math.hypot(p[0] - x, p[1] - z) < 0.7 && p[2] === l) return;
-  t.push([r2(x), r2(z), l]);
+  t.push([cents(x), cents(z), l]);
   if (t.length > MAXT) t.splice(0, t.length - MAXT);
 }
 // A room with p on it is only on your own copy. q remembers what the board says about a room you have marked again since

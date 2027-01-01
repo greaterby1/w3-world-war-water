@@ -1,17 +1,25 @@
 // Hitting you: blows, damage and blood.
 import * as voice from '../sound/voice.js';
-import { HURTS } from '../player/fight.js';
+import { HURTS, NAME, NH, RAIN, SPD, STALKER } from './kinds.js';
 import { swing, BLOW } from '../bodies/kill.js';
-import { floorY, inside } from '../world/gen.js';
+import { floorY, inside } from '../world/gen/measure.js';
 import * as sound from '../sound/audio.js';
 import { TOUCH, save } from '../app/save.js';
 import { uniforms } from '../render/renderer.js';
-import { viewfinder } from '../render/frame.js';
-import { player, sting } from '../player/player.js';
+import { player } from '../live/here.js';
+import { sting } from '../player/player.js';
 import { hear } from '../live/distances.js';
 import { slide } from '../live/collision.js';
 import { touch } from './pathing.js';
-import { NAME, NH, RAIN, SPD, cry, kc, net, note, pitOf, raise, say, stain3, unhide, vid, wrap } from '../game.js';
+import { cry, pitOf, vid } from './voices.js';
+import { unhide } from '../player/hiding.js';
+import { net } from '../app/kit.js';
+import { kc } from '../player/view.js';
+import { say } from '../ui/say.js';
+import { stain3 } from '../live/stains.js';
+import { note } from '../app/log.js';
+import { wrap } from '../core/math.js';
+import { lower } from '../player/inhand.js';
 
 // It hits you until the next one would finish you. Then it keeps you
 export const hurtNow = k => player.hp <= (HURTS[k] ?? 50),
@@ -99,7 +107,7 @@ export function swiping(e, dt) {
     e.last = { x: player.x, y: player.y, z: player.z, R: player.R };
     e.lost = 0;
     e.t = 0.3;
-    if (e.kind === 2) {
+    if (e.kind === STALKER) {
       e.st = 'stalk';
       e.t = -5;
       e.nerve = 0;
@@ -119,7 +127,7 @@ export function struck(k, x, z) {
   player.vz += z * 6.5;
   kc.jolt = 1;
   kc.side = Math.random() < 0.5 ? -1 : 1;
-  if (viewfinder.up) raise(false);
+  lower('camera');
   if (k === 5 || !k) {
     sound.wet(1);
     sound.snap(0.5);

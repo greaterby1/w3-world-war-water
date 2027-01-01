@@ -1,5 +1,6 @@
 // One soldier. He keeps to the rooms round the camp, goes to wherever somebody is dying, and shoots at whatever did it until it leaves.
 import * as THREE from 'three';
+import { lerp, add } from '../core/math.js';
 
 // a few boxes and tubes, in the form the door shader reads
 export function solid(parts) {
@@ -60,16 +61,15 @@ function sheet(n, m, f) {
   g.computeVertexNormals();
   return g;
 }
-const I4 = new THREE.Matrix4(),
-  by = (a, b, k) => a + (b - a) * k;
+const I4 = new THREE.Matrix4();
 // a stiff panel wrapped round the body: rows of [height, half width], z where it sits at the middle, k how hard it curves, th how thick. s: 1 in front, -1 behind
 function panel(rows, z, k, th, n, col, s = 1, x0 = 0, tip = 0) {
   const m = rows.length - 1,
     at = (u, v, o) => {
       const q = v * m,
         a = Math.min(m - 1, Math.floor(q)),
-        y = by(rows[a][0], rows[a + 1][0], q - a),
-        w = by(rows[a][1], rows[a + 1][1], q - a),
+        y = lerp(rows[a][0], rows[a + 1][0], q - a),
+        w = lerp(rows[a][1], rows[a + 1][1], q - a),
         x = x0 + (u * 2 - 1) * w * s;
       return [x, y, s * (z - k * x * x + o + tip * (y - rows[m][0]))];
     };
@@ -130,8 +130,8 @@ const rod = (r, l, x, y, z, col, rx = 0, rz = 0, n = 8) => [
 // a band round the trunk between two heights, from angle a0 to a1 (0 is straight ahead)
 const band = (y0, y1, rx, rz, a0, a1, n, col) => [
   sheet(n, 1, (u, v) => {
-    const a = by(a0, a1, u);
-    return [Math.sin(a) * rx, by(y1, y0, v), Math.cos(a) * rz];
+    const a = lerp(a0, a1, u);
+    return [Math.sin(a) * rx, lerp(y1, y0, v), Math.cos(a) * rz];
   }),
   I4,
   col,
@@ -192,10 +192,10 @@ function shapes() {
   ];
   H.push([
     sheet(10, 1, (u, v) => {
-      const a = by(-1.5, 1.5, u),
+      const a = lerp(-1.5, 1.5, u),
         r = 1.012;
       return [
-        Math.sin(a) * 0.16 * 0 + by(-0.02, 0.02, v),
+        Math.sin(a) * 0.16 * 0 + lerp(-0.02, 0.02, v),
         cy + Math.cos(a) * 0.142 * r,
         Math.sin(a) * 0.134 * r - 0.004,
       ];
@@ -279,7 +279,7 @@ function shapes() {
     V.push(
       [
         sheet(8, 1, (u, v) => {
-          const a = by(-1.25, 1.25, u);
+          const a = lerp(-1.25, 1.25, u);
           return [
             s * (0.108 + (v - 0.5) * -0.058 * s * s * -s),
             1.462 + Math.cos(a) * 0.062,
@@ -379,7 +379,6 @@ const WORN = { helm: 2, vest: 1, belt: 0, thigh: 12, kneeL: 10, kneeR: 13 },
 const vA = new THREE.Vector3(),
   vB = new THREE.Vector3(),
   vC = new THREE.Vector3(),
-  add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k],
   nrm = a => {
     const l = Math.hypot(...a) || 1;
     return a.map(v => v / l);
