@@ -5,6 +5,7 @@ export const HP = { 0: 150, 1: 10, 2: 220, 3: 60, 4: 80, 5: 90, 6: 250, 7: 160, 
 export const HURTS = { 0: 15, 2: 50, 3: 25, 5: 30, 6: 50, 7: 40, 8: 50, 9: 40, 11: 60, 12: 45, 13: 30 }; // one blow to you. If that would be the last of you, it takes hold instead
 export const SIZE = { 0: 0, 3: 0, 5: 0, 2: 1, 4: 1, 6: 1, 7: 1, 9: 1, 12: 1, 13: 1, 8: 2 }; // small, medium, big
 export const KICK = 0, THING = 1, THROWN = 2, STUN = [[2, 0, 0], [5, 3, 1.5], [2, 1.5, 0]], SAFE = [3, 5, 10]; // seconds down, by what hit it and how big it is; then seconds it cannot be put down again
+export const FLAT = 4; // a turned one goes over like the man it was, and has to get up again
 const HARM = [[10, 3], [20, 6], [10, 5]]; // if it put it down, and if it did not
 const GRIP = { 3: 5, 5: 6, 13: 7 }; // what you can get out of the hands of by yourself, and how many clicks that is
 const NEAR = 1.6, LATE = .74, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -23,7 +24,7 @@ export function makeFight(X) { // X: { P, ents, A, hear, los, slide, kill, rout,
     tries = X.now() - last < 90 ? tries + 1 : 1; last = X.now(); P.by = null; P.grab = 0; by = null; sg = 0; P.hurt = Math.max(P.hurt, .5); P.loud = 1; X.A.hit(1); X.note('broke free'); X.say('You got loose. Move.', 2400); blow(e, KICK, P.x, P.z, 1); cool = .25; X.kick(); }
   // whoever is running the creature decides what it does to it. loose: you were in its hands, and that always puts it down
   function blow(e, how, x, z, loose) { const sz = SIZE[e.kind]; if (sz === undefined || e.dead || !X.ents.includes(e)) return; if (e.net) { e.rig.pain = 1; return X.net().blow(e, how, loose); }
-    const s = loose ? 2 : STUN[how][sz], down = s > 0 && (loose || X.now() >= (e.firm || 0)); e.rig.pain = 1; if (down) { if (e.st === 'hold') { if (P.by === e) { P.by = null; P.grab = 0; } X.net().free(e); X.calm(e); } put(e, s, x, z); } if (hurtIt(e, HARM[how][down ? 0 : 1])) return X.kill(e, { kind: 10, x, z });
+    const flat = e.kind === 13 && how !== KICK && !loose, s = loose ? 2 : flat ? FLAT : STUN[how][sz], down = s > 0 && (loose || X.now() >= (e.firm || 0)); e.rig.pain = 1; if (down) { if (e.st === 'hold') { if (P.by === e) { P.by = null; P.grab = 0; } X.net().free(e); X.calm(e); } put(e, s, x, z); if (flat) X.sprawl(e, Math.atan2(e.bx, e.bz)); } else if (e.doll && !e.stand) { const l = Math.hypot(e.x - x, e.z - z) || 1; e.doll.knock((e.x - x) / l, (e.z - z) / l, how ? 2.6 : 1.9); } if (hurtIt(e, HARM[how][down ? 0 : 1])) return X.kill(e, { kind: 10, x, z });
     if (e.kind === 3 && e.hp <= HP[3] / 2 && Math.random() < .4) e.flee1 = [x, z]; }
   function put(e, s, x, z) { const l = Math.hypot(e.x - x, e.z - z) || 1; if (e.on || e.climb) { e.drop(); e.per = null; } e.sw = null; e.hE = null; if (['heave', 'spew', 'spent'].includes(e.st)) X.calm(e); if (!e.kind && ['gulp', 'shriek', 'wake'].includes(e.st)) { e.st = 'stray'; e.t = 0; e.tries = 0; } /* that shuts it up */
     e.dz = s; e.firm = X.now() + s + SAFE[SIZE[e.kind]]; e.bv = SIZE[e.kind] ? 1.6 : 3.4; e.bx = (e.x - x) / l; e.bz = (e.z - z) / l; X.cry(e, X.hear(e.x, e.y + 1, e.z, e.R), 1); X.note('stunned ' + e.kind); }

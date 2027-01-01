@@ -101,7 +101,7 @@ You can hit back, but only to buy time. Click kicks; with a chair or a box in yo
 | Big: swollen, centipede, the Reach | nothing | down 1.5 s | nothing | 10 s |
 
 The blow that puts it down takes 10 to 20 HP, any other 3 to 6, so one of you will not kill much. They have: hider 60, faceling 80, hound 90, turned one 120, screamer 150, flayed 160, joined 180, stalker 220, smiler and
-tangle 250, swollen 300. Those numbers are mostly for when they fight each other, and for the soldier, whose bullets take 13. The centipede and the Reach have none, and the blood mass cannot be hit at all. Creatures never stun each other.
+tangle 250, swollen 300. Those numbers are mostly for when they fight each other, and for the soldier, whose bullets take 13. The centipede and the Reach have none, and the blood mass cannot be hit at all. A turned one hit with any object goes flat on the floor for four seconds and has to get up again; you can go on hitting it while it is down. Creatures never stun each other.
 If a hider, a hound or a turned one has hold of you, clicking fast breaks you free, a little harder each time. Anybody can knock a creature off a friend.
 
 It has you for about three seconds, each kind in its own way, and then you are dead. If it was one of the rain's own, or the rain itself, your body does not stay where it fell. The next pioneer
