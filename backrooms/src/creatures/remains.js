@@ -110,6 +110,7 @@ export function told([there, went], roomOf, num, arm) {
       continue;
     }
     const R = roomOf(a[4]);
+    if (!player.alive && Math.hypot(x - player.x, z - player.z) < 3) continue; // your own, while you are still looking out of it
     if (
       kind < 0 ||
       kind > 13 ||
