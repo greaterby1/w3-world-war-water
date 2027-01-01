@@ -12,6 +12,8 @@ import {
   FAT,
   FLY,
   HAUL,
+  KNUCKLE,
+  FINGER,
   HIPS,
   HOOD,
   LEGS,
@@ -74,7 +76,6 @@ export function makeReach(X) {
     gape = 0,
     look = [0, 0, 1],
     got = null,
-    hits = 0,
     legs = [],
     amb = null,
     pulse = 0,
@@ -88,7 +89,8 @@ export function makeReach(X) {
     bite = 0,
     moved = 0;
   let dz = 0,
-    firm = 0;
+    firm = 0,
+    sore = 0;
   const BIGSTUN = 1.5;
   const hands = Array.from({ length: 4 }, (_, i) => ({
     i,
@@ -671,7 +673,6 @@ export function makeReach(X) {
     }
     st = 'reach';
     t = 0;
-    hits = 0;
     X.note('the reach sends its hands');
   }
   const back = why => {
@@ -800,7 +801,7 @@ export function makeReach(X) {
             h.st = 'back';
           } else if (h.n > 0) {
             h.lull = (h.lull || 0) + dt;
-            if (h.lull > 0.25 + speck(h.n, h.i) * 0.6) {
+            if (h.lull > 0.15 + speck(h.n, h.i) * 0.35) {
               h.lull = 0;
               const O = [
                   h.R,
@@ -1113,11 +1114,12 @@ export function makeReach(X) {
       jaw: m(s.jaw, 1),
       arm: m(s.arm, 4 * AN),
       palm: m(s.palm, 4),
-      bone: m(s.bone, 40),
+      bone: m(s.bone, 4 * FINGER),
+      end: m(s.end, 20),
     });
     M.body = [M.up, M.lo, M.bulk, M.head, M.jaw];
     M.bulk.setMatrixAt(0, new THREE.Matrix4());
-    M.far = [M.arm, M.palm, M.bone];
+    M.far = [M.arm, M.palm, M.bone, M.end];
     M.all = [...M.body, ...M.far];
     amb = [0.03, 0.03, 0.03];
     legs = Array.from({ length: LEGS }, () => ({ p: null, k: 1 }));
@@ -1511,14 +1513,62 @@ export function makeReach(X) {
     return lerp(wide, 0.41, w / 5) * (1 + 0.1 * bell(w / 5 - 0.3, 0.2));
   } // what there is to fit into, there
   let armS = 0;
+  // how far each joint of a finger is bent, one after the other. Going somewhere it walks on its fingertips; what it finds it shuts on
+  const WALK = [-0.5, 0.5, 1.15],
+    SHUT = [0.95, 2.15, 3.05];
+  function fingers(h, o, x, y, z, K, T0, li) {
+    const grip = sst(0.25, 1.1, h.open),
+      sore = Math.min(1, h.rig.pain || 0),
+      busy = h.st === 'go' ? 1 : 0.35,
+      gait = h.st === 'go' && h.sp > 0.3 ? 11 : 4.5;
+    KNUCKLE.forEach((k, j) => {
+      const thumb = j === 4,
+        beat = Math.sin(T0 * gait + j * 1.35 + h.i * 2),
+        lift =
+          (Math.max(0, beat) * 0.55 - 0.12) * busy * (1 - grip) + sore * (0.55 + 0.3 * Math.sin(T0 * 47 + j * 2.1)),
+        out = k.out * (1 - 0.55 * grip) * (1 + 0.5 * sore) + (thumb ? 0.35 * grip : 0),
+        way = c =>
+          unit(
+            add(
+              add(
+                y.map(q => q * Math.cos(c) * Math.cos(out)),
+                x,
+                Math.sin(out),
+              ),
+              z,
+              -Math.sin(c),
+            ),
+          );
+      let p = add(add(o, y, k.y * K), x, k.x * K);
+      k.l.forEach((l, i) => {
+        const last = i === k.l.length - 1,
+          b = thumb ? i + 0.6 * grip : i,
+          c =
+            lerp(WALK[i] + (thumb ? 0.35 : 0), SHUT[Math.min(2, Math.round(b))] * (thumb ? 0.7 : 1), grip) -
+            lift * (1 - i * 0.25),
+          q = add(p, way(c), l * K);
+        (last ? M.end : M.bone).geometry.attributes.iA.setXYZ(
+          last ? h.i * 5 + j : h.i * FINGER + (thumb ? 8 : j * 2 + i),
+          ...li,
+        );
+        bone(
+          last ? M.end : M.bone,
+          last ? h.i * 5 + j : h.i * FINGER + (thumb ? 8 : j * 2 + i),
+          p,
+          q,
+          K * (1 - i * 0.1),
+          z,
+        );
+        p = q;
+      });
+    });
+  }
   function arms(dt, T0) {
     // laid out exactly where each hand has been
     let n = 0,
-      nb = 0,
       any = false;
     const a = M.arm.geometry.attributes.iA,
       pa = M.palm.geometry.attributes.iA,
-      ba = M.bone.geometry.attributes.iA,
       Z = [0, 0, 0],
       m0 = mouth();
     for (const h of hands) {
@@ -1576,7 +1626,8 @@ export function makeReach(X) {
       // the hand on the end. While the mouth is only opening, fingers over the lip
       if (!live) {
         M.palm.setMatrixAt(h.i, basis(Z, Z, Z, 0, 0, 0, m0));
-        for (let j = 0; j < 10; j++) M.bone.setMatrixAt(nb++, basis(Z, Z, Z, 0, 0, 0, m0));
+        for (let j = 0; j < FINGER; j++) M.bone.setMatrixAt(h.i * FINGER + j, basis(Z, Z, Z, 0, 0, 0, m0));
+        for (let j = 0; j < 5; j++) M.end.setMatrixAt(h.i * 5 + j, basis(Z, Z, Z, 0, 0, 0, m0));
         continue;
       }
       let o, y, up;
@@ -1596,7 +1647,7 @@ export function makeReach(X) {
       }
       const x = unit(len(cross(y, up)) < 0.05 ? [1, 0, 0] : cross(y, up)),
         z = cross(x, y),
-        K = 1.45,
+        K = 1.5,
         holdOn = got && got.h === h.i,
         cl = holdOn ? 1.15 : !h.on ? 0.95 : h.st === 'back' ? 0.8 : 0.22;
       h.open += (cl - h.open) * Math.min(1, dt * 7);
@@ -1604,35 +1655,7 @@ export function makeReach(X) {
       const li = h.on ? X.light(h.R || self.R, ...o) : amb;
       pa.setXYZ(h.i, ...li);
       if (X.vis.has((h.R || self.R).id)) any = true;
-      for (let j = 0; j < 5; j++) {
-        const th = j === 4,
-          sx = th ? -0.058 : (j - 1.5) * 0.036,
-          sp = th ? -0.75 : (j - 1.5) * 0.17,
-          wr = 0.16 * Math.sin(T0 * (h.st === 'go' ? 6.5 : 3) + j * 1.3 + h.i * 2),
-          c1 = h.open * 0.8 + wr,
-          c2 = h.open * 1.9 + wr * 1.6,
-          r0 = add(add(o, y, (th ? 0.07 : 0.178 - 0.008 * Math.abs(j - 1.6)) * K), x, sx * K),
-          dirOf = c =>
-            unit(
-              add(
-                add(
-                  y.map(q => q * Math.cos(c) * Math.cos(sp)),
-                  x,
-                  Math.sin(sp),
-                ),
-                z,
-                -Math.sin(c),
-              ),
-            ),
-          l1 = (th ? 0.085 : [0.105, 0.125, 0.118, 0.095][j]) * K,
-          l2 = l1 * 0.95,
-          k1 = add(r0, dirOf(c1), l1),
-          k2 = add(k1, dirOf(c2), l2);
-        ba.setXYZ(nb, ...li);
-        bone(M.bone, nb++, r0, k1, K, z);
-        ba.setXYZ(nb, ...li);
-        bone(M.bone, nb++, k1, k2, K * 0.85, z);
-      }
+      fingers(h, o, x, y, z, K, T0, li);
     }
     armS++;
     void n;
@@ -1973,7 +1996,6 @@ export function makeReach(X) {
       got = null;
       hp = null;
       gape = 0;
-      hits = 0;
       poke = null;
       pk = 0;
       lastP = null;
@@ -2096,19 +2118,12 @@ export function makeReach(X) {
       h.rig.pain = 1;
       self.rig.pain = Math.max(self.rig.pain, 0.4);
       if (netted) return X.net().tellAll('rs', i);
-      if (++hits < 3) return;
-      hits = 0;
-      X.A.hiss(X.hear(...hp, self.R), 1);
-      back('shot');
-      cool = 22;
-      clue = null;
-      sure = 0;
-      away = Math.max(away, 40);
-      wait = 0;
-      plan = 0;
-      idle = 0;
-      /* and it goes somewhere else */ X.note('a soldier drove the hands off');
-    },
+      if (X.time() > sore) {
+        sore = X.time() + 4;
+        X.A.hiss(X.hear(h.x, h.y, h.z, h.R), 0.7);
+        X.note('the reach was shot');
+      }
+    }, // it feels that, and it does not stop
     seen(test) {
       if (!on || !self.shown || !hp) return null;
       for (const c of [hp, [self.x, self.y + 1, self.z]]) if (test({ c })) return self;

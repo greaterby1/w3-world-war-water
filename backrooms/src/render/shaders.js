@@ -348,7 +348,7 @@ void main(){vec3 V=normalize(cameraPosition-vP),N=normalize(vN);float far=smooth
   vec3 R=reflect(-V,N);float F=.055+.60*f;c=c*(1.-F)+F*env(vP,R,.03)+(.06+.5*f)*glint(vP,R,90.)*vec3(1.,.9,.85);
   o=vec4(c,1.);}`;
 // The centipede: the same few pieces drawn many times. iA is the light where each piece is
-export const centiVS = `in vec4 aM; in vec3 iA; in float iS; out vec3 vN,vP,vC,vA,vR; out float vS; flat out float vK; void main(){mat4 m=instanceMatrix;vec3 s=vec3(dot(m[0].xyz,m[0].xyz),dot(m[1].xyz,m[1].xyz),dot(m[2].xyz,m[2].xyz));vN=mat3(m)*(normal/max(s,vec3(1e-8)));vec4 w=m*vec4(position,1.);vP=w.xyz;bool hd=aM.x>9.5;vR=hd?aM.yzw:position;vC=hd?vec3(.0165,.0150,.0155):aM.yzw;vK=aM.x;vA=iA;vS=iS;gl_Position=projectionMatrix*viewMatrix*w;}`;
+export const centiVS = `in vec4 aM; in vec3 iA; in float iS; out vec3 vN,vP,vC,vA,vR; out float vS; flat out float vK; void main(){mat4 m=instanceMatrix;vec3 s=vec3(dot(m[0].xyz,m[0].xyz),dot(m[1].xyz,m[1].xyz),dot(m[2].xyz,m[2].xyz));vN=mat3(m)*(normal/max(s,vec3(1e-8)));vec4 w=m*vec4(position,1.);vP=w.xyz;bool hd=aM.x>9.5;float fk=fract(aM.x);vR=hd?aM.yzw:position*(fk<.1?vec3(1.):fk<.3?vec3(9.):vec3(11.,1.4,11.));vC=hd?vec3(.0165,.0150,.0155):aM.yzw;vK=floor(aM.x+.05);vA=iA;vS=iS;gl_Position=projectionMatrix*viewMatrix*w;}`;
 export const centiFS =
   COMMON +
   `in vec3 vN,vP,vC,vA,vR; in float vS; flat in float vK; out vec4 o; uniform float uPain;

@@ -5,8 +5,8 @@ import { clamp, lerp, step, mix, speck, bell } from '../core/math.js';
 export const DARK = 10,
   FLICK = 20; // lamps go out this near it, and shake this near it
 export const ARM = 30,
-  FLY = 3,
-  HAUL = 2,
+  FLY = 4.6, // how fast a hand goes, metres a second. You run at 4.4
+  HAUL = 3, // and how fast it brings back what it has
   AS = 0.5,
   AN = 62,
   LEGS = 10,
@@ -19,7 +19,9 @@ export const ARM = 30,
   DS = 0.15,
   PALE = 8,
   HOLE = 7,
-  INK = 9;
+  INK = 9,
+  FINE = 9.2, // the same hide on something the size of a palm
+  THIN = 9.4; // and on a finger, whose length is always 1
 const BLACK = [0.007, 0.006, 0.007],
   SKIN = [0.125, 0.108, 0.098],
   GUM = [0.03, 0.027, 0.027],
@@ -168,6 +170,75 @@ function face(part) {
   g.setAttribute('color', new THREE.BufferAttribute(col, 4));
   return g;
 }
+// a hand: long flat palm with the knuckles and the cords standing out on the back of it, fingers with a joint too thick for them, going black
+// towards the ends, and nails nobody has cut. Along y, back of the hand towards z
+export const KNUCKLE = [
+    // where each finger starts on the palm, how long its three bones are, and how far it leans out. The last one is the thumb
+    { x: -0.053, y: 0.182, l: [0.098, 0.082, 0.062], out: -0.2 },
+    { x: -0.018, y: 0.194, l: [0.112, 0.095, 0.066], out: -0.06 },
+    { x: 0.018, y: 0.19, l: [0.106, 0.09, 0.065], out: 0.08 },
+    { x: 0.051, y: 0.172, l: [0.086, 0.07, 0.056], out: 0.25 },
+    { x: -0.05, y: 0.062, l: [0.088, 0.074], out: -0.85 },
+  ],
+  FINGER = 9; // whole bones in a hand, not counting the five ends
+function hand() {
+  const tint = (g, f) => {
+      const p = g.attributes.position,
+        c = new Float32Array(p.count * 4);
+      for (let i = 0; i < p.count; i++) c.set(f(p.getX(i), p.getY(i), p.getZ(i)), i * 4);
+      g.setAttribute('color', new THREE.BufferAttribute(c, 4));
+      return g;
+    },
+    SOOT = [0.03, 0.024, 0.022],
+    NAIL = [0.2, 0.165, 0.1],
+    knob = y => 1 - 0.24 * y + 0.42 * bell(y, 0.13) + 0.3 * bell(y - 1, 0.12);
+  const palm = new THREE.SphereGeometry(1, 14, 9),
+    p = palm.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i),
+      u = (p.getY(i) + 1) / 2,
+      z = p.getZ(i),
+      w = lerp(0.03, 0.073, step(0.12, 0.75, u)),
+      X = x * w * 1.12,
+      cord = KNUCKLE.slice(0, 4).reduce((m, k) => Math.max(m, bell(X - k.x * lerp(0.35, 1, u), 0.008)), 0);
+    let Z = z * lerp(0.026, 0.021, u);
+    if (z > 0) Z += cord * (0.006 * step(0.15, 0.5, u) + 0.013 * bell(u - 0.93, 0.09));
+    else
+      Z -=
+        0.02 * bell(u - 0.38, 0.2) * bell(x + 0.6, 0.45) +
+        0.011 * bell(u - 0.35, 0.22) * bell(x - 0.7, 0.3) -
+        0.01 * bell(u - 0.58, 0.18) * bell(x, 0.5);
+    p.setXYZ(i, X + 0.006 * bell(u - 0.08, 0.07) * Math.sign(x), u * 0.2 - 0.012, Z);
+  }
+  palm.computeVertexNormals();
+  tint(palm, (x, y, z) => [...mix(SKIN, SOOT, 0.45 * step(0.1, 0.2, y) + (z < -0.01 ? 0.25 : 0)), FINE]);
+  const end = stick(y => 0.0155 * knob(y) * (1 - 0.35 * step(0.55, 1, y)), 6, 4, false),
+    nail = new THREE.CylinderGeometry(0.0022, 0.0125, 1.05, 4, 3, true),
+    q = nail.attributes.position;
+  tint(end, (x, y) => [...mix(SOOT, BLACK, step(0.1, 0.8, y)), THIN]);
+  for (let i = 0; i < q.count; i++) {
+    const y = q.getY(i) + 0.525;
+    q.setXYZ(i, q.getX(i), 0.62 + y, q.getZ(i) * 0.55 + 0.009 - 0.026 * y * y);
+  }
+  nail.computeVertexNormals();
+  tint(nail, (x, y) => [...mix(NAIL, SOOT, step(1.05, 1.7, y) * 0.75), PALE]);
+  return {
+    palm: fuse([[palm, null]]),
+    bone: fuse([
+      [
+        tint(
+          stick(y => 0.0165 * knob(y), 6, 4),
+          (x, y) => [...mix(SKIN, SOOT, 0.35 + 0.4 * y), THIN],
+        ),
+        null,
+      ],
+    ]),
+    end: fuse([
+      [end, null],
+      [nail, null],
+    ]),
+  };
+}
 export function build() {
   const h = [[face(0), null]],
     j = [[face(1), null]],
@@ -284,38 +355,7 @@ export function build() {
     head: fuse(h),
     jaw: fuse(j),
     arm: fuse([[stick((y, a) => 1 + 0.1 * Math.sin(a * 2 + 1) + 0.05 * Math.cos(y * 6.283), 5, 1), null, SKIN, INK]]),
-    palm: fuse([
-      [
-        (() => {
-          const g = new THREE.SphereGeometry(1, 8, 6),
-            p = g.attributes.position;
-          for (let i = 0; i < p.count; i++) {
-            const x = p.getX(i),
-              y = p.getY(i),
-              z = p.getZ(i);
-            p.setXYZ(
-              i,
-              x * (0.062 + 0.022 * y),
-              (y + 1) * 0.098,
-              z * 0.026 * (1 + 0.25 * Math.cos(x * 9) * step(0, 0.8, y)),
-            );
-          }
-          g.computeVertexNormals();
-          return g;
-        })(),
-        null,
-        SKIN,
-        INK,
-      ],
-    ]),
-    bone: fuse([
-      [
-        stick(y => 0.0165 * (1 - 0.22 * y) * (1 + 0.28 * bell(y, 0.12) + 0.28 * bell(y - 1, 0.12)), 5, 2),
-        null,
-        SKIN,
-        INK,
-      ],
-    ]),
+    ...hand(),
   };
 }
 export const HIPS = [-0.1, 0.55, 1.25, 2.1, 3.0],
