@@ -18,7 +18,7 @@ export function makeSpew(X) {
     if (e.st === 'heave' && e.t > HEAVE) { e.st = 'spew'; e.t = 0; if (o === P && P.hid && e.knows && P.alive) X.drag(e); }
     else if (e.st === 'spew' && e.t > POUR) { e.st = 'spent'; e.t = 0; }
     else if (e.st === 'spent' && e.t > SPENT) { e.st = o === P && P.alive ? 'hunt' : 'wander'; e.last = { x: P.x, y: P.y, z: P.z, R: P.R }; e.t = 0; e.to = null; e.at = null; e.sc = 1.2; }
-    if (e.st === 'spew') for (const q of ents) if (q !== e && !q.dead && !q.pl && !X.RAIN(q.kind) && !q.crew && !q.R.camp && lands(e, q, Math.min(REACH, e.t * FAST))) { if (q.kind === 10) { if (q.scout && !melts.some(m => m.o === q)) { melts.push({ o: q, by: e, t: 1 }); X.fright(q, e); X.shriek(q); } } else { q.hp = (q.hp ?? X.HP[q.kind]) - 9 * dt; if (q.hp <= 0) X.kill(q, e); } } }
+    if (e.st === 'spew') for (const q of ents) if (q !== e && !q.dead && !q.pl && !X.RAIN(q.kind) && !q.crew && !q.R.camp && lands(e, q, Math.min(REACH, e.t * FAST))) { if (q.kind === 10) { if (q.scout && !melts.some(m => m.o === q)) { melts.push({ o: q, by: e, t: 1 }); X.fright(q, e); X.shriek(q); } } else { q.hp = (q.hp ?? X.HP[q.kind]) - 90 * dt; if (q.hp <= 0) X.kill(q, e); } } }
   // how it holds itself, for anybody's copy of it
   function pose(e, dt) {
     const g = e.rig; if (e.st !== e.sp0) { e.sp0 = e.st; e.sT = 0; e.sn = 0; const a = X.hear(e.x, e.y + 1.8, e.z, e.R); if (!e.dead) { if (e.st === 'heave') A.retch(a, HEAVE); else if (e.st === 'spew') A.spew(a, POUR); } }

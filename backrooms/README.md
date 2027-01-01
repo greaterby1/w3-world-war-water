@@ -92,9 +92,17 @@ You have 100 HP. Each kind takes its own share of it with a blow (a hider 25, a 
 about forty seconds. Once that stops it comes back slowly, much faster in camp. Step sideways as it winds up and it misses. When you have too little left to take the next blow, it keeps hold.
 A screamer is not after you: it only snaps (15) as it bolts past or if you have it cornered, and never kills.
 
-You can hit back. Click shoves (15), a chair or a box does two and a half times that and comes apart after four good hits, and a thrown bottle or canister counts too. Hiders have 60 HP, hounds 90,
-turned ones 120: those can be driven off or killed, and if one has hold of you, clicking fast breaks you free, a little harder each time. Flayed (160) and joined (180) lose their footing now and then. Everything
-else has more and does not stop for it: screamer 150, stalker 220, tangle 250, smiler 250, swollen 300. The centipede, the Reach and the blood mass cannot be fought at all. Anybody can knock a creature off a friend.
+You can hit back, but only to buy time. Click kicks; with a chair or a box in your hands it swings that instead, and it comes apart after four good hits. What it does depends on size:
+
+| | Kick | Something heavy | Thrown bottle or canister | Then safe from it for |
+|---|---|---|---|---|
+| Small: hider, hound, screamer | down 2 s | down 5 s | down 2 s | 3 s |
+| Medium: turned one, flayed, joined, faceling, stalker, smiler, tangle | nothing | down 3 s | down 1.5 s | 5 s |
+| Big: swollen, centipede, the Reach | nothing | down 1.5 s | nothing | 10 s |
+
+The blow that puts it down takes 10 to 20 HP, any other 3 to 6, so one of you will not kill much. They have: hider 60, faceling 80, hound 90, turned one 120, screamer 150, flayed 160, joined 180, stalker 220, smiler and
+tangle 250, swollen 300. Those numbers are mostly for when they fight each other, and for the soldier, whose bullets take 13. The centipede and the Reach have none, and the blood mass cannot be hit at all. Creatures never stun each other.
+If a hider, a hound or a turned one has hold of you, clicking fast breaks you free, a little harder each time. Anybody can knock a creature off a friend.
 
 It has you for about three seconds, each kind in its own way, and then you are dead. If it was one of the rain's own, or the rain itself, your body does not stay where it fell. The next pioneer
 can find the marks, and what you became.
