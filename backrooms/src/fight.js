@@ -1,7 +1,7 @@
 // Your hands, and how much everything can take. Small things can be shoved, hit with a chair, driven off and put down. What came in with the rain
 // takes far more, and only loses its footing now and then. The rest can be hurt but does not stop for it, and noise brings company.
-export const HP = { 0: 150, 2: 220, 3: 60, 4: 80, 5: 90, 6: 400, 7: 160, 8: 350, 9: 180, 12: 250, 13: 120 }; // you have 100
-export const HURTS = { 0: 35, 2: 50, 3: 25, 5: 30, 6: 60, 7: 35, 8: 50, 9: 35, 11: 60, 12: 45, 13: 30 }; // one blow. If that would be the last of you, it takes hold instead
+export const HP = { 0: 150, 2: 220, 3: 60, 4: 80, 5: 90, 6: 250, 7: 160, 8: 300, 9: 180, 12: 250, 13: 120 }; // you have 100
+export const HURTS = { 0: 15, 2: 50, 3: 25, 5: 30, 6: 50, 7: 40, 8: 50, 9: 40, 11: 60, 12: 45, 13: 30 }; // one blow. If that would be the last of you, it takes hold instead
 const FIST = 15; // and a chair is two and a half of them
 export const hurtIt = (e, n) => (e.hp = (e.hp ?? HP[e.kind] ?? 1e9) - n) <= 0;
 const SMALLER = { 3: { stag: 1.05, grip: 5, flees: 1 }, 5: { stag: .7, grip: 6 }, 13: { stag: .8, grip: 7 }, 7: { stag: .8 }, 9: { stag: .8 } };
