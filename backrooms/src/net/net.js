@@ -578,7 +578,7 @@ export function makeNet(X) {
     e.y = v.y0 + (v.y1 - v.y0) * ease(v.t) + v.fy * k;
     e.R = q.R;
     e.moved = Math.hypot(e.x - ox, e.z - oz);
-    e.sp = Math.min(5, e.moved / Math.max(dt, 0.001));
+    e.sp = Math.min(5.6, e.moved / Math.max(dt, 0.001));
     g.yaw += wrap(Math.atan2(v.dx, v.dz) - g.yaw) * (1 - Math.exp(-dt * 16));
     g.va = v;
     g.crouch = g.sq = 0;
@@ -607,7 +607,7 @@ export function makeNet(X) {
     e.z += (tz - e.z) * k;
     e.R = q.R;
     e.moved = Math.hypot(e.x - ox, e.z - oz);
-    e.sp = k === 1 ? 0 : Math.min(5, e.moved / dt);
+    e.sp = k === 1 ? 0 : Math.min(5.6, e.moved / dt);
     if (e.sp < 0.12) e.sp = 0;
     if (k < 1) {
       const m = 1 - Math.exp(-dt * 8);

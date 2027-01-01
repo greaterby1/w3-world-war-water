@@ -30,6 +30,7 @@ import { ambush, lieIn } from '../creatures/stalker.js';
 import { visibleTo, walked } from '../creatures/seen.js';
 import { struck } from '../creatures/blows.js';
 import { echo1 } from '../creatures/voices.js';
+import { nerves } from '../player/fear.js';
 import { lay, returned, risen, wake } from '../creatures/turned.js';
 import { holding } from '../creatures/holds.js';
 import { kc, V } from '../player/view.js';
@@ -250,6 +251,7 @@ if (query.has('debug'))
     loaded,
     D: due,
     stats,
+    nerves,
     openLeak,
     Ent,
     G: uniforms,

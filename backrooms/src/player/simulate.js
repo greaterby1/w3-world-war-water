@@ -37,6 +37,7 @@ import { heedful, lured } from '../creatures/noises.js';
 import { die, next } from './life.js';
 import { guard } from '../game.js';
 import { lower } from './inhand.js';
+import { ran, topSpeed } from './fear.js';
 
 // ---- loop
 export const ftm = [];
@@ -323,11 +324,10 @@ export function sim(dt) {
     player.pitch = clamp(player.pitch, -0.35, 0.3);
   }
   const free = player.alive && !player.grab && !player.hid && !player.lift,
+    fast = topSpeed(dt),
+    running = free && player.run && player.crouch < 0.4,
     v = free
-      ? (player.run && player.crouch < 0.4 ? 4.4 : 2.05) *
-        (1 - player.crouch * 0.52) *
-        (1 - player.hurt * 0.3) *
-        (1 - carry.weight * 0.26)
+      ? (running ? fast : 2.05) * (1 - player.crouch * 0.52) * (1 - player.hurt * 0.3) * (1 - carry.weight * 0.26)
       : 0,
     vq = (moves.narrow(dt, m), moves.slow(v));
   player.vx += (ux * vq - player.vx) * Math.min(1, dt * 9);
@@ -397,6 +397,7 @@ export function sim(dt) {
   }
   const mv = Math.hypot(player.x - ox, player.z - oz),
     sp = mv / dt;
+  if (!over) ran(dt, running && m > 0, ux, uz, Math.hypot(player.vx, player.vz) * dt, mv);
   const fy = top(player.R, player.x, player.z, 0.06, player.y, 0.47);
   player.sy = player.sy ?? player.y;
   let ld = null;

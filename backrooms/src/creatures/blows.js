@@ -20,6 +20,7 @@ import { stain3 } from '../live/stains.js';
 import { note } from '../app/log.js';
 import { wrap } from '../core/math.js';
 import { lower } from '../player/inhand.js';
+import { frighten } from '../player/fear.js';
 
 // It hits you until the next one would finish you. Then it keeps you
 export const hurtNow = k => player.hp <= (HURTS[k] ?? 50),
@@ -118,6 +119,7 @@ export function swiping(e, dt) {
 export function struck(k, x, z) {
   if (!player.alive || player.grab || player.R.camp) return;
   if (player.hid) unhide();
+  frighten();
   const first = !save.hit;
   player.wound = 1;
   lose(HURTS[k] ?? 50);
