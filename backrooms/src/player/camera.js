@@ -17,6 +17,7 @@ import { note } from '../app/log.js';
 import { say } from '../ui/say.js';
 import { NOTES } from '../ui/papers.js';
 import { lower, lowers } from './inhand.js';
+import { keepShot, subject, wanted } from './interest.js';
 
 // ---- the camera
 lowers('camera', () => viewfinder.up && raise(false));
@@ -133,7 +134,8 @@ const told = r =>
       : `Added to ${r.name ? '\u201c' + r.name + '\u201d' : 'page ' + r.page}.`;
 export function snap() {
   const e = framed(),
-    dim = !e && viewfinder.dim,
+    what = subject(e),
+    dim = !e && !what && viewfinder.dim,
     id = 'p' + NOTES.id++ + '-' + Date.now().toString(36),
     k = e ? e.kind : null;
   viewfinder.n++;
@@ -148,7 +150,8 @@ export function snap() {
     await keep(id, b);
     const r = file(NOTES, { id, n: save.n }, k);
     if (!r.other) bookTurn(r.page - 1);
-    say(dim ? 'Picture taken, but it is too dark to make much out.' : told(r), 2600);
+    const s = keepShot(what, id);
+    say(dim ? 'Picture taken, but it is too dark to make much out.' : told(r) + s, s ? 4200 : 2600);
     store();
   });
 }
@@ -185,7 +188,8 @@ export function cut() {
     await keep(id, b);
     const r = file(NOTES, { id, film: 1, n, t: Math.round(t), i }, k);
     if (!r.other) bookTurn(r.page - 1);
-    say(r.other ? 'Film kept with your other pictures.' : told(r), 2600);
+    const s = k === null ? '' : keepShot(subject({ kind: k }), id);
+    say((r.other ? 'Film kept with your other pictures.' : told(r)) + s, s ? 4200 : 2600);
     store();
   });
 }
@@ -235,7 +239,8 @@ export function tickCam(dt) {
     camera.updateProjectionMatrix();
   }
 }
-let vfT = 0,
+let wantT = 0,
+  vfT = 0,
   on = 0; // how long it has been switched on, all told
 export function afterFrame(dt) {
   // straight after it, while it is still on the glass
@@ -270,5 +275,6 @@ export function afterFrame(dt) {
     $('vfb').style.transform = `scaleX(${(0.04 + (0.96 * Math.log2(viewfinder.z)) / 3).toFixed(3)})`;
     $('vfa').classList.toggle('sk', viewfinder.soft > 0.06);
     $('vfc').textContent = 'SP  ' + clock(on);
+    if (wantT++ % 4 === 0) $('vfp').textContent = wanted(subject(framed()));
   }
 }

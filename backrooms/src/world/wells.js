@@ -56,7 +56,7 @@ export function makeWells(X) {
         if (!t || !X.drawn(t, s)) continue;
         const kind = X.kindOf(t, s),
           deep = kind === 'shaft';
-        if (luck > (deep ? 1 : 0.62) * (TUNE.wells ?? 1)) continue;
+        if (luck > (deep ? 1 : kind === 'classic' ? 0.92 : 0.62) * (TUNE.wells ?? 1)) continue;
         const tall = !deep && q < 0.5,
           th = X.angle(kind, t, s),
           C = Math.cos(th),

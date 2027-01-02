@@ -1,13 +1,16 @@
 // A whole room, built and lit.
 import { H as H9, RISE, floorY, ceilY } from '../../world/gen/measure.js';
 import { T } from '../../core/size.js';
-import { partsOf } from '../trace.js';
+import { glow } from '../glow.js';
+import { partsOf, within } from '../trace.js';
 import { M, CARRY } from '../../world/props.js';
 import { clampIn } from './layout.js';
 import { E3, direct } from './direct.js';
 import { G3, bakeDirect, bakeIndirect, gather } from './bounce.js';
-import { Mesh, clamp01, clipCell, half, less, rectOf, ringOf } from './mesh.js';
+import { Mesh, clamp01, clipCell, half, less, rectOf, ringOf, stands } from './mesh.js';
 
+// how thick a floor is. A wall goes down to the ceiling underneath, where the wall down there has come up a hair past it. Any less and there is a crack all round
+const SLAB = 0.35;
 export function buildRoom(W, R) {
   const H = (x, z) => (R.fp ? floorY(R, x, z) : H9(x, z) + R.base);
   const ms = new Mesh(),
@@ -25,7 +28,7 @@ export function buildRoom(W, R) {
     for (const pl of R.air && !R.pit
       ? []
       : R.holes
-        ? R.holes.reduce((L, h) => less(L, rectOf(h)), [poly])
+        ? R.holes.reduce((L, h) => less(L, rectOf(h)), [poly]).filter(stands(poly))
         : R.hole
           ? ringOf(poly, R.hole)
           : [poly]) {
@@ -105,65 +108,14 @@ export function buildRoom(W, R) {
       }
   }
   for (const pl of R.gaps
-    ? [...R.gaps.map(rectOf), ...(R.slots || []).map(rectOf), ...(R.over || []).map(o => o.p)].reduce(less, [poly])
+    ? [...R.gaps.map(rectOf), ...(R.slots || []).map(rectOf), ...(R.over || []).map(o => o.p)]
+        .reduce(less, [poly])
+        .filter(stands(poly))
     : R.gap
       ? ringOf(poly, R.gap)
       : [poly]) {
     const b = pl.map(p => ms.vert(p[0], ceilY(R, p[0], p[1]), p[1], 0, -1, 0, fuv(1, p[0], p[1]), R.cm, R.cc, 0, 0));
     for (let i = 1; i < b.length - 1; i++) ms.i.push(b[0], b[i], b[i + 1]);
-  }
-  for (const g of R.free || []) {
-    // floor and ceiling where a splinter of wall used to stand: only the part that is ours
-    const [a, b, c, d] = g.box;
-    let p = [
-      [a, c],
-      [b, c],
-      [b, d],
-      [a, d],
-    ].map(([u, v]) => [g.x + u * g.ux - v * g.uz, g.z + u * g.uz + v * g.ux]);
-    for (let i = 0; i < R.poly.length && p.length > 2; i++) {
-      const s = R.poly[i],
-        t = R.poly[(i + 1) % R.poly.length],
-        l = Math.hypot(t.x - s.x, t.z - s.z),
-        nx = -(t.z - s.z) / l,
-        nz = (t.x - s.x) / l,
-        o = [];
-      for (let j = 0; j < p.length; j++) {
-        const u = p[j],
-          v = p[(j + 1) % p.length],
-          e = (u[0] - s.x) * nx + (u[1] - s.z) * nz,
-          f = (v[0] - s.x) * nx + (v[1] - s.z) * nz;
-        if (e >= 0) o.push(u);
-        if (e >= 0 !== f >= 0) {
-          const k = e / (e - f);
-          o.push([u[0] + (v[0] - u[0]) * k, u[1] + (v[1] - u[1]) * k]);
-        }
-      }
-      p = o;
-    }
-    if (p.length < 3) continue;
-    const F = p.map(q =>
-        ms.vert(q[0], R.lo - 0.003, q[1], 0, 1, 0, fuv(0, clampX(q[0]), clampZ(q[1])), R.fm, R.fc, 0, 0),
-      ),
-      C = p.map(q =>
-        ms.vert(
-          q[0],
-          g.y1 + 0.003,
-          q[1],
-          0,
-          -1,
-          0,
-          fuv(1, clampX(q[0]), clampZ(q[1])),
-          g.y1 < R.c0 - 0.05 ? M.paint : R.cm,
-          g.y1 < R.c0 - 0.05 ? R.wall : R.cc,
-          0,
-          0,
-        ),
-      );
-    for (let i = 1; i < p.length - 1; i++) {
-      ms.i.push(F[0], F[i + 1], F[i]);
-      ms.i.push(C[0], C[i], C[i + 1]);
-    }
   }
   // light at a free point, for anything that isn't a lightmapped surface
   const pt = [0, 0, 0],
@@ -250,24 +202,40 @@ export function buildRoom(W, R) {
       ms.i.push(...(g < 0 ? [p, q, t] : [p, t, q]));
     }
   }
+  // where a floor was left out overhead there is no ceiling, and so no seam to close: whatever was put there would hang in the open like a hair.
+  // The pieces of a side, from a to b, that have a ceiling on both sides of them
+  const roofed = (e, a, b) => {
+    const H = [R, ...e.opens.filter(o => o.s1 > a && o.s0 < b).map(o => W?.other(R, o.o))].flatMap(Q => Q?.over || []);
+    if (!H.length) return [[a, b]];
+    const cut = [a, b];
+    for (const { p } of H)
+      p.forEach((u, i) => {
+        const v = p[(i + 1) % p.length],
+          d = q => (q.x - e.ax) * e.nx + (q.z - e.az) * e.nz,
+          s = q => (q.x - e.ax) * e.ux + (q.z - e.az) * e.uz,
+          m = d(u),
+          n = d(v);
+        for (const t of [s(u), s(v), m * n < 0 ? s(u) + ((s(v) - s(u)) * m) / (m - n) : a])
+          if (t > a && t < b) cut.push(t);
+      });
+    cut.sort((p, q) => p - q);
+    return cut
+      .slice(1)
+      .map((q, i) => [cut[i], q])
+      .filter(([p, q]) => {
+        const m = (p + q) / 2;
+        return q - p > 0.01 && !H.some(h => within(h.p, e.ax + e.ux * m, e.az + e.uz * m, -0.05));
+      });
+  };
   // walls
   R.edges.forEach((e, k) => {
     const cu = [0, e.len],
       vs = [];
     for (const o of e.opens) cu.push(Math.max(0, o.s0), Math.min(e.len, o.s1));
     if (!R.flat) for (let s = 1; s < e.len; s++) cu.push(s);
-    const gone = (R.free || [])
-      .map(g => {
-        const d = (g.x - e.ax) * e.nx + (g.z - e.az) * e.nz,
-          m = (g.x - e.ax) * e.ux + (g.z - e.az) * e.uz,
-          r = Math.sqrt(Math.max(0, g.r * g.r - d * d));
-        return [Math.max(0, m - r), Math.min(e.len, m + r), g];
-      })
-      .filter(g => g[1] - g[0] > 0.002);
-    for (const g of gone) cu.push(g[0], g[1]);
     cu.sort((a, b) => a - b);
-    const off = s => gone.some(g => s >= g[0] - 0.01 && s <= g[1] + 0.01);
     const pos = s => [e.ax + e.ux * s, e.az + e.uz * s],
+      s9 = e.ax * e.ux + e.az * e.uz, // measured from the same place for every piece of one wall, so the paper does not start again
       V = (s, y, d = 0) => {
         const [x, z] = pos(s + d);
         return ms.vert(
@@ -280,7 +248,7 @@ export function buildRoom(W, R) {
           uvS(2 + k, s / e.len, Math.max(0, (y - R.lo) / (R.yt - R.lo))),
           R.wm,
           R.wall,
-          s,
+          s + s9,
           y - H(x, z),
         );
       };
@@ -292,80 +260,64 @@ export function buildRoom(W, R) {
         hs = e.opens
           .filter(o => m > o.s0 && m < o.s1)
           .map(o => [o.o.y0, o.o.y1])
-          .concat(gone.filter(g => m > g[0] && m < g[1]).map(g => [R.lo - 0.34, g[2].y1]))
           .sort((p, q) => p[0] - q[0]),
         [ax, az] = pos(a),
         [bx, bz] = pos(b),
         ca = ceilY(R, ax, az),
         cb = ceilY(R, bx, bz);
-      let y = R.lo - 0.34;
+      let y = R.lo - SLAB;
       for (const [y0, y1] of hs) {
         if (y0 > y) ms.quad(V(a, y, -0.004), V(a, y0, -0.004), V(b, y0, 0.004), V(b, y, 0.004));
         y = Math.max(y, y1);
       }
-      ms.quad(V(a, y, -0.004), V(a, ca + 0.005, -0.004), V(b, cb + 0.005, 0.004), V(b, y, 0.004)); // a hair of overlap, or light leaks through the seams
+      // a hair of overlap, or light leaks through the seams
+      const top = (a, b) => {
+        const [ax, az] = pos(a),
+          [bx, bz] = pos(b);
+        ms.quad(
+          V(a, y, -0.004),
+          V(a, ceilY(R, ax, az) + 0.005, -0.004),
+          V(b, ceilY(R, bx, bz) + 0.005, 0.004),
+          V(b, y, 0.004),
+        );
+      };
+      if (!hs.length || Math.max(ca, cb) - y > 0.02) top(a, b);
+      else for (const [p, q] of roofed(e, a, b)) top(p, q); // no wall is left over the opening, only the seam between two ceilings
     }
-    // The two rooms do not always think an opening is equally wide: their walls are set in from different corners. Whatever only one of them leaves open is closed off here, on the line between them, or it would be a slit with nothing behind it
+    // somebody bricked it up behind
     for (const { o, s0, s1 } of e.opens) {
-      const N = o.id !== undefined && W ? W.other(R, o) : null,
-        f = N && N.edges.find(f => f.opens.some(q => q.o.id === o.id));
-      if (N && !f && o.pass && !N.air && !R.air) {
-        const D = e.t === 0 ? 0 : -T,
-          P = (s, y) =>
-            ms.vert(
-              e.ax + e.ux * s + e.nx * D,
-              y,
-              e.az + e.uz * s + e.nz * D,
-              e.nx,
-              0,
-              e.nz,
-              uvS(2 + k, clamp01(s / e.len), clamp01((y - R.lo) / (R.yt - R.lo))),
-              R.wm,
-              R.wall,
-              s,
-              y - R.lo,
-            ),
-          y0 = Math.min(o.y0, R.lo - 0.34),
-          y1 = o.y1 + 0.006;
-        ms.quad(P(s0 - 0.004, y0), P(s0 - 0.004, y1), P(s1 + 0.004, y1), P(s1 + 0.004, y0));
-      }
-      /* the room behind has a corner there: somebody bricked it up */ if (!f) continue;
-      const q = f.opens.find(q => q.o.id === o.id),
-        D = e.t === 0 ? 0 : -T,
-        g = s => (f.ax + f.ux * s - e.ax) * e.ux + (f.az + f.uz * s - e.az) * e.uz,
-        a = Math.min(g(q.s0), g(q.s1)),
-        b = Math.max(g(q.s0), g(q.s1)),
-        y0 = Math.min(o.y0, R.lo - 0.34),
+      const N = o.id !== undefined && W && o.pass && !R.air ? W.other(R, o) : null;
+      if (!N || N.air || N.edges.some(f => f.opens.some(q => q.o.id === o.id))) continue;
+      const P = (s, y) =>
+          ms.vert(
+            e.ax + e.ux * s - e.nx * e.t,
+            y,
+            e.az + e.uz * s - e.nz * e.t,
+            e.nx,
+            0,
+            e.nz,
+            uvS(2 + k, clamp01(s / e.len), clamp01((y - R.lo) / (R.yt - R.lo))),
+            R.wm,
+            R.wall,
+            s,
+            y - R.lo,
+          ),
+        y0 = Math.min(o.y0, R.lo - SLAB),
         y1 = o.y1 + 0.006;
-      for (const [u, v] of [
-        [s0 - 0.004, Math.min(a, s1)],
-        [Math.max(b, s0), s1 + 0.004],
-      ]) {
-        if (v - u < 0.012 || off((u + v) / 2)) continue;
-        const lo = u === s0 - 0.004 ? u : u - 0.008,
-          hi = v === s1 + 0.004 ? v : v + 0.008,
-          P = (s, y) =>
-            ms.vert(
-              e.ax + e.ux * s + e.nx * D,
-              y,
-              e.az + e.uz * s + e.nz * D,
-              e.nx,
-              0,
-              e.nz,
-              uvS(2 + k, clamp01(s / e.len), clamp01((y - R.lo) / (R.yt - R.lo))),
-              R.wm,
-              R.wall,
-              s,
-              y - R.lo,
-            );
-        ms.quad(P(lo, y0), P(lo, y1), P(hi, y1), P(hi, y0));
-      }
+      ms.quad(P(s0, y0), P(s0, y1), P(s1, y1), P(s1, y0));
     }
     if (e.t !== 0)
-      for (const { o, s0, s1 } of e.opens) {
-        // our half of the wall's thickness
-        const [x0, z0] = pos(s0),
+      for (const { o, s0: l0, s1: l1, j0, j1 } of e.opens) {
+        // our half of the wall's thickness: from our side of it to the line down the middle, where the other room's half ends on the very same two points
+        const s0 = Math.max(0, Math.min(e.len, l0)),
+          s1 = Math.max(0, Math.min(e.len, l1)),
+          [x0, z0] = pos(s0),
           [x1, z1] = pos(s1),
+          dir = o.ux * e.ux + o.uz * e.uz > 0 ? o.hw : -o.hw,
+          X0 = o.x - o.ux * dir,
+          Z0 = o.z - o.uz * dir,
+          X1 = o.x + o.ux * dir,
+          Z1 = o.z + o.uz * dir,
           ox = -e.nx * T,
           oz = -e.nz * T,
           c = R.wall.map(v => v * 0.97),
@@ -385,43 +337,60 @@ export function buildRoom(W, R) {
           );
           ms.quad(...p.map((v, i) => ms.vert(v[0], v[1], v[2], ...n, l[i], mat, col, st ? v[0] : 0, v[1] - o.yf)));
         };
+        const jamb = (x, z, X, Z, g) => {
+          // square to the cut, and facing into the opening
+          const l = Math.hypot(X - x, Z - z);
+          return l < 0.01 ? [e.ux * g, 0, e.uz * g] : [(-(Z - z) / l) * g, 0, ((X - x) / l) * g];
+        };
         const out = R.D === 'hood' && R.role !== 'house' && o.full;
-        if ((!out || s0 > 0.06) && !off(s0))
+        const na = jamb(x0, z0, X0, Z0, 1),
+          nb = jamb(x1, z1, X1, Z1, -1);
+        if (j0 && (!out || s0 > 0.06))
           q(
             [
               [x0, y0, z0],
-              [x0 + ox, y0, z0 + oz],
-              [x0 + ox, y1, z0 + oz],
+              [X0, y0, Z0],
+              [X0, y1, Z0],
               [x0, y1, z0],
             ],
-            [e.ux, 0, e.uz],
+            na,
             M.paint,
             c,
           );
-        if ((!out || s1 < e.len - 0.06) && !off(s1))
+        if (j1 && (!out || s1 < e.len - 0.06))
           q(
             [
               [x1, y0, z1],
               [x1, y1, z1],
-              [x1 + ox, y1, z1 + oz],
-              [x1 + ox, y0, z1 + oz],
+              [X1, y1, Z1],
+              [X1, y0, Z1],
             ],
-            [-e.ux, 0, -e.uz],
+            nb,
             M.paint,
             c,
           );
-        q(
-          [
-            [x0, y1, z0],
-            [x0 + ox, y1, z0 + oz],
-            [x1 + ox, y1, z1 + oz],
-            [x1, y1, z1],
-          ],
-          [0, -1, 0],
-          M.paint,
-          c,
-        );
-        if (o.pass) {
+        // the underside of what is over it. If it goes all the way up that is the ceiling, and there may not be one
+        for (const [a, b] of y1 > Math.max(ceilY(R, x0, z0), ceilY(R, x1, z1)) - 0.02
+          ? roofed(e, s0, s1)
+          : [[s0, s1]]) {
+          const u = (a - s0) / (s1 - s0 || 1),
+            v = (b - s0) / (s1 - s0 || 1),
+            at = (p, q, t) => p + (q - p) * t;
+          q(
+            [
+              [at(x0, x1, u), y1, at(z0, z1, u)],
+              [at(X0, X1, u), y1, at(Z0, Z1, u)],
+              [at(X0, X1, v), y1, at(Z0, Z1, v)],
+              [at(x0, x1, v), y1, at(z0, z1, v)],
+            ],
+            [0, -1, 0],
+            M.paint,
+            c,
+          );
+        }
+        if (o.pass && R.air && W?.other(R, o)?.air) {
+          // nobody walks through here: there is no floor on either side of it
+        } else if (o.pass) {
           const same = Math.abs(o.base - R.base) < 0.5,
             H = (x, z) => H9(x, z) + o.base,
             h = same ? (x, z) => floorY(R, x, z) : () => -99,
@@ -434,6 +403,10 @@ export function buildRoom(W, R) {
               za = z0 + (z1 - z0) * a,
               xb = x0 + (x1 - x0) * b,
               zb = z0 + (z1 - z0) * b,
+              Xa = X0 + (X1 - X0) * a,
+              Za = Z0 + (Z1 - Z0) * a,
+              Xb = X0 + (X1 - X0) * b,
+              Zb = Z0 + (Z1 - Z0) * b,
               lf = (x, z) => fuv(0, x + e.nx * 0.05, z + e.nz * 0.05),
               v = (x, y, z) => ms.vert(x, y, z, 0, 1, 0, lf(x, z), R.fm, g, 0, 0),
               sk = (x, y, z, s) =>
@@ -456,12 +429,7 @@ export function buildRoom(W, R) {
               HB = H(xb, zb),
               ga = Math.max(HA, h(xa, za)),
               gb = Math.max(HB, h(xb, zb));
-            ms.quad(
-              v(xa, ga, za),
-              v(xb, gb, zb),
-              v(xb + ox, H(xb + ox, zb + oz), zb + oz),
-              v(xa + ox, H(xa + ox, za + oz), za + oz),
-            );
+            ms.quad(v(xa, ga, za), v(xb, gb, zb), v(Xb, H(Xb, Zb), Zb), v(Xa, H(Xa, Za), Za));
             ms.quad(
               sk(xa, ga, za, a),
               sk(xb, gb, zb, b),
@@ -470,10 +438,10 @@ export function buildRoom(W, R) {
             );
             const up = same && R.flat && Math.abs(o.yf - R.lo) < 0.02 ? -0.004 : 0.02;
             /* a lip is for floors that do not meet */ ms.quad(
-              v(xa + ox, HA + up, za + oz),
-              v(xb + ox, HB + up, zb + oz),
-              v(xb + ox, HB - 0.4, zb + oz),
-              v(xa + ox, HA - 0.4, za + oz),
+              v(Xa, HA + up, Za),
+              v(Xb, HB + up, Zb),
+              v(Xb, HB - 0.4, Zb),
+              v(Xa, HA - 0.4, Za),
             );
           }
         } else
@@ -481,8 +449,8 @@ export function buildRoom(W, R) {
             [
               [x0, y0, z0],
               [x1, y0, z1],
-              [x1 + ox, y0, z1 + oz],
-              [x0 + ox, y0, z0 + oz],
+              [X1, y0, Z1],
+              [X0, y0, Z0],
             ],
             [0, 1, 0],
             M.paint,
@@ -507,9 +475,9 @@ export function buildRoom(W, R) {
               col,
             );
           bx(
-            o.x + e.nx * (T + 0.012),
+            (x0 + x1) / 2 + e.nx * 0.012,
             o.y1,
-            o.z + e.nz * (T + 0.012),
+            (z0 + z1) / 2 + e.nz * 0.012,
             o.hw * 2 + 0.14,
             0.07,
             0.024,
@@ -826,6 +794,8 @@ export function buildRoom(W, R) {
       thin = Math.max(q.w, q.d, q.h) * k < 0.12 || q.n;
     const face = (nx, ny, nz, f, W2, H2) => {
       // f(u,v) -> local point
+      // a wall at the edge of a drop has one side hanging out over it, which is not in this room. What light there is on it is what there is just over the top
+      const lit = q.ly !== undefined && nz < 0 ? (x, y, z, ...n) => vl(x, p.y + q.ly, z, ...n) : vl;
       if (id === M.scope) {
         const Nw = [nx * c + nz * s, ny, -nx * s + nz * c],
           L = [nz > 0 ? W2 : 0, H2, Math.abs(Math.sin(bxx * 12.9 + y0 * 78.2 + bz * 37.7) * 43758.5) % 1, 1];
@@ -863,7 +833,7 @@ export function buildRoom(W, R) {
         }); /* part of it may be sunk in the wall next door */
       else if (thin || Math.min(W2, H2) < 0.03) {
         const m = f(0.5, 0.5),
-          l = vl(...w(...m), ...Nw);
+          l = lit(...w(...m), ...Nw);
         L = [l, l, l, l];
       } else
         L = [
@@ -871,7 +841,7 @@ export function buildRoom(W, R) {
           [0.92, 0.08],
           [0.92, 0.92],
           [0.08, 0.92],
-        ].map(([u, v]) => vl(...w(...f(u, v)), ...Nw));
+        ].map(([u, v]) => lit(...w(...f(u, v)), ...Nw));
       const nu = q.big ? Math.ceil(W2 / 0.7) : 1,
         nv = q.big ? Math.ceil(H2 / 0.7) : 1;
       if (nu * nv > 1) {
@@ -882,7 +852,7 @@ export function buildRoom(W, R) {
               v = j / nv,
               k = [0.02 + 0.96 * u, 0.02 + 0.96 * v],
               a = w(...f(u, v));
-            g.push(ms.vert(...a, ...Nw, vl(...w(...f(...k)), ...Nw), id, col, u * W2, v * H2));
+            g.push(ms.vert(...a, ...Nw, lit(...w(...f(...k)), ...Nw), id, col, u * W2, v * H2));
           }
         for (let j = 0; j < nv; j++)
           for (let i = 0; i < nu; i++) {
@@ -915,22 +885,30 @@ export function buildRoom(W, R) {
       );
     };
     const Y = v => y0 + hh * v,
-      X = u => -a + 2 * a * u,
+      // an end cut on the slant, to meet the next piece at a corner: m0 and m1, how far it moves for every metre across
+      m0 = q.m0 || 0,
+      m1 = q.m1 || 0,
+      X = (u, z) => -a + 2 * a * u + z * (m0 * (1 - u) + m1 * u),
       Z = u => -b + 2 * b * u;
-    if (q.own) return face(0, 0, 1, (u, v) => [X(u), Y(v), b], 2 * a, hh);
+    if (q.own) return face(0, 0, 1, (u, v) => [X(u, b), Y(v), b], 2 * a, hh);
     if (a * hh > 0.0004) {
-      face(0, 0, 1, (u, v) => [X(u), Y(v), b], 2 * a, hh);
-      if (!p.hang || p.both) face(0, 0, -1, (u, v) => [X(1 - u), Y(v), -b], 2 * a, hh);
+      face(0, 0, 1, (u, v) => [X(u, b), Y(v), b], 2 * a, hh);
+      if (!p.hang || p.both) face(0, 0, -1, (u, v) => [X(1 - u, -b), Y(v), -b], 2 * a, hh);
     }
     if (b * hh > 0.0004) {
-      for (let j = 0; j < 1; j++) {
-        face(1, 0, 0, (u, v) => [a, Y(v), Z(1 - u)], 2 * b, hh);
-        face(-1, 0, 0, (u, v) => [-a, Y(v), Z(u)], 2 * b, hh);
+      if (q.fan) {
+        // the two long sides of a wedge
+        const l = Math.hypot(1, m1);
+        face(1 / l, 0, -m1 / l, (u, v) => [X(1, Z(1 - u)), Y(v), Z(1 - u)], 2 * b, hh);
+        face(-1 / l, 0, -m1 / l, (u, v) => [X(0, Z(u)), Y(v), Z(u)], 2 * b, hh);
+      } else {
+        if (!m1) face(1, 0, 0, (u, v) => [a, Y(v), Z(1 - u)], 2 * b, hh);
+        if (!m0) face(-1, 0, 0, (u, v) => [-a, Y(v), Z(u)], 2 * b, hh);
       }
     }
     if (a * b > 0.0002) {
-      face(0, 1, 0, (u, v) => [X(u), y0 + hh, Z(1 - v)], 2 * a, 2 * b);
-      if (y0 > R.lo + 0.1) face(0, -1, 0, (u, v) => [X(u), y0, Z(v)], 2 * a, 2 * b);
+      face(0, 1, 0, (u, v) => [X(u, Z(1 - v)), y0 + hh, Z(1 - v)], 2 * a, 2 * b);
+      if (y0 > R.lo + 0.1) face(0, -1, 0, (u, v) => [X(u, Z(v)), y0, Z(v)], 2 * a, 2 * b);
     }
   }
   const pr = [];
@@ -979,13 +957,7 @@ export function buildRoom(W, R) {
           ms.quad(...(l.fl ? v.reverse() : v));
         };
       f(l.hl + 0.025, l.hw + 0.025, 0.006, M.metal, [0.1, 0.1, 0.1]);
-      f(
-        l.hl,
-        l.hw,
-        0.014,
-        M.light,
-        on ? l.L.map(v => (v / Math.max(...l.L)) * Math.min(9, 2.4 + Math.max(...l.L) * 0.35)) : [0.0, 0.0, 0.0],
-      );
+      f(l.hl, l.hw, 0.014, M.light, on ? glow(l.L) : [0.0, 0.0, 0.0]);
     }
   if (R.panes)
     for (const p of R.panes) {
@@ -1020,9 +992,9 @@ export function bakeRoom(W, id) {
   const R = W.room(id);
   if (!R.dir) bakeDirect(W, R);
   for (const o of R.opens)
-    if (o.full && o.hw > 0.7) {
+    if (o.one && o.hw > 0.7) {
       const N = W.other(R, o);
-      if (N && !N.air && !N.dir && N.area < 120) bakeDirect(W, N);
+      if (N && !N.dir && N.area < 120) bakeDirect(W, N);
     } /* what the light does next door has to be known as exactly as what it does here, or the floor changes colour at the join */
   const lm = bakeIndirect(W, R),
     n = R.aw * R.ah,

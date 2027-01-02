@@ -16,7 +16,7 @@ export function gatherLights(W, R) {
       const N = W.other(Q, o);
       if (!N || seen.has(N.id)) continue;
       seen.add(N.id);
-      const wide = o.full && o.hw > 0.7 && !N.air,
+      const wide = o.one && o.hw > 0.7,
         c = [];
       for (const l of N.lights)
         if (l.L[1] > 0) {

@@ -463,7 +463,8 @@ export function makeCarry(X) {
       if (!trace(W, R, p[0], p[1], p[2], d[0], d[1], d[2], L + 0.05, X.shut)) {
         for (let q = 0; q < 3; q++) p[q] += d[q] * L;
         f.R = hit.R || R;
-        if (!inside(f.R, p[0], p[2], 0) || p[1] < floorY(f.R, p[0], p[2]) - 0.02) f.R = W.at(p[0], p[2], p[1]) || f.R;
+        if (!inside(f.R, p[0], p[2], 0) || p[1] < floorY(f.R, p[0], p[2]) - 0.02)
+          f.R = W.at(p[0], p[2], p[1], 1) || f.R;
         return f.t > 7 ? (land(f), true) : false;
       }
       R = f.R = hit.R;

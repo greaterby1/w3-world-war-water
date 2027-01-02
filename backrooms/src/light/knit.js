@@ -137,7 +137,7 @@ export function knit(A, B, o, m0 = 0.5) {
   const a = A.R,
     b = B.R;
   let n = 0;
-  if (Math.abs(a.lo - b.lo) < 0.05 && a.flat && b.flat) n |= flat(A, B, o, 0, m0);
+  if (!a.air && !b.air && Math.abs(a.lo - b.lo) < 0.05 && a.flat && b.flat) n |= flat(A, B, o, 0, m0);
   if (Math.abs(a.c0 - b.c0) < 0.05 && !a.cx && !a.cz && !b.cx && !b.cz) n |= flat(A, B, o, 1, m0);
   for (const s of [-1, 1]) n |= side(A, B, o.x + o.ux * o.hw * s, o.z + o.uz * o.hw * s, m0);
   return !!n;

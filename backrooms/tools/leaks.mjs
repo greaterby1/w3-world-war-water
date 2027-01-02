@@ -1,6 +1,6 @@
-import { setSeed, rng } from './rng.js';
-import { World, floorY, ceilY } from './gen.js';
-import { buildRoom, layout } from './bake.js';
+import { setSeed, rng } from '../src/core/rng.js';
+import { World, floorY, ceilY } from '../src/world/gen.js';
+import { buildRoom, layout } from '../src/light/bake.js';
 const seed = +process.argv[2];
 setSeed(seed);
 const W = new World(),

@@ -1,9 +1,11 @@
 // Which rooms the doorways let you see, and lines of sight.
+import * as THREE from 'three';
 import { LV, T } from '../core/size.js';
 import { trace } from '../light/trace.js';
+import { inHole } from '../world/gen/measure.js';
 import { game } from '../app/state.js';
 import { world } from '../app/save.js';
-import { camera } from './renderer.js';
+import { camera, uniforms } from './renderer.js';
 import { doors, loaded, vis, pv, tv, player } from '../live/here.js';
 import { DR } from '../live/distances.js';
 
@@ -45,18 +47,32 @@ export const far = () => {
   for (const id of loaded.keys()) if ((game.paths.get(id)?.d ?? 99) > 26) n++;
   return n;
 }; // rooms kept that are no longer near
-export function look() {
-  vis.clear();
-  want = [];
-  pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
-  const cx = camera.position.x,
-    cz = camera.position.z;
+// How deep and how wide to look. A long hallway is many short rooms in a row, so the depth has to be enough for all of it
+const DEEP = 32,
+  MOST = 160,
+  STEPS = 1400;
+// how much wider than the doorway itself to look, in the picture: a hand's breadth or so at the doorway, so less the further off it is
+const slack = w => Math.min(0.03, Math.max(0.003, 0.4 / w));
+// Walks from room to room through every opening that shows in the picture `m`. ready: only through what is already built, and nothing is built for it
+function walk(R0, m, cx, cz, vis, ready) {
+  const been = new Map(),
+    /* nothing is ever drawn up for a look: what is not there yet is asked for, and seen when it comes */ beyond = (
+      R,
+      o,
+    ) => (ready ? (built(R, o) ? world.other(R, o) : null) : game.wait ? world.other(R, o) : world.beside(R, o)),
+    next = (R, id) => (ready ? world.of(id) : beyond(R, { a: R.id, b: id }));
+  let steps = 0;
   const rec = (R, x0, y0, x1, y1, dep, from) => {
-    if (!vis.has(R.id)) {
-      vis.add(R.id);
-      if (!loaded.has(R.id)) want.push(R.id);
+    vis.add(R.id);
+    if (dep > DEEP || vis.size > MOST || ++steps > STEPS) return;
+    /* coming into the same room by a second way shows nothing new if it is inside what the first one showed */ const b4 =
+      been.get(R.id);
+    if (!b4) been.set(R.id, [x0, y0, x1, y1]);
+    else {
+      for (let i = 0; i < b4.length; i += 4)
+        if (x0 >= b4[i] && y0 >= b4[i + 1] && x1 <= b4[i + 2] && y1 <= b4[i + 3]) return;
+      b4.push(x0, y0, x1, y1);
     }
-    if (dep > 14 || vis.size > 90) return;
     for (const [h, id] of downs(R)) {
       const key = R.id < id ? R.id + id : id + R.id;
       if (key === from) continue;
@@ -65,14 +81,16 @@ export function look() {
         c = -9,
         d = -9,
         near = false,
+        w = 1e9,
         front = false;
       for (const q of h) {
-        tv.set(q[0], q[1], q[2], 1).applyMatrix4(pv);
+        tv.set(q[0], q[1], q[2], 1).applyMatrix4(m);
         if (tv.w < 0.12) {
           near = true;
           continue;
         }
         front = true;
+        w = Math.min(w, tv.w);
         a = Math.min(a, tv.x / tv.w);
         c = Math.max(c, tv.x / tv.w);
         b = Math.min(b, tv.y / tv.w);
@@ -85,13 +103,14 @@ export function look() {
         c = x1;
         d = y1;
       } else {
-        a = Math.max(a - 0.03, x0);
-        b = Math.max(b - 0.03, y0);
-        c = Math.min(c + 0.03, x1);
-        d = Math.min(d + 0.03, y1);
+        const k = slack(w);
+        a = Math.max(a - k, x0);
+        b = Math.max(b - k, y0);
+        c = Math.min(c + k, x1);
+        d = Math.min(d + k, y1);
       }
       if (c > a && d > b) {
-        const N = world.room(id);
+        const N = next(R, id);
         if (N) rec(N, a, b, c, d, dep + 1, key);
       }
     }
@@ -103,14 +122,16 @@ export function look() {
           b = 9,
           c = -9,
           d = -9,
+          w = 1e9,
           near = false;
         for (let i = 0; i < 4; i++) {
           const s = i & 1 ? o.hw : -o.hw;
-          tv.set(o.x + o.ux * s, i & 2 ? o.y1 : o.y0, o.z + o.uz * s, 1).applyMatrix4(pv);
+          tv.set(o.x + o.ux * s, i & 2 ? o.y1 : o.y0, o.z + o.uz * s, 1).applyMatrix4(m);
           if (tv.w < 0.12) {
             near = true;
             break;
           }
+          w = Math.min(w, tv.w);
           a = Math.min(a, tv.x / tv.w);
           c = Math.max(c, tv.x / tv.w);
           b = Math.min(b, tv.y / tv.w);
@@ -121,7 +142,7 @@ export function look() {
             let front = false;
             for (let i = 0; i < 4; i++) {
               const s = i & 1 ? o.hw : -o.hw;
-              tv.set(o.x + o.ux * s, i & 2 ? o.y1 : o.y0, o.z + o.uz * s, 1).applyMatrix4(pv);
+              tv.set(o.x + o.ux * s, i & 2 ? o.y1 : o.y0, o.z + o.uz * s, 1).applyMatrix4(m);
               if (tv.w > 0.05) front = true;
             }
             if (!front) continue;
@@ -131,19 +152,80 @@ export function look() {
           c = x1;
           d = y1;
         } else {
-          const m = 0.03;
-          a = Math.max(a - m, x0);
-          b = Math.max(b - m, y0);
-          c = Math.min(c + m, x1);
-          d = Math.min(d + m, y1);
+          const k = slack(w);
+          a = Math.max(a - k, x0);
+          b = Math.max(b - k, y0);
+          c = Math.min(c + k, x1);
+          d = Math.min(d + k, y1);
         }
         if (c <= a || d <= b) continue;
-        const N = world.other(R, o);
+        const N = beyond(R, o);
         if (N) rec(N, a, b, c, d, dep + 1, o.id);
       }
     }
   };
-  rec(player.R, -1, -1, 1, 1, 0, null);
+  rec(R0, -1, -1, 1, 1, 0, null);
+}
+// is the room on the other side of it there already, without having to build that part of the building first?
+function built(R, o) {
+  if (o.b) return !!world.of(o.a === R.id ? o.b : o.a);
+  if (o.nb) return !!world.of(o.nb);
+  const [ax, i, j] = o.id.slice(1).split(',').map(Number),
+    here = R.ci === i && R.cj === j;
+  return world.m.has(here ? (ax ? i - 1 + ',' + j : i + ',' + (j - 1)) : i + ',' + j);
+}
+// What you would see if you turned round, or went through the next doorway. Those rooms are got ready before you do, and kept while you might
+export const soon = new Map();
+const pm = new THREE.Matrix4(),
+  vm = new THREE.Matrix4(),
+  probe = new THREE.PerspectiveCamera(100, 1, 0.04, 260);
+let probeT = 0,
+  turnN = 0;
+export function lookAhead(dt) {
+  if ((probeT -= dt) > 0) return;
+  probeT = 0.06;
+  const now = uniforms.uT.value,
+    R = player.R,
+    n = turnN++;
+  let x = player.x,
+    z = player.z,
+    A = R;
+  /* by turns: all round you, then all round the nearest doorways */ if (n % 8 > 3) {
+    const o = R.opens
+      .filter(o => o.pass && built(R, o))
+      .map(o => [Math.hypot(o.x - player.x, o.z - player.z), o])
+      .filter(q => q[0] < 12)
+      .sort((a, b) => a[0] - b[0])[(n >> 3) % 3]?.[1];
+    if (!o) return;
+    x = o.x;
+    z = o.z;
+    A = world.other(R, o);
+    if (!A) return;
+  }
+  probe.position.set(x, camera.position.y, z);
+  probe.rotation.set(0, ((n % 4) * Math.PI) / 2, 0);
+  probe.updateMatrixWorld();
+  vm.copy(probe.matrixWorld).invert();
+  pm.multiplyMatrices(probe.projectionMatrix, vm);
+  const seen = new Set();
+  walk(A, pm, x, z, seen, 1);
+  for (const id of seen) soon.set(id, now);
+  for (const [id, t] of soon) if (now - t > 5) soon.delete(id);
+}
+// near the head of a flight your feet are still on it and your eyes are in the room above already
+const eyes = () => {
+  const y = camera.position.y;
+  for (const o of player.R.wells || [])
+    if (o.well.dn === player.R.id && y > o.well.y1 && inHole(o.well, camera.position.x, camera.position.z, 0.3))
+      return world.of(o.well.up) || player.R;
+  return player.R;
+};
+export function look() {
+  vis.clear();
+  pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+  walk(eyes(), pv, camera.position.x, camera.position.z, vis, 0);
+  want = [];
+  for (const id of vis) if (!loaded.has(id)) want.push(id);
   for (const [id, L] of loaded) L.g.visible = vis.has(id);
   {
     /* nearest rooms first */ let i = 0;

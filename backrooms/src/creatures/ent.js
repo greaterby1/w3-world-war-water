@@ -61,7 +61,7 @@ export class Ent {
       const q = near(p);
       if (!q) return wall(p, 0.06);
       if (beyond(p) || q.d < 0.3) {
-        const N = world.other(this.R, q.o);
+        const N = world.beside(this.R, q.o);
         if (q.d < 0.35 || !N || !inside(N, p[0], p[2], 0.02)) side(p, q);
       }
     };
@@ -72,7 +72,7 @@ export class Ent {
         side(p, q);
         p[1] = Math.min(p[1], q.o.y1 - 0.05);
       } else if (beyond(p)) {
-        const N = world.other(this.R, q.o);
+        const N = world.beside(this.R, q.o);
         if (!N || !inside(N, p[0], p[2], 0.02)) side(p, q);
       }
       const c = ceilY(this.R, p[0], p[2]) - 0.05;

@@ -10,6 +10,8 @@ import { MAP, rooms } from '../ui/papers.js';
 import { gate } from './places.js';
 import { net, shop } from '../app/kit.js';
 import { say } from '../ui/say.js';
+import { pictures, sell, unsold } from '../player/interest.js';
+import { keepHarbor } from './harbors.js';
 
 // ---- power. A switch does one room, a breaker does the whole block, one room after another as it comes back
 // ---- the board at camp. Everybody's map is one map, but only of what somebody has walked back in with
@@ -35,18 +37,23 @@ export function atBoard() {
 }
 export function handIn() {
   const fresh = Object.values(MAP.r).filter(m => m.p && !m.c).length,
-    l = mapSave(MAP);
-  if (!l.length) return say('The board already has everything you have seen.', 2400);
+    l = mapSave(MAP),
+    shots = sell();
+  if (!l.length && !shots.n) return say('The board already has everything you have seen.', 2400);
   sound.pencil(1.6);
   sound.beep({ x: player.x, y: player.y + 1.4, z: player.z, d: 1, hops: 0 });
   const n = beds(MAP),
-    t = `${rooms(l.length)} added to the map.${net.n ? ' Everyone has them now.' : ''}${n ? ` There is space for ${n} ${n === 1 ? 'person' : 'people'}.` : ''}`;
-  if (fresh) shop.pay(fresh * PAY.room);
-  say(`${t}${fresh ? ` That is $${fresh * PAY.room}.` : ''}`, 5000);
+    t = `${l.length ? `${rooms(l.length)} added to the map.${net.n ? ' Everyone has them now.' : ''}` : ''}${l.length && n ? ` There is space for ${n} ${n === 1 ? 'person' : 'people'}.` : ''}`;
+  const sum = fresh * PAY.room + shots.sum;
+  if (sum) shop.pay(sum);
+  say(
+    `${t}${shots.n ? ` ${pictures(shots.n)} handed in for $${shots.sum}.` : ''}${fresh ? ` ${shots.n ? 'With the rooms, that' : 'That'} is $${sum}.` : ''}`.trim(),
+    6000,
+  );
   gate.bt = 0;
   game.mapT = 0;
-  net.board(l);
-  note('map handed in ' + l.length);
+  if (l.length) net.board(l);
+  note(`handed in ${l.length} rooms, ${shots.n} pictures`);
   store();
 }
 export function pin(list, fresh) {
@@ -58,6 +65,7 @@ export function tickPins() {
   let k = 0;
   while (pins.length && performance.now() - t < 3) {
     const [id, v, fresh] = pins.shift();
+    if (v === 'harbor') keepHarbor(world.room(id));
     let m = MAP.r[id];
     if (!m) {
       const R = world.room(id);
@@ -83,8 +91,12 @@ export function tickPins() {
 let campIn = false;
 export function campNote() {
   const c = !!player.R.camp,
-    n = c && !campIn ? mapNew(MAP) : 0;
+    n = c && !campIn ? mapNew(MAP) : 0,
+    p = c && !campIn ? unsold() : 0;
   campIn = c;
-  if (n && player.alive)
-    say(`You have ${rooms(n)} nobody else has seen. Put ${n === 1 ? 'it' : 'them'} on the board.`, 4600);
+  if ((n || p) && player.alive)
+    say(
+      `You have ${[n && rooms(n), p && pictures(p)].filter(Boolean).join(' and ')} nobody else has seen. Put ${n + p === 1 ? 'it' : 'them'} on the board.`,
+      4600,
+    );
 }

@@ -93,17 +93,37 @@ export const store = () => {
 setSeed(save.seed);
 export const world = new World();
 save.edits ||= {};
-if ((save.gen || 0) < 8) {
+if ((save.gen || 0) < 12) {
   /* it is a different building: what was known about the old one is no use in this one. What was in your pockets still is */ if (
     save.gen ||
     save.x !== undefined
   ) {
     save.edits = {};
     save.dead = [];
-    for (const k of ['x', 'y', 'z', 'map', 'lit', 'taken', 'loose', 'lads', 'turned', 'jobs', 'wedges']) delete save[k];
+    for (const k of [
+      'x',
+      'y',
+      'z',
+      'map',
+      'lit',
+      'taken',
+      'loose',
+      'lads',
+      'turned',
+      'jobs',
+      'wedges',
+      'job',
+      'signs',
+      'zones',
+      'harbors',
+      'berth',
+      'snaps',
+    ])
+      delete save[k];
+    for (const k in save.sold || {}) if (k[0] !== 'c') delete save.sold[k];
     save.intro = 1;
   }
-  save.gen = 8;
+  save.gen = 12;
 }
 save.fov ||= 62;
 save.sway ??= 0.7;

@@ -1,13 +1,13 @@
 // Walls and rooms of one tile.
 import { hash, hash01, rng } from '../../core/rng.js';
-import { V, area, both, holds, mid, ok, thick } from '../polygon.js';
-import { along, merge, net, tight } from '../shapes.js';
+import { V, area, both, clip, holds, mid, ok, thick } from '../polygon.js';
+import { along, net, tight } from '../shapes.js';
 import { hits, know } from '../mall.js';
 import { plotOf, street } from '../streets.js';
 import { PLANNED, carve } from '../plans.js';
-import { beside, cap } from './slice.js';
-import { storeyOf, tank, wells, zonesBy } from './fields.js';
-import { bare, kindOf, ramps, town, zoneStair } from './land.js';
+import { around, beside, cap } from './slice.js';
+import { level, storeyOf, wells, zonesBy } from './fields.js';
+import { bare, kindOf, land, landAt, ramps, town, zoneStair } from './land.js';
 import { mallsNear, storey } from './malls.js';
 import { raw, spans } from '../fold.js';
 
@@ -78,7 +78,6 @@ function gate0(t, n, k) {
     f = q => (u < v ? q : 1 - q);
   if (A === 'camp' || B === 'camp') return [{ t: 0.5, hw: 0.6 }];
   if (A === 'gap' || B === 'gap') return r.p(0.8) ? [{ t: f(r.r(0.35, 0.65)), hw: 0.5 }] : [];
-  if (A === 'basement' && B === A && tank(t, k) && tank(o, k)) return [{ t: 0.5, hw: 40 }];
   if (A === 'hood' && B === A) return [{ t: 0.5, hw: 40 }];
   if (A === B && drawn(t, k) && drawn(o, k)) return [{ t: 0.5, hw: 40, plan: 1 }];
   if (A === B && OPEN[A])
@@ -104,6 +103,11 @@ export const str = s => {
 };
 const heart = t => V(t.m.x + (hash01(t.h, 1, 1250) - 0.5) * 0.9, t.m.z + (hash01(t.h, 2, 1250) - 0.5) * 0.9);
 export const stairs = (t, k) => {
+  const m = (t.up ||= new Map());
+  if (!m.has(k)) m.set(k, stairs0(t, k));
+  return m.get(k);
+};
+const stairs0 = (t, k) => {
   if (kindOf(t, k) === 'hotel' || kindOf(t, k + 1) === 'hotel' || drawn(t, k) || drawn(t, k + 1)) {
     const h = heart(t);
     let shut = 0;
@@ -140,7 +144,14 @@ const plainStairs = (t, k) => {
     a !== 'gap' &&
     b !== 'gap' &&
     a !== 'camp' &&
-    hash01(t.h, k, 1251) < (a === 'basement' || b === 'basement' ? 0.34 : a === 'shaft' || b === 'shaft' ? 0.46 : 0.27)
+    hash01(t.h, k, 1251) <
+      (a === 'basement' || b === 'basement'
+        ? 0.34
+        : a === 'shaft' || b === 'shaft'
+          ? 0.46
+          : a === 'classic' || b === 'classic'
+            ? 0.4
+            : 0.27)
     ? heart(t)
     : null;
 };
@@ -185,6 +196,93 @@ function bsp(quad, r, size, lean, out = [], role = 'cell', d = 0) {
 // what a floor would be if nobody had dug holes in it
 export const drafts = new Map(),
   pits = new Map();
+// ---- whose is it. A room that lies on several tiles used to be cut up between them, along lines that have nothing to do with it.
+// Now it is drawn whole, by one of them, and the others leave it alone. Only what meets the end of the land, or a hole through the floors, is still cut
+const halls = (p, r, k, kind) => [
+  ...(kind === 'hotel' ? zonesBy(p, r, k).map(z => storeyOf(z, k)) : []),
+  ...wells.by(p, r, k).map(z => wells.floor(z, k)),
+  ...ramps.by(p, r, k).map(z => ramps.floor(z, k)),
+];
+export const owners = new Map();
+// do these two flat shapes lie over each other
+export const lap = (p, q, m) => {
+  const c = mid(q);
+  let o = p;
+  for (let n = 0; n < q.length && o.length > 2; n++) {
+    const a = q[n],
+      b = q[(n + 1) % q.length],
+      l = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+    let x = -(b.z - a.z) / l,
+      z = (b.x - a.x) / l;
+    if ((c.x - a.x) * x + (c.z - a.z) * z < 0) {
+      x = -x;
+      z = -z;
+    }
+    o = clip(o, V(a.x - x * m, a.z - z * m), x, z);
+  }
+  return o.length > 2 && area(o) > 0.02;
+};
+function ownerOf(c, t, k, kind, Z) {
+  const id = k + kind + land(t, k).h + '|' + c.key;
+  let o = owners.get(id);
+  if (o !== undefined) return o;
+  cap(owners, 60000);
+  o = null;
+  const m = mid(c.W),
+    r = Math.max(...c.W.map(v => Math.hypot(v.x - m.x, v.z - m.z))),
+    T = around(m, r + 20).filter(q => Math.hypot(q.m.x - m.x, q.m.z - m.z) < r + 20 && lap(c.W, q.p, 0));
+  if (
+    T.length &&
+    T.every(q => kindOf(q, k) === kind && level(q) === level(T[0])) &&
+    !Z.some(z => lap(c.W, z.p, 0.3)) &&
+    !mallsNear(m, r + 4).some(M => storey(M, k).some(q => hits(know({ p: c.W }), q.m ? q : know(q), 0.05)))
+  ) {
+    const S = T.filter(q => [stairs(q, k), stairs(q, k - 1)].some(s => s && holds(c.W, s, -0.4))),
+      at = S[0] || landAt(m);
+    if (S.length < 2 && at && T.includes(at) && c.W.every(v => Math.hypot(v.x - at.m.x, v.z - at.m.z) < 35)) o = at;
+  }
+  owners.set(id, o);
+  return o;
+}
+function own(D, t, k, kind, Z) {
+  const away = [],
+    mine = [],
+    P = [];
+  for (const c of D.P) {
+    const o = c.role === 'solid' ? null : ownerOf(c, t, k, kind, Z);
+    if (!o) P.push(c);
+    else if (o.id === t.id) {
+      const q = { ...c, p: c.W, whole: 1 };
+      P.push(q);
+      mine.push(q);
+    } else away.push([c.W, o, c.key]);
+  }
+  const { doors, low } = D.reach(mine),
+    K = new Map(P.map(c => [c.key, c])),
+    theirs = new Set(away.map(q => q[2]));
+  return {
+    P,
+    // a way through to a whole room that is drawn by another tile, or out of one that is drawn here, has only one end in this drawing. Is there really somebody at the other?
+    doors: doors.flatMap(d => {
+      const a = K.get(d.a),
+        b = K.get(d.b);
+      if (!a && !b) return [];
+      return (a?.whole || b?.whole || theirs.has(d.a) || theirs.has(d.b)) && D.sound(d) ? [{ ...d, ok: 1 }] : [d];
+    }),
+    low: low.filter(([a, b, c, d]) => {
+      const p = V((a + c) / 2, (b + d) / 2);
+      return mine.some(q => holds(q.p, p)) || (D.keep(V(a, b)) && D.keep(V(c, d)) && !away.some(q => holds(q[0], p)));
+    }),
+    away,
+  };
+}
+// the tile that drew what is at this point, when that is not the tile the point is on
+export const claim = (p, k) => {
+  const t = landAt(p),
+    F = t && draft(t, k),
+    a = F?.away?.find(([w]) => holds(w, p));
+  return a ? [a[1]] : t ? [t] : [];
+};
 export function draft(t, k) {
   const key = t.id + '|' + k;
   let F = drafts.get(key);
@@ -206,17 +304,13 @@ export function draft(t, k) {
       .filter(q => q[0])
       .map(([p, d]) => ({ ...p, d })),
     S = STYLE[kind];
-  let P, low, doors;
+  let P, low, doors, away;
   if (kind === 'camp') P = [{ p: t.p, role: 'camp' }];
-  else if (kind === 'basement' && tank(t, k)) P = [{ p: t.p, role: 'tank' }];
   else if (kind === 'hood') P = street(t, r, bsp);
   else if (PLANNED[kind]) {
-    let D = bare(t, k);
-    const Z = [
-      ...(kind === 'hotel' ? zonesBy(t.m, 50, k).map(z => storeyOf(z, k)) : []),
-      ...wells.by(t.m, 50, k).map(z => wells.floor(z, k)),
-      ...ramps.by(t.m, 50, k).map(z => ramps.floor(z, k)),
-    ];
+    const Z = halls(t.m, 50, k, kind);
+    let D = own(bare(t, k), t, k, kind, Z);
+    ({ away } = D);
     if (Z.length) D = carve(D, Z, t, k);
     ({ P, low, doors } = D);
   } else if (S)
@@ -236,7 +330,6 @@ export function draft(t, k) {
   else if (kind === 'classic') P = bsp(t.p, r, 26, 0.3, [], 'open');
   else if (kind === 'blank') P = bsp(t.p, r, 95, 0.7, [], 'open');
   else P = bsp(t.p, r, kind === 'home' ? 15 : 34, 0.1);
-  if (kind === 'warren') P = merge(P, 'cell', 46);
   const near = mallsNear(t.m, 24).map(M => [M, storey(M, k)]);
   if (near.length) {
     P = P.map(know).filter(c => {
@@ -248,6 +341,6 @@ export function draft(t, k) {
       return null;
     }
   }
-  drafts.set(key, (F = { P, low, doors, G, E, C, st, r, kind }));
+  drafts.set(key, (F = { P, low, doors, G, E, C, st, r, kind, away }));
   return F;
 }

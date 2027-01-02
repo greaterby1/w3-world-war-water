@@ -36,6 +36,7 @@ Look here before writing a helper. If two files need the same sum, it belongs in
 | --- | --- |
 | `core/math.js` | clamp, lerp, ease, smin and the rest, and points as `[x, y, z]` |
 | `world/polygon.js` | flat shapes as lists of corners: cut, measure, join |
+| `world/build/joints.js` | **where walls meet**: how wide each opening is and where the plaster stops, one answer for every room at the junction |
 | `world/gen/measure.js` | heights in a room, holes in its floor, which wall a doorway is in |
 | `creatures/kinds.js` | **everything about a kind of creature that is a number**: health, damage, size, speed, side |
 | `creatures/big.js`, `voices.js`, `run.js`, `seen.js`, `ground.js` | what several creatures do the same way |
@@ -51,6 +52,7 @@ Look here before writing a helper. If two files need the same sum, it belongs in
 - **A creature's speed, health or damage:** its row in `creatures/kinds.js`. The centipede and the Reach keep how they move in their own files.
 - **A new creature:** a row in `creatures/kinds.js`, a shape in `bodies/`, a file in `creatures/` with its `tick...`, one line in
   `creatures/minds.js`, and where it may appear in `creatures/spawning.js`.
+- **What an ordinary block looks like, curved ones, and the shape of a special place:** `world/layouts.js`. What stands in the middle of a special place: `world/landmarks.js`. Small lit scenes for closed rooms are in `world/scenes.js`.
 - **After touching `core/`, `world/` or `light/`:** the same seed has to give the same building unless you meant to change it.
 
 ## The main shapes of data
@@ -88,6 +90,24 @@ What will need real work, and is not done:
 - **Objects that grow fields as they go.** Rooms and creatures gain fields when something happens to them. They need one fixed, written-down
   shape first.
 - **Two very large functions.** `makeReach` and `makeCenti` are made of small functions inside, but those share their variables.
+
+## Rooms that are open to each other
+
+Every room is its own mesh with its own light, so anything that lies across a join has to be agreed on by both sides.
+
+- **Floors.** One open floor has one finish, laid one way: `lead` and `laid` in `world/build/districts.js`. A small floor follows the big one it opens on to.
+- **Blood, growths, lamps in the floor's shine.** `live/joins.js` finds every room a thing reaches and tells it. Something new that can lie on a floor or a wall goes through `reached` too.
+- **Stains in a material.** Take the noise from where the point is in the world (`fb3(vP...)`), not from the wall's own measure.
+- **Nothing in the frame loop draws up the building.** Use `world.beside(R, o)`, or `world.at(x, z, y, 1)`: what is not there yet comes back as null, is asked of a worker, and turns up a moment later. `world.other` and `world.room` will stop the picture while they work.
+
+## Ways between floors
+
+- **The shapes** (straight, landing, well, corkscrew, ramp, switchback, and steep ones for tight spots) are in `world/build/ways.js`, each in its own measure. `LIKES` there says what each kind of place builds, `RUNGS` how often it is only a ladder.
+- **Where one goes** is settled in `world/build/flights.js`: it has to fit on both floors, leave every door reachable (`walks`), keep off other stairs (two near each other are settled in order, and the second keeps clear), join the same parts of the building the plan meant, and would rather stand against a wall. A ladder is for where nothing else fits.
+- **Over the hole you belong to the lower room, beside it to the upper one.** `slide` in `live/collision.js` settles that. Get it wrong and people stand on nothing.
+- **Ramps and corkscrews** are walked on by sums (`R.ramps`, `R.coils`); the `ghost` boxes in them are only for light and heads.
+- **Yellow rooms have no rails.** There `solid` in `world/build/stairs.js` puts up a short papered wall instead. What stands up through a yellow floor is made by the room up there, so that it is in the right light.
+- **After touching any of it:** `npm run build`, then `node tools/stairs-walk.cjs 7` walks up and down every one near the start, in the middle and along both sides.
 
 ## Working on it
 

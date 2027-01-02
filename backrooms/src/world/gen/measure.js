@@ -7,6 +7,16 @@ export const inHole = (h, x, z, m = 0) => {
     b = z - h.z;
   return Math.abs(a * h.c - b * h.s) < h.hx + m && Math.abs(a * h.s + b * h.c) < h.hz + m;
 };
+// how high it is over this spot, for somebody's head: under a stairwell that is the ceiling of the floor above
+export function headY(R, x, z) {
+  for (const g of R.gaps) if (inHole(g, x, z, 0.02)) return g.top ?? g.y1 + 2;
+  for (const s of R.slots || [])
+    if (inHole(s, x, z, 0.02)) {
+      const k = ((x - s.x) * s.c - (z - s.z) * s.s) / s.hx;
+      return s.y0 + (s.y1 - s.y0) * Math.max(0, Math.min(1, (k + 1) / 2));
+    }
+  return ceilY(R, x, z);
+}
 export function inside(R, x, z, m = 0) {
   for (const e of R.edges) if ((x - e.ax) * e.nx + (z - e.az) * e.nz < m) return false;
   return true;

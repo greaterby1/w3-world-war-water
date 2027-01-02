@@ -1,254 +1,41 @@
 // One finished room.
 import { hash, hash01 } from '../../core/rng.js';
-import { T, LV } from '../../core/size.js';
+import { LV } from '../../core/size.js';
 import { lay } from '../levels.js';
-import { mallStairs } from '../fold.js';
-import { M as MAT } from '../props.js';
-import { AIR, NARROW, area, both, has } from './outline.js';
+import { land } from '../fold.js';
+import { spotOf } from '../plans.js';
+import { AIR, NARROW, area, both } from './outline.js';
+import { inside, lidAt, openings, tall, through, yAt } from './joints.js';
 import { floor, idOf, under } from './floors.js';
-import { SELLS, WET, district, height, sky } from './districts.js';
-import { flight, holesIn } from './flights.js';
-import { banister, climb, few, frame, lip } from '../build.js';
+import { SELLS, WET, district, height, laid, sky } from './districts.js';
+import { flight, goesOn, holesIn, planned } from './flights.js';
+import { banister, climb, few, lip } from '../build.js';
 
-// Where every wall that met at a corner has been left out, what is left of the corner is a splinter standing in the open. Somebody has to hold the ceiling up there: it is made into a proper square pillar.
-// Everybody whose floor it stands on works it out from the same drawing, and builds the part of it that is on their side
-const REACH = 0.62,
-  STOPS = { rail: 1, slot: 1, window: 1 },
-  wideOf = (P, o) => {
-    const w = o.s1 - o.s0,
-      c = (o.s0 + o.s1) / 2;
-    return w < 1.2 && w > 0.85 && o.what !== 'sky'
-      ? [c - 0.48, c + 0.48, 1]
-      : [o.s0, o.s1, w < 1.7 && o.what !== 'sky' ? 1 : 0];
-  };
-function round(P, x, z) {
-  const L = [P];
-  for (let n = 0; n < L.length && L.length < 12; n++)
-    for (const e of holesIn(L[n]))
-      for (const o of e.opens)
-        if (!L.includes(o.q)) {
-          const t = Math.max(0, Math.min(e.l, (x - e.a.x) * e.ux + (z - e.a.z) * e.uz));
-          if (Math.hypot(e.a.x + e.ux * t - x, e.a.z + e.uz * t - z) < REACH) L.push(o.q);
-        }
-  return L.filter(Q => holesIn(Q).every(e => (x - e.a.x) * e.nx + (z - e.a.z) * e.nz > -REACH));
+// The edges of a drop. It may be drawn in several pieces, and where one piece meets the next is not an edge
+function rim(V) {
+  const o = [],
+    L = [V];
+  for (let i = 0; i < L.length && i < 12; i++) {
+    const E = holesIn(L[i]);
+    openings(L[i]).forEach((l, n) => {
+      for (const q of l) {
+        if (q.what === 'rail') o.push({ x: q.x, z: q.z, ux: E[n].ux, uz: E[n].uz, hw: q.w / 2 });
+        else if (q.q.role === 'void' && !L.includes(q.q) && Math.hypot(q.x - V.at.x, q.z - V.at.z) < 14) L.push(q.q);
+      }
+    });
+  }
+  return o;
 }
-// nothing over it either: the ceiling goes straight on, and there is no beam
-function bare2(P, o) {
-  const Q = o.q,
-    k = P.F.kind;
-  if (AIR[P.role] || AIR[Q.role] || P.slope || Q.slope) return true;
-  if (Math.abs(height(P) - height(Q)) > 0.049) return false;
-  return tallWay(P, o);
-}
-function tallWay(P, o) {
-  const Q = o.q,
-    k = P.F.kind,
-    w = o.s1 - o.s0;
+// some of the drops in the yellow rooms have nothing round them at all. All of one or none of it, and never where the fall would kill you
+function unguarded(V) {
+  if (V.role !== 'void' || !V.key) return false;
+  sky(V);
   return (
-    o.what === 'sky' ||
-    o.what === 'mid' ||
-    (!!P.key && P.key === Q.key && k === Q.F.kind) ||
-    ((w > 2.3 ||
-      (NARROW[P.role] && NARROW[Q.role]) ||
-      (w > 1.2 && k === Q.F.kind && (k === 'classic' || k === 'blank'))) &&
-      !(k !== Q.F.kind && w < 4))
+    V.under.length > 0 &&
+    V.under.every(o => !AIR[o.R.role] && o.R.role !== 'solid') &&
+    hash(...(V.key.match(/-?\d+/g) || [0]).map(Number), V.F.k, 1731) % 100 < 40
   );
 }
-function splinters(P) {
-  if (P.spl) return P.spl;
-  const out = (P.spl = []);
-  if (AIR[P.role] || P.slope || P.role === 'crawl' || P.F.kind === 'hood' || P.F.kind === 'gap') return out;
-  const E = holesIn(P),
-    C = [];
-  for (const e of E) {
-    C.push([e.a.x, e.a.z]);
-    for (const o of e.opens) for (const s of [o.s0, o.s1]) C.push([e.a.x + e.ux * s, e.a.z + e.uz * s]);
-  }
-  for (let [x, z] of C) {
-    let B = null,
-      L;
-    for (let it = 0; it < 2; it++) {
-      L = round(P, x, z);
-      B = null;
-      if (L.some(Q => AIR[Q.role] || Q.slope || Math.abs(Q.F.base - P.F.base) > 0.05)) break;
-      const pt = [];
-      let bad = 0;
-      for (const Q of L)
-        for (const e of holesIn(Q)) {
-          const d = (x - e.a.x) * e.nx + (z - e.a.z) * e.nz;
-          if (Math.abs(d) >= REACH) continue;
-          const m = (x - e.a.x) * e.ux + (z - e.a.z) * e.uz,
-            r = Math.sqrt(REACH * REACH - d * d),
-            S = e.opens.filter(o => !STOPS[o.what]).map(o => wideOf(Q, o));
-          for (const s of [m - r, m + r]) if (s > 0 && s < e.l && !S.some(o => s > o[0] && s < o[1])) bad = 1;
-          const lo = Math.max(0, m - r),
-            hi = Math.min(e.l, m + r);
-          if (hi <= lo) continue;
-          const K = e.l - S.reduce((a, o) => a + o[1] - o[0], 0) < 0.13 && e.opens.every(o => bare2(Q, o));
-          let at = lo;
-          for (const o of [...S, [hi, hi]]) {
-            if (Math.min(o[0], hi) - at > 0.004) pt.push([e, at], [e, Math.min(o[0], hi)]);
-            at = Math.max(at, o[1]);
-          }
-          if (!K) for (const o of S) for (const s of [o[0], o[1]]) if (s >= lo && s <= hi) pt.push([e, s]);
-        }
-      if (bad || !pt.length) break;
-      const v = Array.from({ length: 24 }, (_, i) => [
-        x + Math.cos(i * 0.2618) * REACH,
-        z + Math.sin(i * 0.2618) * REACH,
-      ]);
-      if (v.some(([a, b]) => !L.some(Q => has(Q.poly, a, b, -0.03)))) break;
-      const p = pt.map(([e, s]) => [e.a.x + e.ux * s, e.a.z + e.uz * s]),
-        X = p.map(q => q[0]),
-        Z = p.map(q => q[1]);
-      x = Math.round((Math.min(...X) + Math.max(...X)) * 25) / 50;
-      z = Math.round((Math.min(...Z) + Math.max(...Z)) * 25) / 50;
-      B = { x, z, pt, p, L };
-    }
-    if (!B || out.some(q => Math.hypot(q.x - x, q.z - z) < 0.5)) continue;
-    let u = null;
-    for (const [e] of B.pt) {
-      const n = e.uz < -1e-6 || (Math.abs(e.uz) <= 1e-6 && e.ux < 0) ? [-e.ux, -e.uz] : [e.ux, e.uz];
-      if (!u || e.l > u[2] + 0.01 || (Math.abs(e.l - u[2]) <= 0.01 && n[0] > u[0])) u = [...n, e.l];
-    }
-    const [ux, uz] = u,
-      g = ([a, b]) => [(a - x) * ux + (b - z) * uz, -(a - x) * uz + (b - z) * ux],
-      q = B.p.map(g),
-      box = [
-        Math.min(...q.map(v => v[0])) - 0.125,
-        Math.max(...q.map(v => v[0])) + 0.125,
-        Math.min(...q.map(v => v[1])) - 0.125,
-        Math.max(...q.map(v => v[1])) + 0.125,
-      ],
-      clear = [],
-      need = B.L.some(Q =>
-        holesIn(Q).some(e =>
-          e.opens.some(o => {
-            const s = Math.max(o.s0, Math.min(o.s1, (x - e.a.x) * e.ux + (z - e.a.z) * e.uz));
-            return (
-              Math.hypot(e.a.x + e.ux * s - x, e.a.z + e.uz * s - z) < REACH &&
-              (STOPS[o.what] || wideOf(Q, o)[2] || !tallWay(Q, o))
-            );
-          }),
-        ),
-      ); // no way through may be made any narrower than a door
-    for (const Q of B.L)
-      for (const e of holesIn(Q))
-        for (const o of e.opens) {
-          if (STOPS[o.what]) continue;
-          const [a, b, small] = wideOf(Q, o),
-            i = small ? 0.015 : 0.28;
-          for (let k = 0; k <= 8; k++) {
-            const s = a + i + ((b - a - i * 2) * k) / 8;
-            for (const h of [-0.13, 0, 0.13]) clear.push(g([e.a.x + e.ux * s + e.nx * h, e.a.z + e.uz * s + e.nz * h]));
-          }
-        }
-    if (!need && hash01(Math.round(x * 2), Math.round(z * 2), P.F.k, 1733) > 0.1) {
-      out.push({ x, z, ux, uz, gone: 1, box, y1: Math.min(...B.L.map(Q => height(Q))), L: B.L });
-      continue;
-    } // nothing leans on it, so it goes
-    const hits = b => clear.some(([s, t]) => s > b[0] && s < b[1] && t > b[2] && t < b[3]),
-      grow = [0, 1, 2, 3];
-    for (const i of grow) {
-      const d = i & 1 ? 1 : -1;
-      for (let k = 0; k < 12 && hits(box); k++) {
-        const t = box.slice();
-        t[i] -= d * 0.03;
-        if (t[i & 2 ? 3 : 1] - t[i & 2 ? 2 : 0] < 0.12) break;
-        if (
-          clear.filter(([s, r]) => s > t[0] && s < t[1] && r > t[2] && r < t[3]).length <
-          clear.filter(([s, r]) => s > box[0] && s < box[1] && r > box[2] && r < box[3]).length
-        )
-          box[i] = t[i];
-        else break;
-      }
-    }
-    for (let k = 0; k < 14; k++)
-      for (const i of grow) {
-        if (box[i & 2 ? 3 : 1] - box[i & 2 ? 2 : 0] > 0.38) continue;
-        const t = box.slice();
-        t[i] += (i & 1 ? 1 : -1) * 0.02;
-        if (!hits(t)) box[i] = t[i];
-      }
-    out.push({
-      x: x + ((box[0] + box[1]) / 2) * ux - ((box[2] + box[3]) / 2) * uz,
-      z: z + ((box[0] + box[1]) / 2) * uz + ((box[2] + box[3]) / 2) * ux,
-      ux,
-      uz,
-      hx: (box[1] - box[0]) / 2,
-      hz: (box[3] - box[2]) / 2,
-      L: B.L,
-    });
-  }
-  return out;
-}
-function pillars(P) {
-  const near = new Set([P]);
-  for (let n = 0; n < 2; n++)
-    for (const Q of [...near]) for (const e of holesIn(Q)) for (const o of e.opens) near.add(o.q);
-  const all = [];
-  for (const Q of near) for (const c of splinters(Q)) all.push(c);
-  all.sort((a, b) => a.x - b.x || a.z - b.z);
-  const keep = [];
-  for (const c of all) if (!keep.some(k => Math.hypot(k.x - c.x, k.z - c.z) < 0.5)) keep.push(c);
-  return keep.filter(c => c.L.includes(P));
-}
-function pillar(R, P, c) {
-  // the sides of it that this room can see, each only as far as the room goes
-  const h = R.h,
-    p = [{ x: 0, y: 0, z: 0, w: c.hx * 2, h, d: c.hz * 2, m: MAT.paint, ghost: 1 }],
-    yaw = Math.atan2(-c.uz, c.ux); // local x is along u, local z across it
-  for (const [n, a, b] of [
-    [0, c.hx, c.hz],
-    [1, c.hz, c.hx],
-    [2, c.hx, c.hz],
-    [3, c.hz, c.hx],
-  ]) {
-    const w = (n * Math.PI) / 2,
-      s = Math.sin(w),
-      k = Math.cos(w),
-      at = t => {
-        const X = t * k + b * s,
-          Z = -t * s + b * k;
-        return [c.x + X * c.ux - Z * c.uz, c.z + X * c.uz + Z * c.ux];
-      };
-    let lo = -a,
-      hi = a;
-    const [ax, az] = at(-a),
-      [bx, bz] = at(a);
-    for (const e of holesIn(P)) {
-      const u = (ax - e.a.x) * e.nx + (az - e.a.z) * e.nz,
-        v = (bx - e.a.x) * e.nx + (bz - e.a.z) * e.nz;
-      if (u < 0 && v < 0) {
-        lo = 1;
-        hi = 0;
-        break;
-      }
-      if (u < 0) lo = Math.max(lo, -a + (2 * a * u) / (u - v));
-      else if (v < 0) hi = Math.min(hi, -a + (2 * a * u) / (u - v));
-    }
-    if (hi - lo < 0.01) continue;
-    const t = (lo + hi) / 2;
-    p.push({
-      x: t * k + (b - 0.02) * s,
-      y: 0,
-      z: -t * s + (b - 0.02) * k,
-      w: hi - lo,
-      h,
-      d: 0.04,
-      yaw: w,
-      m: MAT.paint,
-      own: 1,
-    });
-  }
-  if (p.length < 2) p.length = 1;
-  const f = frame(c.x, c.z, yaw, p);
-  f.y = R.lo;
-  f.pillar = 1;
-  R.struct.push(f);
-  R.foot.push({ x: c.x, z: c.z, ux: c.ux, uz: c.uz, hx: c.hx + 0.22, hz: c.hz + 0.22, y0: R.lo - 0.2, y1: R.lo + h });
-}
-
 export function room(P, ci, cj) {
   const F = P.F,
     id = idOf(P),
@@ -260,34 +47,14 @@ export function room(P, ci, cj) {
     A = area(poly);
   sky(P);
   const h = P.role === 'camp' ? 3.45 : P.role === 'way' ? 2.9 : height(P);
+  const beyond = new Map(); // the drop on the other side of an edge
   // which sides are open to somebody
-  const E = holesIn(P).map(e => ({ ...e }));
-  const flat = !P.slope,
-    base = F.base,
-    opens = [],
-    yAt = (Q, x, z) =>
-      Q.slope ? Q.slope.y + Q.slope.g * ((x - Q.slope.x) * Q.slope.dx + (z - Q.slope.z) * Q.slope.dz) : Q.F.base,
-    lidAt = (Q, x, z) => yAt(Q, x, z) + (Q.slope ? 2.6 : Q.role === 'camp' ? 3.45 : Q.role === 'way' ? 2.9 : height(Q));
+  const G = openings(P),
+    E = holesIn(P).map((e, i) => ({ ...e, opens: G[i] }));
+  const base = F.base;
   for (const e of E) {
-    const J = e.opens.map(o => ({ ...o }));
-    const K = J.filter(
-      o =>
-        o.what !== 'slot' ||
-        (!AIR[P.role] &&
-          !AIR[o.q.role] &&
-          !P.slope &&
-          !o.q.slope &&
-          P.role !== 'crawl' &&
-          o.q.role !== 'crawl' &&
-          Math.abs(P.F.base - o.q.F.base) < 0.05 &&
-          Math.min(height(P), height(o.q)) > 2.2),
-    );
-    e.opens = K;
-    for (const o of K) {
-      const c = (o.s0 + o.s1) / 2,
-        x = e.a.x + e.ux * c,
-        z = e.a.z + e.uz * c,
-        w = o.s1 - o.s0,
+    for (const o of e.opens) {
+      const { x, z, w } = o,
         Q = o.q,
         qid = idOf(Q),
         me = id < qid,
@@ -334,16 +101,7 @@ export function room(P, ci, cj) {
           v.stair = 0;
         }
       }
-      const air =
-          o.what === 'sky' ||
-          o.what === 'mid' ||
-          (o.what === 'out' &&
-            !!P.key &&
-            P.key === Q.key &&
-            F.kind === Q.F.kind &&
-            F.who.t &&
-            Q.F.who.t &&
-            Math.abs(ya - yb) < 0.05),
+      const air = o.open || through(P, Q, o.what, x, z),
         /* one room, where the land under it changes */ low = P.role === 'crawl' || Q.role === 'crawl';
       let y1 = top;
       if (o.what === 'slot') {
@@ -352,7 +110,9 @@ export function room(P, ci, cj) {
       } else if (o.what === 'rail') {
         v.pass = 0;
         v.kind = 'rail';
+        beyond.set(v, AIR[P.role] ? P : Q);
         yf = AIR[P.role] ? yb : ya;
+        if ((AIR[P.role] ? Q : P).F.kind === 'classic' && unguarded(AIR[P.role] ? P : Q)) v.bare = 1;
       } else if (o.what === 'window') {
         v.pass = 0;
         v.kind = 'glass';
@@ -362,9 +122,7 @@ export function room(P, ci, cj) {
         v.kind = 'edge';
         yf = P.role === 'pit' ? yb : ya;
       } else if (!air) {
-        const ways = NARROW[P.role] && NARROW[Q.role],
-          big = w > 2.3 || ways || (w > 1.2 && F.kind === Q.F.kind && (kind === 'classic' || kind === 'blank'));
-        if (!big || (F.kind !== Q.F.kind && w < 4)) {
+        if (!tall(P, Q, w)) {
           y1 = Math.min(top, yf + (low ? 1.12 : w > 1.3 ? 2.3 : 2.08));
           if (!low && w < 1.2 && w > 0.85 && !v.stair) {
             v.kind = 'normal';
@@ -375,14 +133,14 @@ export function room(P, ci, cj) {
               !K.includes('gap')
             ) {
               v.leaf = 1;
-              v.hw = 0.48;
+              v.hw = Math.min(w / 2, 0.48);
             }
           } else if (!low && w > 1.2) v.kind = 'wide';
           else if (low) v.kind = 'tiny';
         }
       }
       if (o.what === 'steel') {
-        Object.assign(v, { leaf: 1, steel: 1, ajar: 0, kind: 'normal', hw: 0.66 });
+        Object.assign(v, { leaf: 1, steel: 1, ajar: 0, kind: 'normal', hw: Math.min(w / 2, 0.66) });
         y1 = yf + 2.2;
       }
       if (v.stair) y1 = Math.min(top, Math.max(y1, yf + 1.95));
@@ -396,10 +154,10 @@ export function room(P, ci, cj) {
         v.deck = 1;
       }
       v.h = v.y1 - yf;
-      v.full =
-        v.y1 > top - 0.02 &&
-        Math.abs(lidAt(P, x, z) - lidAt(Q, x, z)) < 0.05 &&
-        (Math.abs(ya - yb) < 0.05 || v.kind === 'rail');
+      const level = Math.abs(lidAt(P, x, z) - lidAt(Q, x, z)) < 0.05;
+      v.full = o.open && level;
+      // one ceiling, with or without a floor under it: what is lit on one side of this is lit the same on the other
+      v.one = level && (v.full || v.kind === 'rail' || v.kind === 'edge' || !!(AIR[P.role] && AIR[Q.role])) ? 1 : 0;
       v.seam =
         kind !== Q.F.kind /* a trim and a beam where one kind of place becomes another, and nowhere else */ ? 1 : 0;
       o.o = v;
@@ -415,23 +173,7 @@ export function room(P, ci, cj) {
       o.id = 'n' + q + '~' + i;
     });
   // walls have a thickness, except where there is no wall
-  E.forEach((e, i) => {
-    e.thin =
-      e.opens.length &&
-      e.opens.every(o => o.o.full && o.o.kind !== 'rail') &&
-      e.opens.reduce((s, o) => s + o.s1 - o.s0, 0) > e.l - 0.13;
-  });
-  const ln = E.map(e => {
-      const t = e.thin ? 0 : T;
-      return { ...e, t, ax: e.a.x + e.nx * t, az: e.a.z + e.nz * t };
-    }),
-    inn = ln.map((l, i) => {
-      const q = ln[(i + m - 1) % m],
-        cr = q.ux * l.uz - q.uz * l.ux;
-      if (Math.abs(cr) < 0.02) return { x: l.ax, z: l.az };
-      const t = ((l.ax - q.ax) * l.uz - (l.az - q.az) * l.ux) / cr;
-      return { x: q.ax + q.ux * t, z: q.az + q.uz * t };
-    });
+  const { t: set, inner: inn } = inside(P);
   let ux = 1,
     uz = 0,
     bl = 0;
@@ -484,7 +226,11 @@ export function room(P, ci, cj) {
   const wid = Math.min(b - a, d - c),
     len = Math.max(b - a, d - c),
     D = kind === 'camp' ? 'office' : kind,
-    dh = district(kind, P.at.x, P.at.z, k),
+    first = laid(P, q => openings(q).flatMap(l => l.map(o => o.q))),
+    lie = first.lie || P.lie,
+    // the finish goes by the piece of land, so a hall and the rooms off it are done the same
+    land0 = first.F.who.t?.m || first.at,
+    dh = district(kind, land0.x, land0.z, k),
     slim = (wid < 2.9 && len > wid * 2.2) || (NARROW[P.role] && wid < 3.2),
     rs = hash(ci, cj, 52, n),
     bare =
@@ -505,6 +251,7 @@ export function room(P, ci, cj) {
     poly,
     drum: (P.key || '').includes('@'),
     pk: P.key || '',
+    spot: P.F.who.t && P.key?.includes('*') ? spotOf(kind, land(P.F.who.t, k).h, P.key) : null,
     area: A,
     x: P.at.x,
     z: P.at.z,
@@ -520,8 +267,8 @@ export function room(P, ci, cj) {
     odd: kind === 'gap' || P.role === 'crawl' ? 'low' : '',
     struct: [],
     block: [],
-    fx: P.lie ? P.lie[0] : ux,
-    fz: P.lie ? P.lie[1] : uz,
+    fx: lie ? lie[0] : ux,
+    fz: lie ? lie[1] : uz,
     stairs: [],
     ramps: [],
     ladders: [],
@@ -543,34 +290,42 @@ export function room(P, ci, cj) {
     gaps: [],
     wells: [],
   };
-  R.edges = ln.map((l, i) => {
+  R.edges = E.map((l, i) => {
     const p = inn[i],
       q = inn[(i + 1) % m],
-      e = {
-        ax: p.x,
-        az: p.z,
-        bx: q.x,
-        bz: q.z,
-        ux: l.ux,
-        uz: l.uz,
-        nx: l.nx,
-        nz: l.nz,
-        t: l.t,
-        len: Math.max(0.01, Math.hypot(q.x - p.x, q.z - p.z)),
-        opens: [],
-      };
-    for (const { o } of l.opens) {
-      const s = (o.x - p.x) * l.ux + (o.z - p.z) * l.uz;
-      e.opens.push({ o, s0: Math.max(0, s - o.hw), s1: Math.min(e.len, s + o.hw) });
+      len = Math.hypot(q.x - p.x, q.z - p.z),
+      ok = len > 0.02,
+      ux = ok ? (q.x - p.x) / len : l.ux,
+      uz = ok ? (q.z - p.z) / len : l.uz;
+    const e = {
+      ax: p.x,
+      az: p.z,
+      bx: q.x,
+      bz: q.z,
+      ux,
+      uz,
+      nx: -uz,
+      nz: ux,
+      t: set[i],
+      len: Math.max(0.01, len),
+      opens: [],
+    };
+    for (const { o, j0, j1, d } of l.opens) {
+      // from one end of it to the other, which at an open corner may lie past the end of this side
+      const s = (o.x - p.x) * ux + (o.z - p.z) * uz;
+      e.opens.push({ o, s0: s - o.hw, s1: s + o.hw, j0, j1, d });
       R.opens.push(o);
     }
-    e.opens = e.opens.filter(o => o.s1 > o.s0 + 0.05);
-    /* the last few centimetres before a corner are only the thickness of the wall round it. Left standing, they are a post nobody can account for */ for (const o of e.opens)
-      if (o.o.full && o.o.pass) {
-        const n = R.D === 'classic' || R.D === 'blank' ? 0.36 : 0.2;
-        if (o.s0 < n && !e.opens.some(p => p !== o && p.s0 < o.s0)) o.s0 = 0;
-        if (e.len - o.s1 < n && !e.opens.some(p => p !== o && p.s1 > o.s1)) o.s1 = e.len;
-      }
+    // with nothing at the corner, it is open right into the corner, however sharp that is
+    for (const o of e.opens) {
+      if (!o.j0 && !e.opens.some(q => q !== o && q.s0 < o.s0)) o.s0 = Math.min(o.s0, 0);
+      if (!o.j1 && !e.opens.some(q => q !== o && q.s1 > o.s1)) o.s1 = Math.max(o.s1, e.len);
+    }
+    // nothing of this side to be seen, and so nothing to light
+    e.none =
+      !e.t &&
+      e.opens.every(q => q.o.full) &&
+      e.opens.reduce((s, q) => s + Math.min(e.len, q.s1) - Math.max(0, q.s0), 0) > e.len - 0.01;
     return e;
   });
   R.c0 = base + h;
@@ -598,17 +353,17 @@ export function room(P, ci, cj) {
   R.under = P.under.length ? P.under.map(o => ({ id: idOf(o.R), p: o.p })) : null;
   // the way up and the way down
   const who = F.who,
-    st = F.link ? [] : who.t ? F.stairs : mallStairs(who.m, k);
+    st = F.link ? [] : planned(who, k);
   for (const s of st) {
     if (s.ramp) continue;
     const f = flight(who, s, s.d > 0 ? k : k - 1);
     if (!f || (s.d > 0 ? f.low : f.up) !== P) continue;
-    climb(R, f, s.d > 0, idOf(f.low), idOf(f.up));
+    climb(R, f, s.d > 0, idOf(f.low), idOf(f.up), goesOn(who, s, f));
   }
   if (!F.link) for (const s of F.steps) if (under(F, s.x + s.dx * 0.3, s.z + s.dz * 0.3) === P) few(R, s, base);
   for (const e of R.edges)
     for (const o of e.opens)
-      if (o.o.kind === 'rail' && !R.air) banister(R, e, o);
+      if (o.o.kind === 'rail' && !R.air) banister(R, e, o, rim(beyond.get(o.o)));
       else if (o.o.kind === 'edge' && !R.pit) lip(R, e, o);
   if (who.t && !F.link)
     lay(R, K => {
@@ -630,20 +385,6 @@ export function room(P, ci, cj) {
         }
       return d;
     });
-  if (!R.air && !P.slope)
-    for (const c of pillars(P))
-      if (c.gone)
-        (R.free ||= []).push({
-          x: c.x,
-          z: c.z,
-          r: REACH,
-          ux: c.ux,
-          uz: c.uz,
-          box: c.box,
-          y1: base + c.y1,
-          L: c.L.map(idOf),
-        });
-      else pillar(R, P, c);
   R.hole = R.holes.find(h => h.dn) || null;
   R.gap = R.gaps[0] || null;
   return R;

@@ -64,7 +64,7 @@ export function setPower(id, on) {
       delete MAP.r[R.id].q;
     }
     /* worth another look */ for (const o of R.opens) {
-      const N = world.other(R, o);
+      const N = world.beside(R, o);
       if (N) ids.add(N.id);
     }
   }

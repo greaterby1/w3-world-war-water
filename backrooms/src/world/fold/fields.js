@@ -69,7 +69,7 @@ function place(x, z, k) {
     f === 'hood' ||
     f === 'gap' ||
     (f === 'basement' && (k > -2 || k < -5)) ||
-    (k > 0 && f === 'classic')
+    (k > 1 && f === 'classic')
     ? q
     : f;
 }
@@ -101,10 +101,11 @@ function place0(x, z, k) {
       TUNE.land * 14 * TUNE.start.classic
   )
     return 'classic';
-  if (!k || Math.abs(k) <= reachUp(x, z, k > 0 ? 0 : 1)) {
+  // there is always something over the yellow rooms, and something under them
+  if (!k || Math.abs(k) <= reachUp(x, z, k > 0 ? 0 : 1) || (Math.abs(k) === 1 && place0(x, z, 0) === 'classic')) {
     q = field(x, z, k);
     if (patches.home(x, z, k)) return 'home';
-    if (k > 0 && q === 'classic') q = 'blank';
+    if (k > 1 && q === 'classic') q = 'blank';
     if (d > 45 && deep(x / 62, z / 62, k * 0.8 + 2, 42) > 1 - (TUNE.rock ?? 0.3) * 0.95) q = 'gap';
   }
   return q;

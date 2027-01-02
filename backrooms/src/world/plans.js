@@ -1,6 +1,7 @@
 // The insides of the places somebody built. Every area is one building with a direction of its own, drawn with a ruler, and then cut to the shape of the land it was given.
 // The leaning tiles underneath only say where the land ends. Rooms run straight over the joins, so there is no telling where the tiles are.
-import { hash, hash01, rng } from '../core/rng.js';
+import { hash, hash01, noise, rng } from '../core/rng.js';
+import { WINGS, curved, somewhere } from './layouts.js';
 import { V, area, clip, mid, ok, thick } from './polygon.js';
 
 // P: how long a block is, D: how deep, w: half the corridor, jit: how uneven, cross: how often there is a way between two blocks
@@ -8,15 +9,20 @@ const KIND = {
   office: { P: 25, D: 15.5, w: 0.9, jit: 0.55, cross: 0.78, f: office },
   archive: { P: 19, D: 11.5, w: 0.85, jit: 0.55, cross: 0.82, f: archive },
   hotel: { P: 27, D: 15.2, w: 0.85, jit: 0.5, cross: 0.72, f: hotel },
-  home: { P: 12.5, D: 10.5, w: 0, jit: 0.4, f: home },
+  home: { P: 15.5, D: 12.6, w: 0, jit: 0.35, f: home },
   blank: { P: 38, D: 29, w: 0, jit: 0.5, f: blank },
   shaft: { P: 25, D: 23, w: 0, jit: 0.55, f: shaft },
-  classic: { P: 27, D: 23, w: 0, jit: 0.45, f: classic },
+  classic: { P: 32.5, D: 27.8, w: 0, jit: 0.45, f: classic },
+  warren: { P: 23, D: 17, w: 0, jit: 0.4, f: home },
+  basement: { P: 29, D: 22, w: 0, jit: 0.45, f: home },
 };
 export const PLANNED = Object.fromEntries(Object.keys(KIND).map(k => [k, 1]));
 const ARCH = { home: 0.42, office: 0.34, archive: 0.4, shaft: 0.4, hotel: 0.08 };
 const blocks = new Map();
-export const clearPlans = () => blocks.clear();
+export const clearPlans = () => {
+  blocks.clear();
+  spots.clear();
+};
 const rect = (x0, x1, y0, y1, role, o) => ({ p: [V(x0, y0), V(x1, y0), V(x1, y1), V(x0, y1)], role, ...o });
 
 const sidesOf = c =>
@@ -40,11 +46,16 @@ const sidesOf = c =>
     return (c.bx = [a, b, d, e]);
   };
 function touching(A, B, same) {
-  const o = [];
+  const o = [],
+    all = (B.bx ||= B.map(boxOf).reduce(
+      (p, q) => [Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[2], q[2]), Math.max(p[3], q[3])],
+      [1e9, 1e9, -1e9, -1e9],
+    ));
   for (let i = 0; i < A.length; i++) {
     const a = A[i];
     if (a.role === 'solid') continue;
     const m = boxOf(a);
+    if (all[0] > m[2] + 0.02 || all[2] < m[0] - 0.02 || all[1] > m[3] + 0.02 || all[3] < m[1] - 0.02) continue;
     for (let j = same ? i + 1 : 0; j < B.length; j++) {
       const b = B[j];
       if (b.role === 'solid') continue;
@@ -74,6 +85,17 @@ function touching(A, B, same) {
     }
   }
   return o;
+}
+
+// Every building is drawn on squared paper, two feet to the square, like the tiles of its ceiling. Two walls are in one line or they are well apart, and never a hand's breadth out
+const SQ = 0.6,
+  sq = v => Math.round(v / SQ) * SQ;
+function onPaper(C) {
+  if (C.some(c => c.round || c.bent)) return C; // that was drawn with a compass
+  return C.flatMap(c => {
+    const p = c.p.map(v => V(sq(v.x), sq(v.z)));
+    return area(p) < 0.1 ? [] : [{ ...c, p }];
+  });
 }
 
 // one building: where its lines are, and what is in each block
@@ -106,16 +128,82 @@ class Plan {
     );
   }
   w(j) {
-    return this.K.w && this.K.w * (0.88 + hash01(this.seed, j, 1407) ** 2 * 0.75);
-  } // some corridors are wider than others
+    const q = hash01(this.seed, j, 1407);
+    return this.K.w && this.K.w * (q > 0.84 ? 2.05 : 0.88 + q ** 2 * 0.75);
+  } // some corridors are wider than others, and about one in six is the one everybody uses
+  // ---- where the ways from block to block are. Both sides work it out from the line between them, so they always meet
+  gates(j, i) {
+    const x0 = this.X(j, i),
+      x1 = this.X(j, i + 1),
+      on = J => {
+        const o = [];
+        for (let n = Math.floor(x0 / this.K.P) - 1; n <= Math.ceil(x1 / this.K.P); n++) {
+          const x = this.K.P * (n + 0.2 + 0.6 * hash01(this.seed, J, n, 1408));
+          if (x > x0 + 2.6 && x < x1 - 2.6 && hash01(this.seed, J, n, 1409) < 0.86) o.push(x);
+        }
+        return o;
+      },
+      side = i => {
+        const a = this.Y(j),
+          b = this.Y(j + 1);
+        return a + (b - a) * (0.27 + 0.46 * hash01(this.seed, j, i, 1411));
+      };
+    return { s: on(j), n: on(j + 1), w: side(i), e: side(i + 1) };
+  }
+  // what sort of ordinary it is here
+  wing(j, i) {
+    const x = (this.X(j, i) + this.X(j, i + 1)) / 2,
+      y = (this.Y(j) + this.Y(j + 1)) / 2,
+      v = noise(x / 52, y / 52, (this.seed >>> 8) % 9973);
+    return Math.max(0, Math.min(1, 0.5 + (v - 0.5) * 2.1));
+  }
+  // one block in every so many is somewhere in particular, if there is one that is all there
+  special(j, i) {
+    const a = Math.max(2, Math.round(74 / this.K.P)),
+      b = Math.max(2, Math.round(74 / this.K.D)),
+      u = Math.floor(i / a),
+      v = Math.floor(j / b);
+    const at = this.memo('p' + v + ',' + u, () => {
+      const r = rng(hash(this.seed, u, v, 1412)),
+        o = [];
+      if (r.p(0.12)) return [null];
+      for (let m = 0; m < b; m++) for (let n = 0; n < a; n++) o.push([r(), v * b + m, u * a + n]);
+      o.sort((p, q) => p[0] - q[0]);
+      return [o.find(([, J, I]) => this.fits(J, I)) || null];
+    })[0];
+    return !!at && at[1] === j && at[2] === i;
+  }
+  fits(j, i) {
+    const x0 = this.X(j, i),
+      x1 = this.X(j, i + 1),
+      y0 = this.Y(j),
+      y1 = this.Y(j + 1);
+    if (Math.min(x1 - x0, y1 - y0) < 11) return false;
+    for (let u = 0; u <= 4; u++)
+      for (let v = 0; v <= 4; v++)
+        if (!this.inside(this.out(V(x0 + ((x1 - x0) * u) / 4, y0 + ((y1 - y0) * v) / 4)))) return false;
+    return true;
+  }
+  // the two sides of something so wide round a line, on the paper
+  band(c, w) {
+    if (!w) return [sq(c), sq(c)];
+    const a = sq(c - w);
+    return [a, a + Math.max(2, Math.round((w * 2) / SQ)) * SQ];
+  }
+  long(j) {
+    return this.band(this.Y(j), this.w(j));
+  }
+  over(j, i) {
+    return this.band(this.X(j, i), this.cut(j, i));
+  }
   cut(j, i) {
     return this.K.w && hash01(this.seed, j, i, 1404) < this.K.cross ? this.K.w : 0;
   }
   hall(j, i) {
     const { P } = this.K,
-      w = this.w(j);
+      [a, b] = this.long(j);
     return this.memo('h' + j + ',' + i, () =>
-      rect(P * i, P * (i + 1), this.Y(j) - w, this.Y(j) + w, 'hall', { key: 'h' + j + ',' + i }),
+      rect(sq(P * i), sq(P * (i + 1)), a, b, 'hall', { key: 'h' + j + ',' + i }),
     );
   }
   way(j, i) {
@@ -123,7 +211,7 @@ class Plan {
     return (
       w &&
       this.memo('x' + j + ',' + i, () =>
-        rect(this.X(j, i) - w, this.X(j, i) + w, this.Y(j) + this.w(j), this.Y(j + 1) - this.w(j + 1), 'hall', {
+        rect(...this.over(j, i), this.long(j)[1], this.long(j + 1)[0], 'hall', {
           key: 'x' + j + ',' + i,
         }),
       )
@@ -136,14 +224,64 @@ class Plan {
   }
   block(j, i) {
     return this.memo('b' + j + ',' + i, () => {
-      const x0 = this.X(j, i) + this.cut(j, i),
-        x1 = this.X(j, i + 1) - this.cut(j, i + 1),
-        y0 = this.Y(j) + this.w(j),
-        y1 = this.Y(j + 1) - this.w(j + 1),
-        low = [];
-      let C = this.K.f(x0, x1, y0, y1, rng(hash(this.seed, j, i, 1405)), this.style, low);
+      const x0 = this.over(j, i)[1],
+        x1 = this.over(j, i + 1)[0],
+        y0 = this.long(j)[1],
+        y1 = this.long(j + 1)[0],
+        low = [],
+        r = rng(hash(this.seed, j, i, 1405)),
+        Q = { G: this.K.w ? null : this.gates(j, i), wing: this.wing(j, i), all: this.inside && this.fits(j, i) };
+      let C =
+        (this.inside && this.special(j, i) && somewhere(x0, x1, y0, y1, r, Q, this.kind)) ||
+        (Q.all && curved(x0, x1, y0, y1, r, Q, this.kind)) ||
+        WINGS[this.kind]?.(x0, x1, y0, y1, r, Q) ||
+        this.K.f(x0, x1, y0, y1, r, this.style, low);
       if (this.inside) C = this.square(C);
-      C.forEach((c, n) => (c.key = 'b' + j + ',' + i + ',' + n + (c.round ? '@' : '')));
+      // a very big floor is drawn in two or more oblongs, side by side and open to each other
+      let many = 500;
+      C = C.flatMap(c => {
+        if (c.role === 'solid' || c.round || c.bent || c.shut || c.spot === 2 || c.p.length !== 4 || area(c.p) < 190)
+          return [c];
+        const [a, , b] = c.p,
+          w = b.x - a.x,
+          h = b.z - a.z,
+          n = Math.ceil(area(c.p) / 170),
+          g = c.g ?? many++,
+          at = (o, l, i) => o + (l * i) / n;
+        return Array.from({ length: n }, (_, i) => ({
+          ...c,
+          ...(w > h
+            ? rect(at(a.x, w, i), at(a.x, w, i + 1), a.z, b.z, c.role)
+            : rect(a.x, b.x, at(a.z, h, i), at(a.z, h, i + 1), c.role)),
+          g,
+        }));
+      });
+      C = onPaper(C);
+      C.forEach(
+        (c, n) =>
+          (c.key =
+            'b' +
+            j +
+            ',' +
+            i +
+            ',' +
+            n +
+            (c.round ? '@' : '') +
+            (c.bent ? '^' : '') +
+            (c.spot ? '!' : '') +
+            (c.spot === 2 ? '*' : '')),
+      );
+      for (const c of C)
+        if (c.spot === 2) {
+          const p = this.out(mid(c.p));
+          spots.set(this.kind + this.seed + c.key, {
+            x: p.x,
+            z: p.z,
+            ux: this.c,
+            uz: this.s,
+            n: hash(this.seed, j, i, 1413),
+          });
+        }
       C.low = this.inside
         ? low.filter(s =>
             C.some(
@@ -164,7 +302,7 @@ class Plan {
     let g = 900;
     const on = (x, y) => this.inside(this.out(V(x, y)));
     return C.flatMap(c => {
-      if (c.role === 'solid' || c.round || c.shut || c.p.length !== 4 || area(c.p) < 44) return [c];
+      if (c.role === 'solid' || c.round || c.bent || c.shut || c.p.length !== 4 || area(c.p) < 44) return [c];
       const [a, , b] = c.p,
         x0 = a.x,
         x1 = b.x,
@@ -279,7 +417,10 @@ class Plan {
           J = +j,
           I = +i,
           L = [this.doors(J, I), this.doors(J, I - 1)];
-        if (!this.K.w) for (let n = I - 3; n <= I + 3; n++) L.push(this.doors(J - 1, n));
+        if (!this.K.w)
+          for (let n = I - 3; n <= I + 3; n++)
+            if (this.X(J - 1, n) < this.X(J, I + 1) && this.X(J - 1, n + 1) > this.X(J, I))
+              L.push(this.doors(J - 1, n));
         for (const d of new Set(L.flat()))
           if (d.what !== 'slot')
             for (const [a, b] of [
@@ -373,8 +514,8 @@ class Plan {
       const c = e.a;
       if (c.shut || c.role === 'nook') continue;
       const got = root(c.key) === 'out';
-      if (c.role === 'open') {
-        if (e.w > 1.4) {
+      if (c.role === 'open' || c.way) {
+        if (e.w > (c.way ? 0.8 : 1.4)) {
           put(e, 0, e.w, 'sky');
           join(c.key, 'out');
         }
@@ -394,24 +535,28 @@ class Plan {
         if (e.w < 1.5 || (e.a.g !== undefined && e.a.g === e.b.g)) continue;
         const q = r(),
           far = root(e.a.key) !== root(e.b.key);
-        if (q < (far ? 0.34 : 0.16)) put(e, 0, e.w, 'sky');
-        else if (q < (far ? 0.74 : 0.34) && e.w > 2.4) {
-          const w = e.w * r.r(0.35, 0.72),
+        if (q < (far ? 0.11 : 0.04)) put(e, 0, e.w, 'sky');
+        else if (q < (far ? 0.47 : 0.15) && e.w > 2.4) {
+          const w = Math.max(1.3, e.w * r.r(0.28, 0.58)),
             s = r.p(0.75) ? (r.p(0.5) ? 0 : e.w - w) : r() * (e.w - w);
           put(e, s, s + w, 'sky');
         } else continue;
         join(e.a.key, e.b.key);
       }
-    for (const e of mix(I)) {
+    const hall = e => (e.a.way || e.b.way ? 0 : 1);
+    for (const e of mix(I).sort((a, b) => hall(a) - hall(b))) {
+      // off the hall, if it touches the hall
       if ((e.w < 1.2 && !e.a.shut && !e.b.shut) || ((e.a.shut || e.b.shut) && e.a.of !== e.b.of)) continue;
       if (root(e.a.key) !== root(e.b.key)) {
         door(e, e.a.role === 'open' && e.b.role === 'open' ? 2.6 : 0.95);
         join(e.a.key, e.b.key);
-      } else if (this.kind === 'home' && r.p(0.06)) {
+      } else if ((this.kind === 'home' || this.kind === 'warren' || this.kind === 'basement') && r.p(0.08)) {
         if (e.w > 2 && r.p(0.4)) put(e, 0.5, e.w - 0.3, 'sky');
         else door(e);
       } else if (
         (this.kind === 'shaft' &&
+          !e.a.way &&
+          !e.b.way &&
           !(e.a.role === 'hall' && e.b.role === 'hall') &&
           r.p(e.a.round || e.b.round ? 0.16 : e.a.role === 'hall' || e.b.role === 'hall' ? 0.5 : 0.06)) ||
         (this.kind === 'office' && r.p(0.09))
@@ -462,12 +607,21 @@ class Plan {
         for (const e of mix(L.filter(e => e.w > 1.3 && !e.a.shut && !e.b.shut)).slice(0, n))
           wide && e.w > 4 && r.p(0.45) ? door(e, Math.min(e.w * 0.7, r.r(2.5, 9))) : door(e);
       },
-      W = this.kind === 'blank' || this.kind === 'classic';
-    if (!this.cut(j, i + 1) && (!this.K.w || r.p(0.35))) next(touching(C, this.block(j, i + 1)), W ? 2 : 1, W);
-    if (!this.K.w)
+      // a way goes on into the next block, as wide as it is
+      on = L => {
+        for (const e of L) if (e.a.way && e.b.way && e.w > 0.8) put(e, 0, e.w, 'sky');
+      },
+      W = this.kind === 'blank' || this.kind === 'classic' || this.kind === 'basement';
+    const beyond = !this.cut(j, i + 1) || !this.K.w ? touching(C, this.block(j, i + 1)) : [];
+    if (!this.cut(j, i + 1) && (!this.K.w || r.p(0.35))) next(beyond, W ? 2 : 1, W);
+    if (!this.K.w) {
+      on(beyond);
+      const T = [];
       for (let n = i - 3; n <= i + 3; n++)
-        if (this.X(j + 1, n) < X1 && this.X(j + 1, n + 1) > X0 && r.p(0.85))
-          next(touching(C, this.block(j + 1, n)), 1, W);
+        if (this.X(j + 1, n) < X1 && this.X(j + 1, n + 1) > X0) T.push(touching(C, this.block(j + 1, n)));
+      T.forEach(on);
+      for (const t of T) if (r.p(0.85)) next(t, 1, W);
+    }
     this.D.set(id, O);
     return O;
   }
@@ -476,13 +630,22 @@ export function planOf(kind, seed) {
   const id = kind + seed;
   let p = blocks.get(id);
   if (!p) {
-    if (blocks.size > 60) blocks.clear();
+    if (blocks.size > 160) blocks.clear();
     blocks.set(id, (p = new Plan(kind, seed)));
   }
   return p;
 }
 
+// the middle of somewhere in particular, if that is what this piece is, and which way it runs
+const spots = new Map();
+export const spotOf = (kind, seed, key) => spots.get(kind + seed + key.split('~')[0]) || null;
+
 // what falls inside one tile
+// is there really somebody on both sides of this way through. One answer for the whole building, and not one for each tile of it
+const soundOf = A => d =>
+  (d.sound ??=
+    [d.a, d.b].every(k => k[0] !== 'b' || A.alive(k, A.inside)) &&
+    A.inside(V((d.p.x + d.q.x) / 2, (d.p.z + d.q.z) / 2)));
 export function planTile(kind, seed, t, inside) {
   const A = planOf(kind, seed);
   A.inside ||= inside;
@@ -492,8 +655,6 @@ export function planTile(kind, seed, t, inside) {
     y0 = Math.min(...L.map(p => p.z)),
     y1 = Math.max(...L.map(p => p.z)),
     P = [],
-    doors = [],
-    low = [],
     K = A.K,
     m = mid(t.p);
   const N = t.p.map((a, n) => {
@@ -525,48 +686,73 @@ export function planTile(kind, seed, t, inside) {
         lie: [A.c, A.s],
       });
   };
-  for (let j = Math.floor(y0 / K.D) - 2; j <= Math.ceil(y1 / K.D) + 1; j++) {
-    const a = A.Y(j),
-      b = A.Y(j + 1);
-    if (b < y0 - K.w * 2 - 0.1 || a > y1 + K.w * 2 + 0.1) continue;
-    if (K.w)
-      for (let i = Math.floor(x0 / K.P); i <= Math.floor(x1 / K.P); i++) {
-        put(A.hall(j, i));
-        doors.push({
-          p: A.out(V(K.P * i, a - A.w(j))),
-          q: A.out(V(K.P * i, a + A.w(j))),
-          a: A.hall(j, i - 1).key,
-          b: A.hall(j, i).key,
-          what: 'sky',
-        });
-      }
-    for (let i = Math.floor(x0 / K.P) - 3; i <= Math.ceil(x1 / K.P) + 1; i++) {
-      if (A.X(j, i + 1) < x0 - 2 || A.X(j, i) > x1 + 2) continue;
-      const w = A.way(j, i);
-      if (w) {
-        put(w);
-        for (const J of [j, j + 1])
-          for (const e of touching([w], A.halls(J, A.X(j, i) - 2, A.X(j, i) + 2))) {
-            const [p, q] = e.at(0, e.w);
-            doors.push({ p: A.out(p), q: A.out(q), a: w.key, b: e.b.key, what: 'sky' });
-          }
-      }
-      const B = A.block(j, i);
-      B.forEach(put);
-      doors.push(...A.doors(j, i));
-      if (!K.w) {
-        doors.push(...A.doors(j, i - 1));
-        for (let n = i - 3; n <= i + 3; n++)
-          if (A.X(j - 1, n) < A.X(j, i + 1) && A.X(j - 1, n + 1) > A.X(j, i)) doors.push(...A.doors(j - 1, n));
-      } else if (!A.cut(j, i)) doors.push(...A.doors(j, i - 1));
-      for (const s of B.low) {
-        const a = A.out(V(s[0], s[1])),
-          b = A.out(V(s[2], s[3]));
-        if (keep(a) && keep(b)) low.push([a.x, a.z, b.x, b.z]);
+  // everything drawn inside a box: the pieces go to put, and the answer is the ways through and the low walls
+  const draw = (x0, x1, y0, y1, put) => {
+    // with somewhere to put the pieces it is only the pieces that are wanted, and otherwise only the ways through
+    const doors = [],
+      low = [];
+    for (let j = Math.floor(y0 / K.D) - 2; j <= Math.ceil(y1 / K.D) + 1; j++) {
+      const a = A.Y(j),
+        b = A.Y(j + 1);
+      if (b < y0 - K.w * 2 - 0.1 || a > y1 + K.w * 2 + 0.1) continue;
+      if (K.w)
+        for (let i = Math.floor(x0 / K.P); i <= Math.floor(x1 / K.P); i++) {
+          put?.(A.hall(j, i));
+          doors.push({
+            p: A.out(V(sq(K.P * i), A.long(j)[0])),
+            q: A.out(V(sq(K.P * i), A.long(j)[1])),
+            a: A.hall(j, i - 1).key,
+            b: A.hall(j, i).key,
+            what: 'sky',
+          });
+        }
+      for (let i = Math.floor(x0 / K.P) - 3; i <= Math.ceil(x1 / K.P) + 1; i++) {
+        if (A.X(j, i + 1) < x0 - 2 || A.X(j, i) > x1 + 2) continue;
+        const w = A.way(j, i);
+        if (w && put) put(w);
+        else if (w) {
+          for (const J of [j, j + 1])
+            for (const e of touching([w], A.halls(J, A.X(j, i) - 2, A.X(j, i) + 2))) {
+              const [p, q] = e.at(0, e.w);
+              doors.push({ p: A.out(p), q: A.out(q), a: w.key, b: e.b.key, what: 'sky' });
+            }
+        }
+        const B = A.block(j, i);
+        if (put) {
+          B.forEach(put);
+          continue;
+        }
+        doors.push(...A.doors(j, i));
+        if (!K.w) {
+          doors.push(...A.doors(j, i - 1));
+          for (let n = i - 3; n <= i + 3; n++)
+            if (A.X(j - 1, n) < A.X(j, i + 1) && A.X(j - 1, n + 1) > A.X(j, i)) doors.push(...A.doors(j - 1, n));
+        } else if (!A.cut(j, i)) doors.push(...A.doors(j, i - 1));
+        for (const s of B.low) {
+          const a = A.out(V(s[0], s[1])),
+            b = A.out(V(s[2], s[3]));
+          low.push([a.x, a.z, b.x, b.z]);
+        }
       }
     }
-  }
-  return { P, doors: [...new Set(doors)], low };
+    return { doors: [...new Set(doors)], low };
+  };
+  draw(x0, x1, y0, y1, put);
+  return {
+    P,
+    // the ways through, for this tile and for the whole rooms it has to look after, which may reach a long way past its own edges
+    reach(L) {
+      const Q = [...t.p, ...L.flatMap(c => c.W)].map(p => A.inn(p));
+      return draw(
+        Math.min(...Q.map(p => p.x)),
+        Math.max(...Q.map(p => p.x)),
+        Math.min(...Q.map(p => p.z)),
+        Math.max(...Q.map(p => p.z)),
+      );
+    },
+    keep,
+    sound: soundOf(A),
+  };
 }
 const NOWAY = { rail: 1, window: 1, edge: 1, slot: 1 }; // you can see across it, or fall off it
 // rooms out of pieces, with exactly the doors they were drawn with
@@ -579,6 +765,7 @@ export function fitDoors(L, doors, k, st) {
         lie: c.lie,
         base: c.base,
         chute: c.chute,
+        whole: c.whole,
         poly: c.p,
         role: c.role,
         area: area(c.p),
@@ -650,7 +837,7 @@ export function fitDoors(L, doors, k, st) {
   for (const d of doors) {
     const a = by.get(d.a),
       b = by.get(d.b);
-    if (!a || !b || a.role === 'solid' || b.role === 'solid') continue;
+    if ((!a && !b) || a?.role === 'solid' || b?.role === 'solid') continue;
     const cut = c => {
         let o = null;
         for (const e of c.edges) {
@@ -667,9 +854,17 @@ export function fitDoors(L, doors, k, st) {
         }
         return o;
       },
-      x = cut(a),
-      y = cut(b);
-    if (!x || !y) continue;
+      x = a && cut(a),
+      y = b && cut(b);
+    if (!x && !y) continue;
+    if (!x || !y) {
+      // the room on the other side is somebody else's to draw
+      const [c, z] = x ? [a, x] : [b, y];
+      if (!d.ok) continue;
+      z[0].opens.push([z[1], z[2], d.what]);
+      if (z[2] - z[1] > 0.5 && !NOWAY[d.what]) c.out = 1;
+      continue;
+    }
     x[0].opens.push([x[1], x[2], d.what]);
     y[0].opens.push([y[1], y[2], d.what]);
     if (x[2] - x[1] > 0.5 && !NOWAY[d.what]) up[root(a.n)] = root(b.n);
@@ -927,24 +1122,7 @@ function blank(x0, x1, y0, y1, r) {
     R(a, b, c, d, 'cell');
   } // a room standing by itself in a much bigger one
   else if (q < 0.62) {
-    const n = Math.max(1, Math.round(W / 8.5) - 1),
-      m = Math.max(1, Math.round(H / 8.5) - 1),
-      s = r.r(0.5, 1);
-    let y = y0;
-    for (let j = 0; j < m; j++) {
-      const c = y0 + (H * (j + 1)) / (m + 1);
-      R(x0, x1, y, c - s);
-      let x = x0;
-      for (let i = 0; i < n; i++) {
-        const p = x0 + (W * (i + 1)) / (n + 1);
-        R(x, p - s, c - s, c + s);
-        R(p - s, p + s, c - s, c + s, 'solid');
-        x = p + s;
-      }
-      R(x, x1, c - s, c + s);
-      y = c + s;
-    }
-    R(x0, x1, y, y1);
+    const m = x0;
   } else if (q < 0.8) {
     const m = x0 + W * r.r(0.3, 0.7);
     R(x0, m, y0, y1);
@@ -957,56 +1135,33 @@ function classic(x0, x1, y0, y1, r) {
   const W = x1 - x0,
     H = y1 - y0,
     o = [],
-    q = r();
+    q = 0.16 + 0.84 * r();
   let g = 0;
   const R = (a, b, c, d, n = g++, role = 'open') => o.push(rect(a, b, c, d, role, role === 'open' ? { g: n } : {}));
-  if (q < 0.16) {
-    const n = Math.max(1, Math.round(W / 9) - 1),
-      m = Math.max(1, Math.round(H / 9) - 1),
-      s = r.r(0.35, 0.8);
-    let y = y0;
-    for (let j = 0; j < m; j++) {
-      const c = y0 + (H * (j + 1)) / (m + 1);
-      R(x0, x1, y, c - s, 0);
-      let x = x0;
-      for (let i = 0; i < n; i++) {
-        const p = x0 + (W * (i + 1)) / (n + 1);
-        R(x, p - s, c - s, c + s, 0);
-        R(p - s, p + s, c - s, c + s, 0, 'solid');
-        x = p + s;
-      }
-      R(x, x1, c - s, c + s, 0);
-      y = c + s;
-    }
-    R(x0, x1, y, y1, 0);
+  if (q < 0.22 && Math.min(W, H) > 13) {
+    // every so often, a room in a room in a room. None of them is in the middle of the next
+    const go = (a, b, c, d, n) => {
+      const t = () => r.r(1.4, 4.2),
+        [e, f, h, k] = [a + t(), b - t(), c + t(), d - t()];
+      if (n > 3 || f - e < 3 || k - h < 3) return R(a, b, c, d, n);
+      R(a, e, c, d, n);
+      R(f, b, c, d, n);
+      R(e, f, c, h, n);
+      R(e, f, k, d, n);
+      go(e, f, h, k, n + 1);
+    };
+    go(x0, x1, y0, y1, 0);
     return o;
-  } // the big ones
-  if (q < 0.25 && Math.min(W, H) > 13) {
-    const t = r.r(1.5, 2.1),
-      a = x0 + W * r.r(0.2, 0.32),
-      b = x1 - W * r.r(0.2, 0.32),
-      c = y0 + H * r.r(0.2, 0.32),
-      d = y1 - H * r.r(0.2, 0.32);
-    R(x0, a, y0, y1, 0);
-    R(b, x1, y0, y1, 0);
-    R(a, b, y0, c, 0);
-    R(a, b, d, y1, 0);
-    R(a, b, c, c + t, 1);
-    R(a, b, d - t, d, 1);
-    R(a, a + t, c + t, d - t, 1);
-    R(b - t, b, c + t, d - t, 1);
-    R(a + t, b - t, c + t, d - t, 2);
-    return o;
-  } // every so often, a room in a room in a room
+  }
   const small = q < 0.55,
-    lim = small ? [9, 26] : [22, 70],
+    lim = small ? [30, 80] : [52, 136],
     go = (a, b, c, d, n) => {
       const w = b - a,
         h = d - c,
         A = w * h,
         side = r.p(0.5);
-      if (A < r.r(...lim) || Math.max(w, h) < (small ? 4.4 : 6.5) || n > 7) {
-        const p = Math.min(w, h) > 3.6 && A > 16 && r.p(0.34);
+      if (A < r.r(...lim) || Math.max(w, h) < (small ? 6.4 : 8.4) || n > 7) {
+        const p = Math.min(w, h) > 3.6 && A > 24 && r.p(0.24);
         if (!p) return R(a, b, c, d);
         const k = g++,
           x = a + w * r.r(0.38, 0.62),
@@ -1164,7 +1319,18 @@ export function carve(D, Z, t, k) {
       return ok(rest) ? o : null;
     };
   for (const c of P) {
-    let L = [{ p: c.p, lie: c.lie, W: c.W || c.p, key: c.key, base: c.base || c.key, role: c.role, chute: c.chute }];
+    let L = [
+      {
+        p: c.p,
+        lie: c.lie,
+        W: c.W || c.p,
+        key: c.key,
+        base: c.base || c.key,
+        role: c.role,
+        chute: c.chute,
+        whole: c.whole,
+      },
+    ];
     for (const z of Z)
       L = L.flatMap(q => {
         const full = cut(q.W, z);
@@ -1190,7 +1356,18 @@ export function carve(D, Z, t, k) {
         });
       });
     if (L.length > 1 || L[0]?.by) pieces.push(L);
-    out.push(...L.map(q => ({ p: q.p, lie: q.lie, W: q.W, role: q.role, key: q.key, base: q.base, chute: q.chute })));
+    out.push(
+      ...L.map(q => ({
+        p: q.p,
+        lie: q.lie,
+        W: q.W,
+        role: q.role,
+        key: q.key,
+        base: q.base,
+        chute: q.chute,
+        whole: q.whole,
+      })),
+    );
     for (const q of L)
       if (q.by) {
         const e = q.by,

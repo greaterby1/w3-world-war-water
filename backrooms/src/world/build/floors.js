@@ -1,7 +1,7 @@
 // One storey: its rooms and the ways between them.
 import { S, LV } from '../../core/size.js';
 import { tilesIn, beside } from '../fold/slice.js';
-import { inside as plan, level, mallFloor, joinMall, rampsBy } from '../fold.js';
+import { claim, inside as plan, level, mallFloor, joinMall, rampsBy } from '../fold.js';
 import { mallsNear } from '../fold/malls.js';
 import { HALF, area, has, keep, memo, mid, nameOf, segsOf, tidy, weld } from './outline.js';
 import { edgesOf } from '../build.js';
@@ -242,6 +242,7 @@ function across(R, s) {
   let q = F.link ? null : F.L.find(q => q !== R && has(q.poly, X, Z));
   if (q) return q;
   if (F.who.t) for (const t of beside(F.who.t)) if (t && (q = under(floor({ t }, F.k), X, Z))) return q;
+  if (F.who.t) for (const t of claim({ x: X, z: Z }, F.k)) if ((q = under(floor({ t }, F.k), X, Z))) return q;
   if (F.k === 0)
     for (const M of mallsNear({ x, z }, 30)) {
       if ((q = under(links(M), X, Z)) && q !== R) return q;
@@ -269,7 +270,7 @@ export const back = (Q, P, s) => {
       b = g(t.b),
       lo = Math.max(0, Math.min(a, b)),
       hi = Math.min(l, Math.max(a, b));
-    if (hi - lo > 0.3)
+    if (hi - lo > (s.what === 'sky' && t.what === 'sky' ? 0.04 : 0.3))
       o.push({ a: { x: s.a.x + ux * lo, z: s.a.z + uz * lo }, b: { x: s.a.x + ux * hi, z: s.a.z + uz * hi } });
   }
   return o;

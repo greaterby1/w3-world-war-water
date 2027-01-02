@@ -240,6 +240,7 @@ export function direct(dt) {
     const fit = R =>
         loaded.has(R.id) &&
         !R.camp &&
+        !R.harbor &&
         R.lev === player.R.lev &&
         R.area > 14 &&
         R.area < 150 &&
@@ -301,7 +302,7 @@ export function direct(dt) {
   }
 }
 export function stalker(R) {
-  if (R.camp) return null;
+  if (R.camp || R.harbor) return null;
   const c = clearSpot(R, R.x, R.z) || R,
     e = new Ent(2, R, c.x, c.z);
   Object.assign(e, { st: 'stalk', nerve: 0, looks: 0 });

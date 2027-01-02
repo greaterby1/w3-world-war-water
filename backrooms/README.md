@@ -40,7 +40,7 @@ The movers wear white. They come through in pairs with cots, a blanket and a lam
 ## The lie of the land
 
 The building is made of big areas, each a couple of minutes to walk straight across: offices, homes, a hotel, a school-like warren, archives, shops, shafts,
-(supermarkets with every lane closed, petrol stations under a ceiling, shuttered shopfronts), blank white rooms, and the yellow rooms, with their half walls and carpeted slopes. The yellow always starts a short walk east of the camp. Some of the homes and hotels are built around a courtyard: lawns, paths and five storeys of windows, all of it indoors.
+(supermarkets with every lane closed, petrol stations under a ceiling, shuttered shopfronts), blank white rooms, and the yellow rooms, with their half walls and carpeted slopes, which go up a storey and down as well as on. There are no railings in the yellow rooms: at the edge of a drop there is a short papered wall, or nothing at all, and you can walk straight off it. A fall of one storey costs about 21 of your 100 health and two about 40, however you came to fall (`src/player/falling.js`). The yellow always starts a short walk east of the camp. Some of the homes and hotels are built around a courtyard: lawns, paths and five storeys of windows, all of it indoors.
 
 ## Wrong places
 
@@ -48,6 +48,10 @@ In some stretches, a dozen rooms or more at a time, the building has lost its pl
 smeared across a room, everything on the ceiling, everything the wrong size, a wall of one sign, or nothing finished. Your job is to find
 them (your map has a pencilled circle or arrow, and so does the camp's screen) and hold R in enough of their rooms to put signs up. Some
 floors in them will not hold you. Step off when it says so, or come out somewhere else.
+
+## Harbors
+
+The opposite of a wrong place: one warm, lit room where nothing starts and the rain does not get in. There is always one within a walk of the camp, and more the further you go; the notebook says roughly where the next one is. Hold R inside to secure it. After that, click the steel door in camp to open the **Harbors** page of the notebook and be sent there, or choose one to start from when you die. It only goes one way: you walk back. Something that is already after you can still follow you in. (`src/world/items/harbor.js` picks the rooms, `src/camp/harbors.js` does the rest. Friends share them.)
 
 ## Playing with friends
 
@@ -125,6 +129,8 @@ three seconds of microphone, recorded only when something hurts you, kept in you
 
 **Money.** The board at camp pays $1 for each room nobody else had handed in, $10 for closing off a wrong place, and $15 for stopping a bad patch of rain. Finished jobs pay everyone in the building; rooms pay whoever brings them in. Money and supplies survive you.
 
+**Points of interest.** The same board pays for pictures of things that should not be here: a creature $8 ($20 for the very big ones, $2 once they have seen it), a wrong place $6, rain indoors $5, a growth, a landmark or a harbor $4, a long drop $3, an old stain $2. Each place pays once. Looking through the camera, it says when it has one. Pictures you have not handed in are worth nothing if you die, though they stay in your notebook (`src/player/interest.js`).
+
 **Fans.** Look at the top of a standing fan and click to turn it on or off. Look at its stand to pick it up. It keeps running while you carry it.
 
 **The camera.** A tape camera, held in both hands. Friends see you holding it, its little screen, the light on it if your flashlight is on, and the red light when it is filming (`src/bodies/camcorder.js`, drawn by `src/render/camcorders.js`). Looking through it puts everything on tape: soft colour, hard edges, lines, grain in the dark and a slip now and then (`uCv` in the last pass). The zoom is a motor, and the picture goes soft until the lens finds its place (`motor` in `src/player/camera.js`). Pictures and films keep all of it.
@@ -173,6 +179,8 @@ Add `?seed=123` to the address for a fixed building (progress is not saved), and
 
 **Set pieces, crawlways and large creatures.** `src/world/scenes.js` gives a few rooms one lit thing worth stopping for (a furnace, a ring of chairs, a laid table, a red beacon) and turns the other lamps down. Narrow openings under the ceiling (`kind: 'slot'`) join some rooms: nothing on two legs can use them. The centipede goes through those and under doorways, and the Reach now counts ordinary large rooms as its own.
 
+**Somewhere in particular.** Most of the building is ordinary. About one block in every seventy metres is a place instead (`special`, `somewhere`): a taller floor of odd shape, with one thing in the middle of it and a light of its own. There is no list of these things. `invent` in `src/world/landmarks.js` makes each one up out of what any building has (walls, doorways, stairs, furniture) and every measure of it is drawn by chance, so there are not two alike. Its lamp is marked `own` and still burns where the power is out. Parts must be plain data, because rooms are posted between threads: no `pad`.
+
 **Doors.** A creature that cannot get at you gives up on the door after 20 seconds, walks away, and will not hear you for another 20. It still sees you if you let it.
 
 ## Vaulting and squeezing
@@ -185,6 +193,12 @@ Friends see all of it (`src/bodies/stunt.js`). When you vault, the whole move is
 
 ## One floor, not pieces of one
 
-The yellow rooms are drawn as a building with a ruler (`classic` in `src/world/plans.js`), like the offices, and no longer cut up tile by tile. A big floor that meets the end of its land is built square, in steps (`square`), and a room that would lose most of itself is not built. Thin posts left between open spans are taken away unless a door needs them. The other pieces of an open floor flicker, dim and stain together (`floorOf`, `lend` in `src/main.js`), and are lit by the same lamps (`gatherLights` in `src/light/bake.js`). A wall stops at its own end, for feet (`slide`) and for light (`runsOn` in `src/light/trace.js`).
+A room belongs to one tile, whole, even when it lies on several (`ownerOf`, `own`, `claim` in `src/world/fold/draft.js`). Before, each tile cut off its own share along a slanted line, which left splinters and posts where the lines met. Only what meets the end of its land, or a hole through the floors, is still cut. Each building is drawn on 60 cm squares (`onPaper` in `src/world/plans.js`), so two walls are in one line or well apart.
+
+Where walls meet is worked out once, in `src/world/build/joints.js`, and every room that touches the junction uses the same answer. An opening ends on two shared points and both rooms build up to them, so there is nothing for a gap, an overlap or a post to come from. A wall shorter than 1.3 m with open floor all round it is not a wall, and is left out (`lone`). Do not adjust a corner from inside one room. `node tools/leaks-aimed.mjs 21 jamb` shoots at the edges of openings and counts what gets through; `node tools/posts.mjs 21` counts bits of wall standing by themselves; `node tools/order.mjs 21` checks that the rooms do not depend on the order they are asked for.
+
+Walls may bend (`bend`, `rotunda` in `src/world/layouts.js`): a hallway that curves from one side of a block to the other, and round rooms, some with a passage round them. They are made of short straight pieces, joined like any other wall. All of them in one place are as wide as each other (`WIDTH`).
+
+The yellow rooms are drawn as a building with a ruler (`classic` in `src/world/plans.js`), like the offices, and no longer cut up tile by tile. A big floor that meets the end of its land is built square, in steps (`square`), and a room that would lose most of itself is not built. A post left between open spans is taken away unless it holds up the head of a doorway. The other pieces of an open floor flicker, dim and stain together (`floorOf`, `lend` in `src/main.js`), and are lit by the same lamps (`gatherLights` in `src/light/bake.js`). A wall stops at its own end, for feet (`slide`) and for light (`runsOn` in `src/light/trace.js`).
 
 A wall only pushes along its own length, never along the line it would make if it went on. After every step `slide` checks you are still inside the room it thinks you are in (`without`): if not, either you are in the next one or the step did not happen. Furniture just over an open join is felt from both sides. Two pieces of one thing that end at the same place are each made a hair bigger than the last (`part` in `src/light/bake.js`), or they fight over who is seen.

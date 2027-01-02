@@ -60,13 +60,13 @@ Object.assign(netPlug, {
   flood,
   shut,
   inside,
-  v: 22,
+  v: 26,
   crew: () => crew2,
   onBoard: () => mapBoard(MAP),
   pin: (l, f, q) => {
     pin(l, f);
     if (f) {
-      heard1(`${q.name} added ${rooms(l.length)} to the map.`);
+      heard1(l[0][1] === 'harbor' ? `${q.name} secured a harbor.` : `${q.name} added ${rooms(l.length)} to the map.`);
     }
   },
   arm: e => {

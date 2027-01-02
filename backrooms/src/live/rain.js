@@ -6,8 +6,9 @@ import * as sound from '../sound/audio.js';
 import { game } from '../app/state.js';
 import { clamp, save, world } from '../app/save.js';
 import { camera, mk, renderer, scene, uniforms } from '../render/renderer.js';
-import { bodies, doors, leaks, loaded, ents, vis, player } from './here.js';
+import { bodies, doors, here, leaks, loaded, ents, vis, player } from './here.js';
 import { hear } from './distances.js';
+import { reached } from './joins.js';
 import { slide } from './collision.js';
 import { inView } from '../render/visibility.js';
 import { Ent } from '../creatures/ent.js';
@@ -20,7 +21,7 @@ import { cents } from '../core/math.js';
 
 const wetT = new Map();
 /* how long each rain that was already here has left */ export function openLeak(R, far, long) {
-  if (R.camp) return;
+  if (R.camp || R.harbor) return;
   note('leak');
   const w0 = leaks.get(R.id);
   if (w0?.m) {
@@ -149,20 +150,24 @@ export function gather(R) {
   return n;
 } // the rain comes first. What stands up out of the pool is made of it
 // what has soaked into one floor goes on across the join into the next: the room beside it is told where it is
-export const floorOf = R =>
-  (R.floorIds ||= (() => {
-    const S = new Set([R]);
-    for (const Q of S) {
-      if (S.size > 14) break;
-      for (const o of Q.opens)
-        if (o.full && o.pass && !o.stair && o.hw > 0.7) {
-          const N = world.other(Q, o);
-          if (N && !N.air) S.add(N);
-        }
-    }
-    S.delete(R);
-    return [...S].map(N => N.id);
-  })()); // the other pieces of the same open floor
+export function floorOf(R) {
+  if (R.floorIds) return R.floorIds;
+  const S = new Set([R]);
+  let all = true;
+  for (const Q of S) {
+    if (S.size > 14) break;
+    for (const o of Q.opens)
+      if (o.full && o.pass && !o.stair && o.hw > 0.7) {
+        const N = world.beside(Q, o);
+        if (N && !N.air) S.add(N);
+        else if (!N) all = false;
+      }
+  }
+  S.delete(R);
+  const L = [...S].map(N => N.id);
+  if (all) R.floorIds = L; // not worth remembering while some of it is still to come
+  return L;
+} // the other pieces of the same open floor
 // ---- everybody has the same rain. Each game says now and then what is falling where, and for how much longer
 const dried = new Map(); // the ones that are over, so that nobody starts them again
 export const rainNews = () =>
@@ -187,7 +192,7 @@ export function rainTold(d, roomOf, num) {
       t = num(a[4], 0, 9999),
       life = num(a[5], 0, 9999),
       pud = num(a[6], 0, 6);
-    if (!R || R.camp || !loaded.has(R.id) || (k && dried.has(k))) continue;
+    if (!R || R.camp || R.harbor || !loaded.has(R.id) || (k && dried.has(k))) continue;
     let l = leaks.get(R.id);
     if (over) {
       // it has been stopped there, so it stops here
@@ -212,21 +217,17 @@ export function rainTold(d, roomOf, num) {
     }
   }
 }
-const lent = new Map();
+const lent = new Map(),
+  second = new Set();
 function lend(l, id, L) {
-  if (!l.nb || l.nbAt !== loaded.size) {
-    l.nbAt = loaded.size;
-    const far = Math.max(l.pud, l.r * 2.3, 1) + 1.4,
-      S = new Set([l.R]);
-    for (let n = 0; n < 2; n++)
-      for (const Q of [...S])
-        for (const o of Q.opens)
-          if (o.pass && !o.leaf && !o.stair && Math.hypot(o.x - l.x, o.z - l.z) < far + o.hw) {
-            const N = loaded.has(o.a === Q.id ? o.b : o.a) && world.other(Q, o);
-            if (N && !N.air && !N.fp && !N.camp && Math.abs(N.lo - l.R.lo) < 0.1) S.add(N);
-          }
-    S.delete(l.R);
-    l.nb = [...S].map(N => N.id);
+  if (!l.nb || l.nbAt !== here.turn) {
+    l.nbAt = here.turn;
+    const near = (full, far) =>
+      reached(l.R, l.x, l.z, far, full)
+        .filter(N => !N.air && Math.abs(N.lo - l.R.lo) < 0.1)
+        .map(N => N.id);
+    l.nb = near(1, Math.max(l.pud, l.r * 2.3, 1) + 1.9); // where there is no wall between: all of it
+    l.nd = near(0, Math.max(l.pud, l.r * 2.3, 1) + 1.9); // and through a door, what is on the floor
     l.nf = new Set(floorOf(l.R));
   }
   for (const n of l.nb) {
@@ -237,9 +238,18 @@ function lend(l, id, L) {
     M.u.uLk.value.copy(L.u.uLk.value);
     M.u.uPud.value = l.pud;
   }
+  // somewhere that has one of its own, or somebody else's, can still have the edge of this one on its floor
+  for (const n of l.nd) {
+    const M = loaded.get(n);
+    if (!M || lent.get(n) === id || l.pud <= M.u.uP2.value.z) continue;
+    M.u.uP2.value.set(l.x, l.z, l.pud);
+    second.add(n);
+  }
 }
 export function tickLeaks(dt) {
   warmRain();
+  for (const n of second) loaded.get(n)?.u.uP2.value.set(0, 0, 0);
+  second.clear();
   for (const [n, id] of lent)
     if (!leaks.has(id) || leaks.has(n) || !loaded.has(n)) {
       lent.delete(n);

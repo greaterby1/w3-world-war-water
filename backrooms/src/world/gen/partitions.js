@@ -287,12 +287,11 @@ export function partitions(R, r, keep, H) {
       mx = R.wid * 0.62;
     const L = r.r(1.1, Math.max(1.3, Math.min(kind === 'beam' ? 7 : 5.2, mx))),
       a = Math.atan2(e.nx, e.nz) - Math.PI / 2,
-      s = r.r(0.9, Math.max(0.91, e.len - 0.9)),
-      sk = r.p(0.12) ? r.r(-0.4, 0.4) : 0;
+      s = r.r(0.9, Math.max(0.91, e.len - 0.9));
     let k;
     if (att)
       k = rect(e.ax + e.ux * s + e.nx * (L / 2 - 0.01), e.az + e.uz * s + e.nz * (L / 2 - 0.01), a, L / 2, th / 2);
-    else k = rect(r.r(R.x0, R.x1), r.r(R.z0, R.z1), a + (r.p(0.5) ? Math.PI / 2 : 0) + sk, L / 2, th / 2);
+    else k = rect(r.r(R.x0, R.x1), r.r(R.z0, R.z1), a + (r.p(0.5) ? Math.PI / 2 : 0), L / 2, th / 2);
     if (kind === 'beam') {
       if (R.h < 2.6 || !fits(k, 1, 1)) continue;
       const [, hi, ct, cb] = span(k);
@@ -326,8 +325,8 @@ export function partitions(R, r, keep, H) {
     }
     if (!joined([k, ...ex])) continue;
     if (kind === 'full') put(k, [slab(k, y0, ct + 0.01)]);
-    else if (kind === 'window' && L > 1.7 && cb > hi + 2.2) {
-      const p = r.r(0.22, 0.5);
+    else if (kind === 'window' && L > 2.1 && cb > hi + 2.2) {
+      const p = r.r(0.45, 0.7);
       put(k, [
         slab(k, y0, hh),
         slab(k, cb - r.r(0.3, 0.5), ct + 0.01, 0, L - p * 2),

@@ -57,7 +57,6 @@ export const hop = () => {
     !player.air &&
     !gate.go &&
     player.crouch < 0.5 &&
-    !(player.vy > 0) &&
     player.y - top(player.R, player.x, player.z, 0.06, player.y, 0.47) < 0.06
   ) {
     player.air = 1;

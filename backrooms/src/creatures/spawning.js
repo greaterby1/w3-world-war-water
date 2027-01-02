@@ -46,6 +46,7 @@ export function spawn() {
     if (!net.mine(R)) continue;
     if (
       R.way ||
+      R.harbor ||
       (!R.leak &&
         save.job?.rid !== R.id &&
         !rng(R.rs + 923).p(R.area / 60)) /* by the floor, not by the door: small rooms are not each owed something */ ||

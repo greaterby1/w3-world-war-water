@@ -246,7 +246,7 @@ export function unstick() {
   }
   if (!to)
     for (const o of d) {
-      const N = world.other(R, o);
+      const N = world.beside(R, o);
       if (N && !N.leak && !(leaks.get(N.id)?.a > 0.05)) {
         const c = clearSpot(N, o.x, o.z, 9) || clearSpot(N, N.x, N.z, 20);
         if (c) {

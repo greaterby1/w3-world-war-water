@@ -13,7 +13,10 @@ import { risen, turnedIn } from '../creatures/turned.js';
 import { centi, mass, reachOne, net } from '../app/kit.js';
 import { due } from '../director/due.js';
 import { note } from '../app/log.js';
-import { arrive } from '../camp/arrival.js';
+import { arrive, gone } from '../camp/arrival.js';
+import { berth, land } from '../camp/harbors.js';
+import { say } from '../ui/say.js';
+import { loseShots } from './interest.js';
 import { MAP } from '../ui/papers.js';
 import { lower } from './inhand.js';
 
@@ -45,6 +48,7 @@ export function die(how) {
   if (!player.alive) return;
   player.alive = false;
   game.lostN = mapLose(MAP);
+  game.lostP = loseShots();
   game.lostBy = save.n;
   game.dying = 0.001;
   player.spewed = how === 'spewed' || how === 'rain' ? 1 : 0;
@@ -102,7 +106,12 @@ export function next() {
       r = world.at(player.x + Math.cos(a) * d, player.z + Math.sin(a) * d);
     if (r && r.area > 12 && !r.nest && !r.fluid && !r.leak && r.mode !== 'off' && r.h > 2) R = r;
   }
-  arrive();
+  if (!land(berth())) arrive();
+  else
+    setTimeout(() => {
+      const s = gone();
+      if (s) say(s, 5600);
+    }, 4200);
   player.sy = player.y;
   player.vy = 0;
   due.stalk = 260;

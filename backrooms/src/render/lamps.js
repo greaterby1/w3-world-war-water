@@ -33,6 +33,7 @@ export function haunt(dt) {
     big = reachOne.light();
   if (big) src.push(big);
   for (const L of loaded.values()) {
+    if (!src.length && !L.fk) continue;
     const R = L.R,
       n = L.u.uNL.value;
     if (!n) continue;

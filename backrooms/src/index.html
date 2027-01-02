@@ -721,6 +721,14 @@
         top: 16px;
         font-variant-numeric: tabular-nums;
       }
+      #vfp {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 44px;
+        text-align: center;
+        color: #fff;
+      }
       .rec #vft {
         color: #ff4a3c;
       }
@@ -926,6 +934,24 @@
         text-decoration: underline;
         text-underline-offset: 3px;
       }
+      #book .row {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 4px 18px;
+        margin: 0;
+        padding: 9px 0;
+        color: #26262b;
+        max-width: none;
+        border-bottom: 1px solid rgba(38, 38, 43, 0.2);
+        font-size: 16px;
+      }
+      #book .row b {
+        font-weight: 400;
+      }
+      #book .row + small {
+        margin-top: 14px;
+      }
       #book .strip {
         display: flex;
         flex-wrap: wrap;
@@ -1117,7 +1143,7 @@
         <span>Stuck?</span><button id="free">Get unstuck</button><button id="end">Give up</button
         ><span
           >Giving up sends the next pioneer in from the camp. You keep your notebook, and whatever is already on the
-          board at camp. Any map you have not handed in is lost.</span
+          board at camp. Any map or pictures you have not handed in are lost.</span
         >
       </div>
       <div class="set"><button id="ear"></button><span id="ears" role="status"></span></div>
@@ -1162,7 +1188,7 @@
     <div id="hint" class="hud"><kbd id="hintk">Click</kbd> <span id="hintt"></span></div>
     <div id="vf" class="hud">
       <i></i><i></i><i></i><i></i><b id="vfa"></b><span id="vfc"></span><em id="vfe"></em
-      ><s id="vfw"><u id="vfb"></u></s><span id="vft"></span><span id="vfx"></span
+      ><s id="vfw"><u id="vfb"></u></s><span id="vfp"></span><span id="vft"></span><span id="vfx"></span
       ><span id="vfk" class="keys"
         ><b>Click</b> picture &nbsp; <b>Right-click</b> <span class="a">film</span><span class="b">stop</span> &nbsp;
         <b>Scroll</b> zoom</span

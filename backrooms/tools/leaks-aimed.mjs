@@ -1,6 +1,6 @@
-import { setSeed, rng } from './rng.js';
-import { World, floorY, ceilY } from './gen.js';
-import { buildRoom, layout } from './bake.js';
+import { setSeed, rng } from '../src/core/rng.js';
+import { World, floorY, ceilY } from '../src/world/gen.js';
+import { buildRoom, layout } from '../src/light/bake.js';
 const MODE = process.argv[3];
 const seed = +process.argv[2];
 setSeed(seed);
@@ -306,7 +306,7 @@ out: for (const [i, j, k] of [
                   ox = e.ax + e.ux * m + e.nx * d0,
                   oz = e.az + e.uz * m + e.nz * d0;
                 if (!R.edges.every(q => (ox - q.ax) * q.nx + (oz - q.az) * q.nz > 0.1)) continue;
-                const o = [ox, floorY(R, ox, oz) + 1.6, oz];
+                const o = [ox, Math.min(floorY(R, ox, oz) + 1.6, ceilY(R, ox, oz) - 0.15), oz];
                 for (let n = 0; n < 7; n++)
                   for (const y of [0.4, 1.3, 1.95]) {
                     const back = n < 4 ? -0.02 - n * 0.055 : 0,

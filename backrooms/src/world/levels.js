@@ -8,7 +8,7 @@ const RISE = 0.17,
   TREAD = 0.3,
   HEAD = 2.02;
 const HOW = {
-  classic: [0.34, 0.5],
+  classic: [0.5, 0.5],
   office: [0.34, 0.45],
   hotel: [0.6, 0.7],
   blank: [0.4, 0.55],

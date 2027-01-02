@@ -219,12 +219,8 @@ export const within = (p, x, z, m = 0) => {
   }
   return true;
 };
+const LOOSE = 0.12; // where two open sides meet there is nothing at the corner to hit
 export const hit = { R: null, t: 0, x: 0, y: 0, z: 0, s: 0, e: 0 }; // s: 0 floor 1 ceiling 2 wall 3 prop 4 void
-// where a splinter of wall was taken away: on into whichever room comes next, if one does
-export const freeAt = (R, x, z, m = 0) => {
-  if (R.free) for (const g of R.free) if ((x - g.x) ** 2 + (z - g.z) ** 2 < (g.r + m) ** 2) return g;
-  return null;
-};
 // a wall that carries on in the same line as an open side. It is a little thicker than nothing, so past its end it must not be there at all
 const runsOn = (R, e) =>
   (e.on = R.edges.some(
@@ -237,35 +233,6 @@ const runsOn = (R, e) =>
         Math.hypot(e.ax - q.ax - q.ux * q.len, e.az - q.az - q.uz * q.len),
       ) < 0.35,
   ));
-let slipT = 0;
-function slip(W, R, ox, oy, oz, dx, dy, dz, t) {
-  const g = freeAt(R, ox + dx * t, oz + dz * t),
-    y = oy + dy * t;
-  if (!g || y > g.y1 || y < R.lo - 0.2) return null;
-  let B = null,
-    bt = t + 1.1;
-  for (const id of g.L) {
-    const N = W.room(id);
-    if (!N) continue;
-    let a = t + 1e-4,
-      b = 1e9;
-    for (const e of N.edges) {
-      const dn = dx * e.nx + dz * e.nz,
-        d = (ox - e.ax) * e.nx + (oz - e.az) * e.nz;
-      if (dn > 1e-7) a = Math.max(a, -d / dn);
-      else if (dn < -1e-7) b = Math.min(b, -d / dn);
-      else if (d < 0) {
-        b = -1;
-        break;
-      }
-    }
-    if (b - a < 0.002 || a >= bt || !freeAt(R, ox + dx * a, oz + dz * a, 0.1)) continue;
-    bt = a;
-    B = N;
-  }
-  slipT = bt + 1e-4;
-  return B;
-}
 export function trace(W, R, ox, oy, oz, dx, dy, dz, maxT, doors) {
   let t0 = 0;
   for (let hop = 0; hop < 14; hop++) {
@@ -421,45 +388,22 @@ export function trace(W, R, ox, oy, oz, dx, dy, dz, maxT, doors) {
       s = (hit.x - e.ax) * e.ux + (hit.z - e.az) * e.uz;
     let thru = null;
     for (const k of e.opens)
-      if (s > k.s0 && s < k.s1 && hit.y > k.o.y0 && hit.y < k.o.y1) {
+      if (s > k.s0 - (k.j0 ? 0 : LOOSE) && s < k.s1 + (k.j1 ? 0 : LOOSE) && hit.y > k.o.y0 && hit.y < k.o.y1) {
         thru = k;
         break;
       }
-    if (!thru && R.free) {
-      const N = slip(W, R, ox, oy, oz, dx, dy, dz, best);
-      if (N) {
-        if (slipT >= maxT) {
-          hit.t = maxT;
-          hit.s = 4;
-          return false;
-        }
-        R = N;
-        t0 = slipT;
-        continue;
-      }
-    }
     if (!thru || (doors ? doors(thru.o) : thru.o.leaf && thru.o.ajar === 0)) return true;
     const dn = -(dx * e.nx + dz * e.nz),
-      t2 = best + (2 * (e.t ?? T)) / Math.max(dn, 0.02),
+      t2 = best + ((e.t ?? T) + (thru.d ?? T)) / Math.max(dn, 0.02),
       s2 = s + (dx * e.ux + dz * e.uz) * (t2 - best),
       y2 = oy + dy * t2;
     if (
-      s2 < thru.s0 ||
-      s2 > thru.s1 ||
+      (s2 < thru.s0 && thru.j0) ||
+      (s2 > thru.s1 && thru.j1) ||
       y2 < Math.max(thru.o.y0, thru.o.pass ? thru.o.yf - 0.1 : -1e9) ||
       y2 > thru.o.y1
-    ) {
-      const N = R.free && slip(W, R, ox, oy, oz, dx, dy, dz, best);
-      if (!N) return true;
-      if (slipT >= maxT) {
-        hit.t = maxT;
-        hit.s = 4;
-        return false;
-      }
-      R = N;
-      t0 = slipT;
-      continue;
-    }
+    )
+      return true;
     const N = W.other(R, thru.o);
     if (!N) return true;
     R = N;

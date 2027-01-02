@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { rng } from '../core/rng.js';
 import { SIGNS, NEON, CREW, SHOP, NAMES } from '../world/props.js';
 import { game } from '../app/state.js';
-import { clamp, save } from '../app/save.js';
+import { clamp, query, save } from '../app/save.js';
 
 // ---- renderer
 export const renderer = new THREE.WebGLRenderer({
@@ -13,6 +13,8 @@ export const renderer = new THREE.WebGLRenderer({
   stencil: false,
 });
 renderer.autoClear = false;
+/* asking after every one whether it went well makes the whole game wait for the answer */ renderer.debug.checkShaderErrors =
+  query.has('debug');
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
 renderer.toneMapping = THREE.NoToneMapping;
 document.body.prepend(renderer.domElement);
@@ -35,6 +37,7 @@ export const uniforms = {
   uSh: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) },
   uT: { value: 0 },
   uDk: { value: 0 },
+  uHz: { value: new THREE.Vector3() },
   uNoise: { value: null },
   uSign: { value: null },
   uQp: { value: Array.from({ length: 3 }, () => new THREE.Vector4()) },
@@ -74,7 +77,7 @@ export const uniforms = {
   t.magFilter = THREE.LinearFilter;
   t.minFilter = THREE.LinearMipmapLinearFilter;
   t.generateMipmaps = true;
-  t.anisotropy = 2;
+  t.anisotropy = 1;
   t.needsUpdate = true;
   uniforms.uNoise.value = t;
 }

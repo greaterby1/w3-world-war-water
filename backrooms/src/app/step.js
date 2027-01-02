@@ -2,6 +2,7 @@
 import { mapNew } from '../ui/map.js';
 import { NAMES as THING } from '../player/carry.js';
 import * as THREE from 'three';
+import { inside } from '../world/gen/measure.js';
 import { trace } from '../light/trace.js';
 import * as sound from '../sound/audio.js';
 import { game } from './state.js';
@@ -10,15 +11,17 @@ import { camera, renderer, scene, uniforms } from '../render/renderer.js';
 import { castTorch, mFin, meter, present, size, stare, viewfinder } from '../render/frame.js';
 import { ahead, feed, flip, nB, nextBody, pool, redo, unload, warmQ } from '../live/streaming.js';
 import { bodies, doors, loaded, pending, ents, torch, vis, player } from '../live/here.js';
+import { grow } from '../live/joins.js';
 import { DR, flood, seen } from '../live/distances.js';
 import { ambAt, haunt } from '../render/lamps.js';
-import { far, look, want } from '../render/visibility.js';
+import { far, look, lookAhead, soon, want } from '../render/visibility.js';
 import { tickTorch } from '../creatures/senses.js';
 import { moteM, tickEyes } from '../render/eyes.js';
 import { pace1 } from '../creatures/pathing.js';
 import { spawn } from '../creatures/spawning.js';
 import { daze, deaf, shock } from '../creatures/screamer.js';
 import { kc, V, nz } from '../player/view.js';
+import { eyes, gait } from '../player/gait.js';
 import { RAIN, PERSON, TURNED, SCREAMER } from '../creatures/kinds.js';
 import { hole } from '../player/hiding.js';
 import { hire } from '../people/staff.js';
@@ -39,6 +42,8 @@ import { say } from '../ui/say.js';
 import { lab } from '../camp/laboratory.js';
 import { movers } from '../camp/settling.js';
 import { bookOn } from '../ui/notebook.js';
+import { pictures, unsold } from '../player/interest.js';
+import { atPortal } from '../camp/harbors.js';
 import { showCams } from '../render/camcorders.js';
 import { afterFrame, tickCam } from '../player/camera.js';
 import { tags } from '../net/session.js';
@@ -52,6 +57,9 @@ import { beat } from './crash-card.js';
 import { meterOn, mstat } from '../game.js';
 import { seenF, seenM, seenS, tune } from '../render/tuning.js';
 import { jobs, chalk } from './systems.js';
+
+// How many rooms to keep. Each is about a fifth of a megabyte, and throwing one away that you are about to look at again costs far more
+const KEEP = TOUCH || navigator.deviceMemory <= 4 ? 130 : 240;
 
 // Twice a second: distances, who keeps the camp, what is near enough to matter.
 function halfSecond(go1, dt) {
@@ -96,12 +104,19 @@ function halfSecond(go1, dt) {
       unseen();
     }
     for (const [id, L] of loaded)
-      if (!game.paths.has(id) && !vis.has(id) && Math.hypot(L.R.x - player.x, L.R.z - player.z) > 58) unload(id);
-    if (loaded.size > 90)
+      if (
+        loaded.size > KEEP * 0.5 &&
+        !game.paths.has(id) &&
+        !vis.has(id) &&
+        !soon.has(id) &&
+        Math.hypot(L.R.x - player.x, L.R.z - player.z) > 58
+      )
+        unload(id);
+    if (loaded.size > KEEP)
       for (const [id] of [...loaded]
-        .filter(([id]) => !vis.has(id) && !redo.has(id) && (game.paths.get(id)?.d ?? 99) > 26)
+        .filter(([id]) => !vis.has(id) && !soon.has(id) && !redo.has(id) && (game.paths.get(id)?.d ?? 99) > 26)
         .sort((a, b) => (game.paths.get(b[0])?.d ?? 99) - (game.paths.get(a[0])?.d ?? 99))
-        .slice(0, loaded.size - 80))
+        .slice(0, loaded.size - KEEP + 12))
         unload(id);
     for (const [id, d] of doors)
       if (!loaded.has(d.o.a) && !loaded.has(d.o.b) && Math.hypot(d.o.x - player.x, d.o.z - player.z) > 60) {
@@ -120,14 +135,13 @@ function halfSecond(go1, dt) {
 
 // Where your eyes are this frame: breathing, steps, stumbling, being held.
 function placeEyes(dt) {
+  gait(dt);
   const T = uniforms.uT.value,
-    ph = ((player.bob || 0) + (player.foot ? 1 : 0)) * Math.PI,
-    am = Math.min(1, (player.lean || 0) / 2) * save.sway,
-    bob = (1 - Math.cos(ph * 2)) * 0.009 * am,
-    br = Math.sin(T * 1.25) * 0.003 * save.sway,
+    sin = Math.sin(V.yaw),
+    cos = Math.cos(V.yaw),
     sh = player.grab ? 0.004 + kc.jolt * 0.05 : player.hurt * 0.007,
-    R0 = Math.cos(V.yaw) * Math.sin(ph) * 0.006 * am,
-    R1 = -Math.sin(V.yaw) * Math.sin(ph) * 0.006 * am;
+    R0 = cos * eyes.side - sin * eyes.on,
+    R1 = -sin * eyes.side - cos * eyes.on;
   {
     const k = Math.exp(-dt * 7);
     player.ox = (player.ox || 0) * k;
@@ -139,15 +153,14 @@ function placeEyes(dt) {
       player.eye -
       (player.dip || 0) -
       (player.sink || 0) ** 1.5 * 1.35 +
-      bob +
-      br / viewfinder.z +
+      eyes.up +
       nz(T * 1.6, 0) * sh,
     player.z + player.oz + R1,
   );
   camera.rotation.set(
-    V.pitch + nz(T * 1.6, 2) * sh,
-    V.yaw + nz(T * 1.6, 5) * sh,
-    Math.sin(ph) * 0.0014 * am + player.hurt * Math.sin(T * 2) * 0.02 + (player.roll || 0),
+    V.pitch + eyes.pitch + nz(T * 1.6, 2) * sh,
+    V.yaw + eyes.yaw + nz(T * 1.6, 5) * sh,
+    eyes.roll + player.hurt * Math.sin(T * 2) * 0.02 + (player.roll || 0),
   );
   if (player.lift !== reachOne.self && player.roll) {
     player.roll *= Math.exp(-dt * (player.alive ? 2.5 : 0));
@@ -222,6 +235,15 @@ function chooseRooms() {
           .sort((a, b) => a[0] - b[0])
           .map(q => q[1])
           .slice(0, 14),
+        ...(loaded.size < KEEP ? [...soon.keys()] : [])
+          .filter(i => !loaded.has(i) && !pending.has(i) && world.of(i))
+          .map(i => {
+            const R = world.of(i);
+            return [Math.hypot(R.x - player.x, R.z - player.z) - Math.sqrt(R.area) * 0.5, i];
+          })
+          .sort((a, b) => a[0] - b[0])
+          .map(q => q[1])
+          .slice(0, 8),
         ...pr,
         ...(player.R.lab ? lab.ids.filter(i => !loaded.has(i) && !pending.has(i)) : []),
         ...[...redo.keys()].filter(i => loaded.has(i) && !vis.has(i) && !pending.has(i)),
@@ -260,7 +282,8 @@ function flickerLamps(dt) {
       L.gain += (f - L.gain) * Math.min(1, dt * 26);
     }
     L.u.uGain.value = L.gain * (L.dim ?? 1) * (L.low ?? 1);
-    if (L.R.fluid) L.u.uFlA.value = 1 + Math.min(0.6, (uniforms.uT.value - L.born) * 0.004);
+    if (L.u.uIn.value < 1) L.u.uIn.value = game.wait ? 1 : Math.min(1, L.u.uIn.value + dt * 2.2);
+    if (L.grows.length) grow(L);
   }
 }
 
@@ -302,6 +325,13 @@ function showBodies(dt) {
   }
 }
 
+// Which of its two rooms a door stands in just now. Only ever one of the two, so nothing else of the building has to be put up to find out
+function sideOf(o, x, z) {
+  const A = world.of(o.a),
+    b = o.b || o.nb,
+    B = b && world.of(b);
+  return B && inside(B, x, z, 0) ? B : A || B;
+}
 // The nearest bodies' shadows, and the doors.
 function showShadows(dt) {
   const sh4 = ents
@@ -326,8 +356,8 @@ function showShadows(dt) {
         const c = d.m.position,
           x = c.x + Math.cos(d.m.rotation.y) * 0.5,
           z = c.z - Math.sin(d.m.rotation.y) * 0.5,
-          R = world.at(x, z, c.y + 0.3) || world.room(d.o.a) || player.R;
-        if (loaded.has(R.id)) {
+          R = sideOf(d.o, x, z);
+        if (R && loaded.has(R.id)) {
           ambAt(R, x, c.y + 1.1, z, d.m.material.uniforms.uAmb.value, d.lit ? 0.5 : 1);
           d.lit = 1;
         }
@@ -447,8 +477,10 @@ function showHints(go1) {
           ? shop.tag(sg)
           : bd
             ? mapNew(MAP)
-              ? `Hand in ${rooms(mapNew(MAP))}`
-              : 'Map, up to date'
+              ? `Hand in ${rooms(mapNew(MAP))}${unsold() ? ' and ' + pictures(unsold()) : ''}`
+              : unsold()
+                ? `Hand in ${pictures(unsold())}`
+                : 'Map, up to date'
             : sw
               ? sw.big
                 ? 'Breaker'
@@ -471,11 +503,13 @@ function showHints(go1) {
                         ? shop.wedged(aimed().o.id)
                           ? 'Wedged'
                           : 'Blocked'
-                        : viewfinder.up
-                          ? 'Kick the door'
-                          : save.kicked
-                            ? 'Door'
-                            : 'Door. E kicks it';
+                        : atPortal()
+                          ? 'Go to a harbor'
+                          : viewfinder.up
+                            ? 'Kick the door'
+                            : save.kicked
+                              ? 'Door'
+                              : 'Door. E kicks it';
     const foe = !TOUCH && !player.grab && !player.hid && !carry.small && go1 && !bookOn && !mapOn && fight.front(),
       kk = foe || fight.grip || viewfinder.up ? 'E' : 'Click';
     if ($('hintk').textContent !== kk) $('hintk').textContent = kk;
@@ -492,15 +526,34 @@ function showHints(go1) {
   }
 }
 
+// The haze at the end of a long view: one colour for all of it, from where you stand. It follows slowly, so no doorway changes it all at once
+const hazeK = new THREE.Color();
+const hazeC = new THREE.Vector3();
+function haze(dt) {
+  const L = loaded.get(player.R.id),
+    h = uniforms.uHz.value;
+  if (!L) return;
+  const c = L.u.uLc.value,
+    k = (L.avg * L.u.uGain.value * 0.12) / Math.max(c.y, 0.01);
+  hazeC.set(c.x * k, c.y * k, c.z * k);
+  if (!Number.isFinite(hazeC.x + hazeC.y + hazeC.z)) return;
+  h.lerp(hazeC, game.wait ? 1 : 1 - Math.exp(-dt * 1.6));
+}
 // Draws the world into the picture that the finishing passes work on.
 function drawRooms() {
   moteM.visible = torch.k > 0.02 && uniforms.uFg.value >= 0;
   moteM.material.uniforms.uPx.value = game.rt.height * viewfinder.z;
   renderer.setRenderTarget(game.rt);
-  renderer.setClearColor(0, 1);
+  /* where a room is not ready yet there is haze, not a black hole */ renderer.setClearColor(
+    hazeK.setRGB(uniforms.uHz.value.x, uniforms.uHz.value.y, uniforms.uHz.value.z),
+    1,
+  );
   renderer.clear();
   renderer.render(scene, camera);
 }
+
+// how closely the picture follows your hand. A finger on glass jumps about more than a mouse does
+const KEEN = TOUCH ? 40 : 75;
 
 export function step(ms) {
   if (game.begun && !game.playing && game.slept !== !net.n) sound.suspend((game.slept = !net.n));
@@ -555,9 +608,9 @@ export function step(ms) {
   if (game.wait || (!player.alive && !game.dying)) {
     V.yaw = player.yaw;
     V.pitch = player.pitch;
-    V.r = 40;
+    V.r = KEEN;
   } else {
-    V.r = Math.min(40, V.r + dt * (V.r < 12 ? 9 : 60));
+    V.r = Math.min(KEEN, V.r + dt * (V.r < 12 ? 9 : 90));
     const k = 1 - Math.exp(-dt * V.r);
     V.yaw += wrap(player.yaw - V.yaw) * k;
     V.pitch += (player.pitch - V.pitch) * k;
@@ -567,6 +620,7 @@ export function step(ms) {
   tickTorch(dt);
   tickEyes(go1 ? dt : 0);
   look();
+  if (!game.dying) lookAhead(dt);
   jobs.show(vis);
   chalk.show(vis);
   chooseRooms();
@@ -592,6 +646,7 @@ export function step(ms) {
   }
   haunt(go1 && !game.wait ? dt : 0);
   flickerLamps(dt);
+  haze(dt);
   showBodies(dt);
   showShadows(dt);
   carry.frame(go1 ? dt : 0);
@@ -643,7 +698,7 @@ export function step(ms) {
     ftm.push(raw);
     if (ftm.length >= 45 || (raw > 0.25 && ftm.length > 5 && ftm.filter(q => q > 0.25).length > 4)) {
       const span = ftm.reduce((a, b) => a + b, 0),
-        m = ftm.sort((a, b) => a - b)[ftm.length >> 1];
+        m = ftm.sort((a, b) => a - b)[Math.floor(ftm.length * 0.8)];
       ftm.length = 0;
       game.slow = m > 1 / 45 ? game.slow + 1 : 0;
       tune.age += span;
@@ -680,5 +735,5 @@ export function step(ms) {
         }
       }
     }
-  } // the middle frame of 45, so one stutter never costs you sharpness
+  } // the slowest few of 45 do not count, so one stutter never costs you sharpness. But one late frame in five is not smooth, whatever the middle one says
 }

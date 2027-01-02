@@ -182,7 +182,7 @@ export function nav(e, to, v, dt, r, h, w) {
   ) {
     const o = e.route,
       ed = e.R.edges.find(q => q.opens.some(k => k.o.id === o.id)),
-      N = world.other(e.R, o);
+      N = world.beside(e.R, o);
     if (ed && N) {
       const n = [ed.nx, 0, ed.nz],
         x = o.x + ed.nx * T,
@@ -211,7 +211,7 @@ export function stroll(e, v, dt, h, w = 0.5) {
     if (e.t > 0) {
       const o = e.R.opens
         .filter(q => q.pass && q.h > h && !shut(q) && q.base <= e.R.base + 1 && !q.stair)
-        .map(q => world.other(e.R, q))
+        .map(q => world.beside(e.R, q))
         .filter(
           q =>
             q &&

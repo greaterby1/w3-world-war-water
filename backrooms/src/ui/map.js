@@ -57,12 +57,17 @@ export function mapRoom(M, R) {
     ]);
   }
   const u = [];
-  for (const s of R.stairs || []) u.push([cents(s.foot.x), cents(s.foot.z), cents(s.top.x), cents(s.top.z)]);
+  for (const s of R.stairs || [])
+    if (!s.well) u.push([cents(s.foot.x), cents(s.foot.z), cents(s.top.x), cents(s.top.z)]);
   for (const w of R.wells || [])
     if (!w.ladder) {
-      const a = w.well.way[0],
-        b = w.well.way[w.well.way.length - 1];
-      u.push([cents(a[0]), cents(a[2]), cents(b[0]), cents(b[2])]);
+      // every length of it, leaving out the landings. A corkscrew by quarters
+      const L = w.well.way.filter((_, i) => w.well.shape !== 'corkscrew' || i % 3 === 2);
+      for (let i = 1; i < L.length; i++) {
+        const a = L[i - 1],
+          b = L[i];
+        if (Math.abs(b[1] - a[1]) > 0.4) u.push([cents(a[0]), cents(a[2]), cents(b[0]), cents(b[2])]);
+      }
     } else if (w.well.up === R.id) u.push([cents(w.well.x), cents(w.well.z)]);
   for (const l of R.ladders || []) u.push([cents(l.x), cents(l.z)]);
   M.r[R.id] = {
@@ -292,11 +297,11 @@ export function mapDraw(el, M, P, zoom, dead, job, camp) {
   for (const q of rooms)
     if (q.l === lev && (q.v || q.c) && zoom > 3) {
       g.fillStyle = q.p || q.q ? '#2f4f86' : '#26262b';
-      g.globalAlpha = q.v === 'fit' ? 0.85 : 0.6;
+      g.globalAlpha = q.v === 'fit' || q.v === 'harbor' ? 0.85 : 0.6;
       g.font = `italic ${Math.max(9, Math.min(15, zoom * 1.4)) * pr}px Georgia, "Times New Roman", serif`;
       g.fillText(q.c ? 'camp' : q.v, X(q.x), Y(q.z) + 4 * pr);
-      if (q.v === 'fit') {
-        const t = g.measureText('fit').width / 2 + 6 * pr;
+      if (q.v === 'fit' || q.v === 'harbor') {
+        const t = g.measureText(q.v).width / 2 + 6 * pr;
         g.lineWidth = 1.2 * pr;
         g.strokeStyle = '#26262b';
         g.beginPath();
@@ -486,7 +491,7 @@ export const beds = M => {
   }
   return Math.floor(a / 8);
 };
-export function boardDraw(c, M, N, n, job, done) {
+export function boardDraw(c, M, N, n, job, done, seen = 0, harbors = 0) {
   const g = c.getContext('2d'),
     rs = Object.values(M.r).filter(q => !q.p),
     ar = rs.reduce((s, q) => s + (q.a || 0), 0),
@@ -504,11 +509,13 @@ export function boardDraw(c, M, N, n, job, done) {
     ['Rooms mapped', rs.length],
     ['Area mapped', ar + ' m²'],
     ['Creatures documented', N.p.length],
+    ['Points of interest', seen],
+    ['Harbors secured', harbors],
     ['Rooms fit for people', k + (done ? ' / ' + done + ' wrong places shut' : '')],
   ].forEach(([a, b], i) => {
-    const y = 168 + i * 62;
+    const y = 146 + i * 46;
     g.globalAlpha = 0.75;
-    g.font = '36px "Helvetica Neue",Helvetica,Arial,sans-serif';
+    g.font = '33px "Helvetica Neue",Helvetica,Arial,sans-serif';
     g.fillText(a, 48, y);
     g.globalAlpha = 1;
     g.textAlign = 'right';
@@ -542,7 +549,9 @@ export function briefDraw(c, touch) {
     [
       'Q',
       'Camera',
-      touch ? 'Take pictures of whatever lives there.' : 'Click takes a picture, right-click films, scroll zooms.',
+      touch
+        ? 'Take pictures of whatever is not right. The camp pays for them.'
+        : 'Click takes a picture, right-click films. The camp pays for strange things.',
     ],
     ['N', 'Notebook', 'Your pictures go in it. What they are is up to you to write.'],
     ['M', 'Map', 'The board at camp pays $1 a room. Die first and it is lost.'],

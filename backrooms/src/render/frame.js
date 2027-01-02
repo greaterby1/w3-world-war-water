@@ -62,6 +62,7 @@ export const mDown = mk(
       uSkA: { value: new THREE.Vector4() },
       uDz: { value: new THREE.Vector3() },
       uCv: { value: new THREE.Vector4(0, 0, 1, 0) },
+      uAA: { value: new THREE.Vector2() },
     },
     { depthTest: false, depthWrite: false },
   );
@@ -85,7 +86,7 @@ export const fovNow = () => {
   const f = innerWidth < innerHeight ? Math.min(90, save.fov + 20) : save.fov;
   return (Math.atan(Math.tan((f * Math.PI) / 360) / viewfinder.z) * 360) / Math.PI;
 };
-const MAXPX = 2.4e6;
+const MAXPX = TOUCH ? 1.1e6 : 1.7e6;
 let sizeT = 0; // a big screen is drawn at this many dots at most: past it, memory and heat go up and nothing looks better
 export const meter = new Meter(renderer);
 
@@ -109,12 +110,12 @@ export function size() {
   const o = { type: THREE.HalfFloatType, depthBuffer: false };
   game.rt = new THREE.WebGLRenderTarget(pw, ph, {
     type: THREE.HalfFloatType,
-    samples: game.scale < 0.8 ? 0 : pw * ph > 1.5e6 ? 2 : 4,
+    samples: game.scale < 0.8 ? 0 : 2,
     depthBuffer: true,
     depthTexture: new THREE.DepthTexture(pw, ph, THREE.UnsignedIntType),
   });
   game.aoT?.dispose();
-  game.aoT = new THREE.WebGLRenderTarget(Math.max(2, pw >> 1), Math.max(2, ph >> 1), {
+  game.aoT = new THREE.WebGLRenderTarget(Math.max(2, (pw * 0.4) | 0), Math.max(2, (ph * 0.4) | 0), {
     type: THREE.HalfFloatType,
     depthBuffer: false,
   });
@@ -127,6 +128,10 @@ export function size() {
       i > 1 && new THREE.WebGLRenderTarget(Math.max(2, pw >> i), Math.max(2, ph >> i), o),
     ]);
   mFin.uniforms.uAsp.value = w / h;
+  /* the card smooths edges a little, the last pass does the rest: together that is cheaper than the card doing all of it */ mFin.uniforms.uAA.value.set(
+    1 / pw,
+    1 / ph,
+  );
 }
 addEventListener('resize', () => {
   clearTimeout(sizeT);
@@ -177,14 +182,14 @@ function proof() {
 export const stare = { y: 0, p: 0, t: 0 };
 export const mDepth = mk(shaders.depthVS, shaders.depthFS, {}, { side: THREE.DoubleSide, colorWrite: false });
 camera.layers.enable(1);
-const SZ = TOUCH ? 512 : 768,
-  rtF = new THREE.WebGLRenderTarget(SZ, SZ, {
+const SZ = TOUCH ? 512 : 768;
+export const rtF = new THREE.WebGLRenderTarget(SZ, SZ, {
     depthBuffer: true,
     depthTexture: new THREE.DepthTexture(SZ, SZ, THREE.UnsignedIntType),
   }),
-  camF = new THREE.PerspectiveCamera(60, 1, 0.08, 30),
   mCast = mk(shaders.castVS, shaders.castFS),
   mCastI = mk(shaders.castIVS, shaders.castFS);
+const camF = new THREE.PerspectiveCamera(60, 1, 0.08, 30);
 uniforms.uFz.value = rtF.depthTexture;
 renderer.setRenderTarget(rtF);
 renderer.clear();

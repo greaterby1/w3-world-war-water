@@ -245,7 +245,7 @@ export function makeCenti(X) {
       n.done = 1;
       for (const o of n.R.opens) {
         if (!fits(o)) continue;
-        const Q = W.other(n.R, o);
+        const Q = W.beside(n.R, o);
         if (!room(Q) || !roof(Q).n) continue;
         const d = n.d + Math.hypot(o.x - n.x, o.z - n.z) + Math.max(0, n.R.h - 3) + Math.max(0, Q.h - 3) + 1;
         if (d > far) continue;

@@ -11,7 +11,7 @@ import { mallsNear } from './malls.js';
 // which piece of land a point is on. Asked very often, so the few that could be the answer are kept for every square of ground
 export const spots = new Map(),
   SPOT = 4;
-const landAt = p => {
+export const landAt = p => {
   const i = Math.floor(p.x / SPOT),
     j = Math.floor(p.z / SPOT),
     key = i * 100003 + j;
@@ -35,7 +35,25 @@ const landAt = p => {
     });
     spots.set(key, L);
   }
-  for (const q of L) if (holds(q.p, p, -1e-6)) return q;
+  for (const q of L) {
+    // the sides of a tile, as a point and the way in from it
+    q.ins ||= q.p.map((a, n) => {
+      const b = q.p[(n + 1) % 4],
+        l = Math.hypot(b.x - a.x, b.z - a.z) || 1,
+        x = -(b.z - a.z) / l,
+        z = (b.x - a.x) / l,
+        s = (q.m.x - a.x) * x + (q.m.z - a.z) * z < 0 ? -1 : 1;
+      return [x * s, z * s, (a.x * x + a.z * z) * s - 1e-6];
+    });
+    const [a, b, c, d] = q.ins;
+    if (
+      p.x * a[0] + p.z * a[1] >= a[2] &&
+      p.x * b[0] + p.z * b[1] >= b[2] &&
+      p.x * c[0] + p.z * c[1] >= c[2] &&
+      p.x * d[0] + p.z * d[1] >= d[2]
+    )
+      return q;
+  }
   return null;
 };
 export const bare = (t, k) => {

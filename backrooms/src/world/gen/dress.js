@@ -1,8 +1,10 @@
 // From a bare room to a dressed one: what hangs, what fell, what the street gets.
+import { repaper } from '../build.js';
 import { hash, rng } from '../../core/rng.js';
 import { M } from '../props.js';
 import { build as levels } from '../levels.js';
 import { beams, street } from '../style.js';
+import { landmark } from '../landmarks.js';
 import { dress0 } from './furnish.js';
 import { inHole, holed } from './measure.js';
 
@@ -71,6 +73,7 @@ function unhang(R) {
 
 export function dress2(R, r, start) {
   dress0(R, r, start);
+  repaper(R);
   const up = l =>
     !l.pt &&
     [
@@ -116,6 +119,7 @@ export function dress2(R, r, start) {
       R.shut = false;
       R.mode = 'on';
       street(R);
+      landmark(R, { add: () => {}, kept: () => false });
     }
   }
   if (R.lv) levels(R);

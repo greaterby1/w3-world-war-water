@@ -13,7 +13,7 @@ const HOLED = {
   shaft: 0.3,
   blank: 0.3,
   basement: 0.3,
-  classic: 0.13,
+  classic: 0.27,
   warren: 0.16,
   office: 0.07,
   archive: 0.1,
@@ -46,7 +46,15 @@ export function pitOf(t, k) {
     const D = draft(t, k),
       L = (D?.P || [])
         .filter(c => /^(open|cell|tank|well)$/.test(c.role) && !c.chute && area(c.p) > 26)
-        .map(c => ({ c, m: mid(c.p), q: inr(c.p, mid(c.p)) }))
+        .map(c => {
+          // well inside the room, and well inside this tile too
+          const p = c.whole
+            ? sides(t.p, t.m).reduce((p, [u, x, z]) => (p.length > 2 ? clip(p, u, -x, -z) : p), c.p)
+            : c.p;
+          if (p.length < 3) return { q: 0 };
+          const m = mid(p);
+          return { c, m, q: inr(p, m) };
+        })
         .filter(e => e.q > 2.6);
     if (L.length) {
       const { m, q, c } = r.pick(L),
@@ -64,7 +72,11 @@ export function pitOf(t, k) {
           if (
             B &&
             (!clear(n) ||
-              B.P.some(o => (!/^(open|cell|tank|bay|nook|solid)$/.test(o.role) || o.key?.[0] === 'R') && meets(o.p, e)))
+              [B, ...(B.away || []).filter(([w]) => meets(w, e)).map(([, u]) => draft(u, n))].some(B =>
+                B?.P.some(
+                  o => (!/^(open|cell|tank|bay|nook|solid)$/.test(o.role) || o.key?.[0] === 'R') && meets(o.p, e),
+                ),
+              ))
           )
             break;
           d++;

@@ -934,7 +934,7 @@ export function makeNet(X) {
       X.ui();
     },
   };
-  const SAID = new Set(['fit', 'wet', 'not safe', 'wrong', 'too small', 'no light', 'not level', 'camp']),
+  const SAID = new Set(['fit', 'wet', 'not safe', 'wrong', 'too small', 'no light', 'not level', 'camp', 'harbor']),
     pinned = (q, d, f) => {
       const l = d
         .slice(0, 1000)
@@ -982,7 +982,7 @@ export function makeNet(X) {
         edits: save.edits,
         lit: save.lit || {},
         loose: X.carry().pack(),
-        board: X.onBoard(),
+        board: [...X.onBoard(), ...(save.harbors || []).map(h => [h.id, 'harbor'])],
         lads: X.shop().pack(),
         cuts: X.shop().packCuts(),
         fans: X.fans().pack(),

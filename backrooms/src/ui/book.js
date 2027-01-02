@@ -50,16 +50,18 @@ let box,
   save,
   onclose,
   job,
+  save0,
+  port,
   at = 0,
   pick = 0,
   sure = 0;
 export const typing = () =>
   /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName || '') && box?.contains(document.activeElement);
 export function bookSet(o) {
-  ({ box, N, M, save, onclose, job } = o);
+  ({ box, N, M, save, onclose, job, save0, port } = o);
 }
-export function bookOpen(n) {
-  at = Math.min(at, N.p.length);
+export function bookOpen(n, where) {
+  at = where === 'harbors' ? N.p.length + 2 : Math.min(at, N.p.length);
   pick = 1e9;
   draw(n);
 }
@@ -83,6 +85,62 @@ async function show(im, s) {
       if (!im.controls) im.muted = true;
     } else im.src = u;
   } else im.alt = 'This one did not keep.';
+}
+// A page that is only a list
+function lists(R, n) {
+  const row = (...a) => {
+    const p = el('p', 'row');
+    p.append(...a);
+    R.append(p);
+  };
+  if (at === N.p.length + 1) {
+    R.append(el('h2', '', 'Points of interest'));
+    R.append(
+      el(
+        'small',
+        '',
+        'The camp pays once for a picture of anything that should not be here. The camera tells you when it has something. Pictures you have not handed in are lost if you die.',
+      ),
+    );
+    for (const s of save0.snaps)
+      row(el('span', '', s.name[0].toUpperCase() + s.name.slice(1)), el('b', '', '$' + s.pay));
+    if (save0.snaps.length)
+      row(el('span', '', 'To hand in at the board'), el('b', '', '$' + save0.snaps.reduce((a, s) => a + s.pay, 0)));
+    else R.append(el('p', 'none', 'Nothing to hand in.'));
+    R.append(el('small', '', `${save0.seenN || 0} handed in so far.`));
+    return;
+  }
+  const here = port.at();
+  R.append(el('h2', '', 'Harbors'));
+  R.append(
+    el(
+      'small',
+      '',
+      here
+        ? 'The frame behind this door can put you down in any of these. It only goes one way: you walk back.'
+        : 'Go to the steel door in camp to be sent to one of these.',
+    ),
+  );
+  for (const h of save0.harbors) {
+    const acts = el('span', 'acts'),
+      b = el('button', '', save0.berth === h.id ? 'Next pioneer starts here' : 'Start here after dying');
+    b.setAttribute('aria-pressed', save0.berth === h.id);
+    b.onclick = () => {
+      save0.berth = save0.berth === h.id ? null : h.id;
+      save();
+      draw(n);
+    };
+    if (here) {
+      const g = el('button', '', 'Go');
+      g.onclick = () => port.go(h);
+      acts.append(g);
+    }
+    acts.append(b);
+    row(el('span', '', `Harbor ${h.n}, ${port.placed(h)}`), acts);
+  }
+  if (!save0.harbors.length) R.append(el('p', 'none', 'None yet. Find one, and survey it to make it yours.'));
+  const s = port.rumour();
+  if (s) R.append(el('small', '', s));
 }
 function draw(n) {
   box.replaceChildren();
@@ -122,9 +180,15 @@ function draw(n) {
     if (i === at) R.tab = t;
   });
   tab(N.p.length, 'Other pictures', N.o[N.o.length - 1]);
+  tab(N.p.length + 1, `Points of interest${save0.snaps.length ? ` (${save0.snaps.length})` : ''}`);
+  tab(N.p.length + 2, `Harbors${save0.harbors.length ? ` (${save0.harbors.length})` : ''}`);
   const X = el('button', 'x', 'Close');
   X.onclick = () => onclose();
   R.append(X);
+  if (at > N.p.length) {
+    lists(R, n);
+    return box.append(L, R);
+  }
   const s = S[pick],
     F = el('figure');
   if (s) {

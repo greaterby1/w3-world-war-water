@@ -3,10 +3,12 @@ import { hash, rng, noise } from '../../core/rng.js';
 import { FOOT, M } from '../props.js';
 import { bulkheads, scene } from '../scenes.js';
 import { scatter, loose } from '../items/scatter.js';
+import { harbor } from '../items/harbor.js';
 import { wrong, wrongAt } from '../items/wrong.js';
 import { shop } from '../shop.js';
-import { along } from '../hang.js';
-import { joined, lobby, zone, columns, furnish as fitOut, islands, lampsDown } from '../style.js';
+import { B, along, struct } from '../hang.js';
+import { joined, lobby, zone, furnish as fitOut, islands, lampsDown } from '../style.js';
+import { hush, landmark, walls } from '../landmarks.js';
 import { H1, ceilY, floorY, inside, extent, holed } from './measure.js';
 import { PAL } from './looks.js';
 import { camp } from './camp.js';
@@ -21,7 +23,8 @@ export function dress0(R, r, start) {
     pc = d.pick(P.c),
     own = r.p(0.05) && !joined(R);
   R.wall = own ? r.pick(P.w) : pw;
-  [R.fm, R.fc] = own ? r.pick(P.f) : pf;
+  if (own) r.pick(P.f);
+  [R.fm, R.fc] = pf; // a wall can be painted again. Nobody lays one room a different floor
   [R.cm, R.cc] = pc;
   if (R.D === 'hood' && R.role === 'house') R.kind = 'home';
 
@@ -57,6 +60,7 @@ export function dress0(R, r, start) {
   // light
   R.lights = [];
   let mode =
+    (R.harbor && 'on') ||
     (!start && R.role !== 'road' && R.role !== 'yard' && zone(R, rng(R.rs + 1801))) ||
     (R.panes
       ? r.pick(['gaps', 'on', 'on'])
@@ -185,6 +189,7 @@ export function dress0(R, r, start) {
       };
     });
   } // the lamps are all there. Nobody has switched them on
+  if (!start) hush(R);
   R.flick = R.lights.length < 5 && r.p(R.D === 'classic' ? 0.09 : 0.035);
   if (R.kind === 'bare') {
     // nobody ever furnished these
@@ -252,9 +257,9 @@ export function dress0(R, r, start) {
     for (const p of R.props) if (Math.hypot(p.x - x, p.z - z) < rad + (p.rad || 0.5)) return false;
     return true;
   };
-  columns(R, free, H, (x, z) => ceilY(R, x, z));
+  if (!start && R.D !== 'market') landmark(R, { add, kept, keep }); // first, so that everything else is arranged around it
   let odd = !start && R.D !== 'classic' && r.p(0.36) ? r.w({ scale: 3, face: 3, crowd: 1.5, lone: 2, up: 0.8 }) : '';
-  if (odd === 'up' && joined(R)) odd = '';
+  if (odd === 'up' && (joined(R) || R.show)) odd = '';
   /* all of a room or none of it */ R.wrong = odd;
   const sc = odd === 'scale' ? r.pick([0.72, 0.82, 1.28]) : 1;
   const wall = (k, n, o = {}) => {
@@ -382,31 +387,7 @@ export function dress0(R, r, start) {
       if (free(x, z, 0.4)) add(r.pick(['chair', 'stool']), x, z, r() * 6.28, { rad: 0.3 });
     }
   } else if (R.kind === 'hall') {
-    const col = r.w({ none: 3, wide: 3, dense: 3 });
-    if (col !== 'none') {
-      const g = col === 'dense' ? r.r(2.1, 3) : r.r(6, 8.5),
-        rad = col === 'dense' ? r.r(0.14, 0.3) : r.r(0.28, 0.6),
-        sq = r.p(0.5);
-      for (let s = a + g * 0.7; s < b; s += g)
-        for (let t = c + g * 0.7; t < e; t += g) {
-          const x = s * R.ux - t * R.uz,
-            z = s * R.uz + t * R.ux;
-          if (free(x, z, rad + 0.25))
-            R.props.push({
-              k: 'column',
-              x,
-              z,
-              y: H(x, z) - 0.5,
-              yaw: Math.atan2(R.ux, R.uz),
-              s: 1,
-              v: sq ? 1 : 0,
-              r: rad,
-              h: ceilY(R, x, z) - H(x, z) + 0.5,
-              rad: rad + 0.2,
-            });
-        }
-    }
-    if (R.D === 'office' && col !== 'dense') desks(r.r(0.35, 0.8));
+    if (R.D === 'office') desks(r.r(0.35, 0.8));
     else if (odd) {
       const x = R.x + r.r(-6, 6),
         z = R.z + r.r(-6, 6);
@@ -422,7 +403,7 @@ export function dress0(R, r, start) {
     if (r.p(0.12)) wall('stool', 1);
   } else if (R.kind === 'office' && roomy) {
     if (R.area > 60) desks(1);
-    else if (R.area > 13) {
+    else if (R.area > 13 && !kept(R.x, R.z, 1.6)) {
       add('table', R.x, R.z, gyaw, { rad: 1.5, s: sc });
       const n = r.i(3, 6);
       for (let i = 0; i < n; i++) {
@@ -488,25 +469,6 @@ export function dress0(R, r, start) {
     if (r.p(0.15) && roomy) wall('stool', 1);
   } else if (R.kind === 'classic') {
     if (r.p(0.14)) wall('stool', 1);
-    if (R.area > 30 && r.p(0.5))
-      for (let i = 0; i < 3; i++) {
-        const x = r.r(R.x0, R.x1),
-          z = r.r(R.z0, R.z1);
-        if (free(x, z, 0.9))
-          R.props.push({
-            k: 'column',
-            x,
-            z,
-            y: H(x, z) - 0.3,
-            yaw: Math.atan2(R.ux, R.uz),
-            s: 1,
-            v: 1,
-            paper: 1,
-            r: r.r(0.2, 0.45),
-            h: ceilY(R, x, z) - H(x, z) + 0.3,
-            rad: 0.6,
-          });
-      }
   } else if (R.kind === 'archive') {
     const ya = Math.atan2(R.ux, R.uz) + (R.wid > 5 && r.p(0.4) ? 0 : Math.PI / 2),
       cu = Math.cos(ya),
@@ -573,6 +535,8 @@ export function dress0(R, r, start) {
     bulkheads(R, along);
     islands(R, { add, free });
     fitOut(R, { add, free, wall, hang });
+    if (R.D === 'market') landmark(R, { add, kept }); // a shop has its own order to it, so here it goes where there is room
+    walls(R);
   }
   if (odd === 'up' && R.h < 4 && !R.cx) {
     for (const p of R.props)
@@ -725,7 +689,7 @@ export function dress0(R, r, start) {
   {
     const q = rng(R.rs + 505),
       ctx = { H, inside, free, hang, roomy, ceil: (x, z) => ceilY(R, x, z) },
-      Z = R.camp || start ? null : wrongAt(R.x, R.z);
+      Z = R.camp || R.harbor || start ? null : wrongAt(R.x, R.z);
     if (R.h > 1.4) scatter(R, q, ctx);
     if (Z && !R.leak) {
       wrong(R, q, Z, ctx);
@@ -735,7 +699,7 @@ export function dress0(R, r, start) {
   }
   R.props.push(...R.struct);
   R.old =
-    !R.fluid && Math.hypot(R.x - 18, R.z - 18) > 30 && r.p(0.045)
+    !R.fluid && Math.hypot(R.x - 18, R.z - 18) > 30 && r.p(0.031)
       ? { x: R.x + r.r(-1, 1), z: R.z + r.r(-1, 1), r: r.r(0.4, 1.3) }
       : null; // something was here, once
   // things that aren't furniture
@@ -743,7 +707,7 @@ export function dress0(R, r, start) {
     far = !R.camp && Math.hypot(R.x - 18, R.z - 18) > 46;
   R.leak = far && R.area > 14 && f.p(0.0165) ? { x: R.x, z: R.z, r: Math.min(R.wid * 0.3, f.r(0.8, 2.2)) } : null;
   R.fluid =
-    far && !R.leak && f.p(0.036)
+    far && !R.leak && f.p(0.025)
       ? (() => {
           const e = f.pick(R.edges),
             t = f.r(0.2, 0.8),
@@ -753,7 +717,8 @@ export function dress0(R, r, start) {
           return { x, z, y: up ? ceilY(R, x, z) : H(x, z) + 0.4, r: f.r(0.9, 2.3) };
         })()
       : null;
-  R.nest = far && !R.lev && (R.fluid ? f.p(0.26) : f.p(0.004));
+  R.nest = far && !R.lev && (R.fluid ? f.p(0.37) : f.p(0.004));
   R.figure = far && !R.nest && !R.leak && f.p(0.02);
   R.lost = far && !R.nest && !R.figure && !R.leak && R.area > 9 && f.p(0.012);
+  if (R.harbor) harbor(R, rng(R.rs + 885), wall);
 }

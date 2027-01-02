@@ -53,7 +53,7 @@ export function rout(o, x, z, why) {
   o.hark = null;
   if (o.load) unhand(o);
   const st = CALM[o.kind] ?? (o.kind === STILL_ONE ? 'pose' : 'wander'),
-    R = world.at(x, z, o.y + 0.5) || o.R;
+    R = world.at(x, z, o.y + 0.5, 1) || o.R;
   run(o, R);
   if (!o.way?.length) {
     o.st = st;

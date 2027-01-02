@@ -77,6 +77,7 @@ const ROUND = [
 export class World {
   constructor() {
     this.m = new Map();
+    this.wish = new Map();
     this.edits = {};
     this.lit = {};
     this.taken = {};
@@ -187,6 +188,18 @@ export class World {
     const p = id.split(',');
     return this.chunk(+p[0], +p[1], floorOf(+p[2])).byId.get(id);
   }
+  // The same as `other`, for anything that runs while somebody is playing: if that part of the building has not been drawn up yet it is asked for (`wish`), and until it is there the answer is null.
+  // Drawing it up here and now would hold the picture still for as long as that takes
+  beside(R, o) {
+    const id = o.b ? (o.a === R.id ? o.b : o.a) : o.nb;
+    if (!id) return this.other(R, o);
+    const p = id.split(','),
+      f = floorOf(+p[2]),
+      k = p[0] + ',' + p[1] + (f ? ',' + f : '');
+    if (this.m.has(k)) return this.m.get(k).byId.get(id);
+    this.wish.set(k, [+p[0], +p[1], f]);
+    return null;
+  }
   other(R, o) {
     if (o.b) return this.room(o.a === R.id ? o.b : o.a);
     if (o.nb === undefined) {
@@ -202,17 +215,21 @@ export class World {
     }
     return o.nb ? this.room(o.nb) : null;
   }
-  at(x, z, y) {
-    // whose floor this is. Without a height: the ground
+  at(x, z, y, have) {
+    // whose floor this is. Without a height: the ground. What is there already is looked through before anything is drawn up, and with `have` nothing ever is
     const i = Math.floor(x / S),
       j = Math.floor(z / S);
     if (y !== undefined && y < LABY / 2) return this.room('0,0,900');
     const k1 = y === undefined ? 0 : Math.floor((y + 0.8 + 1.3) / LV);
     for (let k = k1; k > k1 - (y === undefined ? 1 : 5); k--)
-      for (const [a, b] of ROUND)
-        for (const R of this.chunk(i + a, j + b, k).rooms)
-          if (!R.lab && inside(R, x, z, 0) && (y === undefined ? !R.air : (R.air ? R.lo : floorY(R, x, z)) < y + 0.8))
-            return R;
+      for (const now of have ? [0] : [0, 1])
+        for (const [a, b] of ROUND) {
+          const c = this.m.get(i + a + ',' + (j + b) + (k ? ',' + k : ''));
+          if (!c === !now) continue;
+          for (const R of (c || this.chunk(i + a, j + b, k)).rooms)
+            if (!R.lab && inside(R, x, z, 0) && (y === undefined ? !R.air : (R.air ? R.lo : floorY(R, x, z)) < y + 0.8))
+              return R;
+        }
     return null;
   }
   prune(x, z, d, keep) {

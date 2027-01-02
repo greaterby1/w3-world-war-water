@@ -15,6 +15,8 @@ import { campRoom, gate, GT, room0 } from './places.js';
 import { rooms, MAP, NOTES } from '../ui/papers.js';
 import { enterLab, jobs, stand, tickLab } from '../game.js';
 import { shop } from '../app/kit.js';
+import { pictures } from '../player/interest.js';
+import { rumour } from './harbors.js';
 import { say } from '../ui/say.js';
 
 // ---- life and death
@@ -75,15 +77,17 @@ export function arrive() {
   }
 }
 
+// What went with the last one
+export const gone = () => {
+  const k = game.lostN,
+    p = game.lostP;
+  game.lostN = game.lostP = 0;
+  return k || p
+    ? `Pioneer ${game.lostBy} did not come back. ${[k && rooms(k), p && pictures(p)].filter(Boolean).join(' and ')} lost.`
+    : '';
+};
 const LINES = [
-  [
-    7.5,
-    () => {
-      const k = game.lostN;
-      game.lostN = 0;
-      return k ? `Pioneer ${game.lostBy} did not come back, and neither did their map. ${rooms(k)} lost.` : '';
-    },
-  ],
+  [7.5, () => gone()],
   [
     13,
     () =>
@@ -94,6 +98,8 @@ const LINES = [
     20,
     () => 'Bring your map back to the board in here. Until then nobody else has it, and if you die it goes with you.',
   ],
+  [27, () => 'They also pay for pictures of anything that should not be here. Bring those to the same board.'],
+  [34, () => rumour()],
 ];
 export const gateMesh = g => {
   const m = new THREE.Mesh(
@@ -173,7 +179,7 @@ export function tickGate(dt) {
     gate.b.m.visible = near;
     if (near && (gate.bt -= dt) < 0) {
       gate.bt = 2;
-      boardDraw(gate.b.c, MAP, NOTES, save.n, jobs.text(), save.done);
+      boardDraw(gate.b.c, MAP, NOTES, save.n, jobs.text() || rumour(), save.done, save.seenN || 0, save.harbors.length);
       gate.b.tx.needsUpdate = true;
     }
   }

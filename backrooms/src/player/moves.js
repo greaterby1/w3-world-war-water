@@ -214,6 +214,7 @@ export function makeMoves(X) {
       const k = e.opens.find(k => t > k.s0 + 0.1 && t < k.s1 - 0.1 && (k.o.pass || k.o.kind === 'rail'));
       if (!k) return 99;
       if (k.o.kind === 'rail') {
+        if (k.o.bare) continue;
         if (Math.abs(d) < 0.14) h = Math.max(h, 1.02 + k.o.yf - y);
       } else if (X.shut(k.o) || k.o.y1 < y + 1.5 || k.o.yf > y + 0.5) return 99;
     }

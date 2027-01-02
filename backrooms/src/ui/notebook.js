@@ -9,6 +9,7 @@ import { lock, locked } from '../player/controls.js';
 import { jobs } from '../game.js';
 import { MAP, NOTES } from './papers.js';
 import { lower, lowers } from '../player/inhand.js';
+import { atPortal, land, placed, rumour } from '../camp/harbors.js';
 
 // ---- the notebook
 if ((save.gen || 0) < 6 && save.x !== undefined) {
@@ -35,16 +36,25 @@ const later = () => {
   clearTimeout(later.t);
   later.t = setTimeout(store, 400);
 };
-bookSet({ job: () => jobs.text(), box: $('book'), N: NOTES, M: MAP, save: later, onclose: () => showBook(false) });
+bookSet({
+  save0: save,
+  port: { at: atPortal, placed, rumour, go: h => (showBook(false), land(h)) },
+  job: () => jobs.text(),
+  box: $('book'),
+  N: NOTES,
+  M: MAP,
+  save: later,
+  onclose: () => showBook(false),
+});
 lowers('book', () => showBook(false));
-export function showBook(v) {
+export function showBook(v, where) {
   if (v === bookOn || (v && (!player.alive || player.grab || !game.playing))) return;
   bookOn = v;
   if (v) {
     lower('map', 'camera');
     for (const k in keys) keys[k] = 0;
     if (locked()) document.exitPointerLock();
-    bookOpen(save.n);
+    bookOpen(save.n, where);
   } else {
     document.activeElement?.blur?.();
     $('book')

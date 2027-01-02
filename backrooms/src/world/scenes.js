@@ -29,6 +29,7 @@ const OFTEN = {
 };
 export function scene(R, { add, free }) {
   if (
+    R.show ||
     R.camp ||
     R.lab ||
     R.way ||

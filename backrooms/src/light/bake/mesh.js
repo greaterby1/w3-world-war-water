@@ -74,6 +74,14 @@ export function ringOf(poly, h) {
     .filter(p => p.length > 2)
     .map(p => p.map(([a, b]) => [h.x + a * h.c + b * h.s, h.z - a * h.s + b * h.c]));
 }
+// A hole that goes up to the side of a room never goes quite up to it, and what was left between them is a hair of floor or ceiling with nothing behind it
+export const stands = poly => p =>
+  !poly.some((a, i) => {
+    const b = poly[(i + 1) % poly.length],
+      l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (l < 0.02) return false; // two corners in one place are not a side, and everything would be in line with them
+    return p.every(v => Math.abs((v[0] - a[0]) * (b[1] - a[1]) - (v[1] - a[1]) * (b[0] - a[0])) / l < 0.015);
+  });
 export const less = (polys, q) =>
   polys.flatMap(p => {
     // what is left of a floor once a shape has been taken out of it

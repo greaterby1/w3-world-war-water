@@ -35,8 +35,7 @@ export function layout(R) {
   for (const v of R.inner) yt = Math.max(yt, ceilY(R, v.x, v.z));
   R.yt = yt;
   surf.push(put(n(R.x1 - R.x0), n(R.z1 - R.z0)), put(n(R.x1 - R.x0), n(R.z1 - R.z0)));
-  for (const e of R.edges)
-    surf.push(e.t === 0 ? put(3, 3) : put(n(e.len), n(yt - R.lo, Math.max(ts, (yt - R.lo) / 60))));
+  for (const e of R.edges) surf.push(e.none ? put(3, 3) : put(n(e.len), n(yt - R.lo, Math.max(ts, (yt - R.lo) / 60))));
   R.surf = surf;
   R.aw = W;
   R.ah = y + rh;
@@ -59,7 +58,7 @@ export function texel(R, k, i, j, p, n) {
     u = i / (r.w - 1),
     v = j / (r.h - 1);
   if (k === 0 && R.air && !R.pit) return false;
-  if (k > 1 && R.edges[k - 2].t === 0) return false;
+  if (k > 1 && R.edges[k - 2].none) return false;
   if (k < 2) {
     p[0] = R.x0 + (R.x1 - R.x0) * u;
     p[2] = R.z0 + (R.z1 - R.z0) * v;

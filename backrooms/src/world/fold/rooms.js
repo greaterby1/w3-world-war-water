@@ -3,10 +3,10 @@ import { hash01 } from '../../core/rng.js';
 import { V, both, holds, ok } from '../polygon.js';
 import { along, joinUp, sideOpen } from '../shapes.js';
 import { carve, fitDoors } from '../plans.js';
-import { AIR, beside, raws } from './slice.js';
+import { AIR, around, beside, raws } from './slice.js';
 import { level, tank } from './fields.js';
 import { kindOf } from './land.js';
-import { OPEN, draft, drawn, gate } from './draft.js';
+import { OPEN, claim, lap, draft, drawn, gate } from './draft.js';
 import { meets, pitOf } from './pits.js';
 import { under } from '../fold.js';
 
@@ -24,12 +24,18 @@ export function raw(t, k) {
     D = Q;
   const own = pitOf(t, k),
     holes = own ? [{ ...own, parts: [{ p: own.p, role: 'pit', key: own.id }] }] : [];
-  for (let n = 1; n < 4; n++) {
-    if (drawn(t, k + n) !== drawn(t, k)) break;
-    const Z = pitOf(t, k + n);
-    if (Z && Z.d >= n && !holes.some(h => meets(h.p, Z.e)))
-      holes.push({ ...Z, parts: [{ p: Z.p, role: 'solid', chute: 1, key: Z.id }] });
-  }
+  // a whole room may lie over or under somebody else's hole
+  const big = P.filter(c => c.whole),
+    far = big.length
+      ? around(t.m, 48).filter(q => q.id !== t.id && drawn(q, k) && big.some(c => lap(c.p, q.p, 0)))
+      : [];
+  for (const q of [t, ...far])
+    for (let n = q === t ? 1 : 0; n < 4; n++) {
+      if (drawn(q, k + n) !== drawn(t, k)) break;
+      const Z = pitOf(q, k + n);
+      if (Z && Z.d >= n && !holes.some(h => meets(h.p, Z.e)) && (q === t || big.some(c => meets(c.p, Z.e))))
+        holes.push({ ...Z, parts: q === t ? [{ p: Z.p, role: 'solid', chute: 1, key: Z.id }] : [] });
+    }
   if (holes.length && doors) {
     ({ P, doors, low } = carve(
       D,
@@ -259,6 +265,7 @@ function over(c, w) {
     at = S => S && S.L.find(q => q !== c && q.role !== 'solid' && holds(q.R.poly, p, -0.001));
   let q = at(state(c.t, c.k));
   if (!q) for (const o of beside(c.t)) if (o && (q = at(state(o, c.k)))) break;
+  if (!q) for (const o of claim(p, c.k)) if (o !== c.t && (q = at(state(o, c.k)))) break;
   return (w.c = q || null);
 }
 function patch(c) {

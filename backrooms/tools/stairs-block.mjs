@@ -19,7 +19,8 @@ for (const k of [0, 1])
         if (R.air || !R.block.length || !(R.stairs.length || R.ladders?.length || R.holes.some(h => h.flight)))
           continue;
         n++;
-        let skip = null;
+        let skip = null,
+          cut = [];
         const r = 0.24,
           g = 0.15,
           ok = (x, z) =>
@@ -82,9 +83,13 @@ for (const k of [0, 1])
                 Q.push([X, Z]);
               }
             }
-          return S.filter(q => q && !seen.has(key(...q))).length;
+          cut = O.filter((o, i) => S[i] && !seen.has(key(...S[i])));
+          return cut.length;
         };
         if (run()) {
+          const doors = cut.map(o =>
+            [o.kind, o.full ? 'full' : '', +(o.hw * 2).toFixed(2), +o.x.toFixed(2), +o.z.toFixed(2)].join(' '),
+          );
           skip = b => R.foot.some(f => Math.hypot(b[0] - f.x, b[1] - f.z) < Math.max(f.hx, f.hz) + 0.2);
           const stair = !run();
           skip = null;
@@ -96,7 +101,27 @@ for (const k of [0, 1])
           bad++;
           const K = R.D + ' ' + R.role + (R.stairs.length ? ' up' : ' down');
           by[K] = (by[K] || 0) + 1;
-          if (ex.length < 8) ex.push([R.id, R.stairs.length, R.ladders.length, +R.wid.toFixed(1)]);
+          ex.push(
+            [
+              R.id,
+              R.D + ' ' + R.role,
+              'area ' + R.area.toFixed(0),
+              'stairs ' +
+                R.wells
+                  .map(
+                    o =>
+                      (o.well.shape || 'ladder') +
+                      (o.well.dn === R.id ? ' up' : ' down') +
+                      ' ' +
+                      o.well.x.toFixed(1) +
+                      ',' +
+                      o.well.z.toFixed(1),
+                  )
+                  .join(' + '),
+              'steps ' + R.foot.filter(f => !f.well && !f.lv).length,
+              'doors ' + doors.join(' + '),
+            ].join(' | '),
+          );
         }
       }
     }
@@ -110,5 +135,5 @@ console.log(
   'by something else',
   globalThis.oth || 0,
   JSON.stringify(by),
-  JSON.stringify(ex),
+  '\n   ' + ex.join('\n   '),
 );

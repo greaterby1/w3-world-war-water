@@ -312,7 +312,7 @@ export function makeReach(X) {
       n.done = 1;
       for (const o of n.R.opens) {
         if (!door(o) || (!easy(o) && !squeeze)) continue;
-        const N = W.other(n.R, o);
+        const N = W.beside(n.R, o);
         if (!may(N) || !X.loaded.has(N.id) || Math.abs(N.base - n.R.base) > 1.2) continue;
         const d = n.d + Math.hypot(o.x - n.x, o.z - n.z) + (easy(o) ? 1 : 14) + (big(N) ? 0 : 6);
         if (d > far) continue;
@@ -523,7 +523,7 @@ export function makeReach(X) {
       for (const o of n.R.opens) {
         const y = gapOf(o);
         if (y === null) continue;
-        const N = W.other(n.R, o);
+        const N = W.beside(n.R, o);
         if (safe(N) || !X.loaded.has(N.id)) continue;
         const d = n.d + Math.hypot(o.x - n.x, o.z - n.z) + 0.3;
         if (d > far) continue;

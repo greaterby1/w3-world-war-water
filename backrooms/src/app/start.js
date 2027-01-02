@@ -68,11 +68,13 @@ import { showMap } from '../ui/map-screen.js';
 import { acoustics } from '../sound/acoustics.js';
 import { frame, letGo } from './loop.js';
 import { beat } from './crash-card.js';
+import { warmAll } from '../render/warm.js';
 import { unstick, worlds } from '../ui/menu.js';
 
 place0();
 out(player.R);
 nextBody();
+warmAll();
 if (query.has('at')) game.fade = game.fadeTo = 1;
 requestAnimationFrame(frame);
 if (query.has('debug'))

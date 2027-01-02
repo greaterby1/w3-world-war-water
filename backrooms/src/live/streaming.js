@@ -1,5 +1,6 @@
 // Loading rooms ahead of you and dropping them behind you.
 import { knit } from '../light/knit.js';
+import { glow } from '../light/glow.js';
 import * as THREE from 'three';
 import { solid } from '../bodies/soldier.js';
 import { S } from '../core/size.js';
@@ -12,7 +13,8 @@ import { camera, mk, renderer, scene, uniforms } from '../render/renderer.js';
 import { mDepth, meter } from '../render/frame.js';
 import { carry } from '../app/kit.js';
 import { lampsOn } from './lamps-on.js';
-import { player, vis, loaded, pending, doors, leaks, bad, bodies } from './here.js';
+import { meet } from './joins.js';
+import { here, player, vis, loaded, pending, doors, leaks, bad, bodies } from './here.js';
 import { stats } from '../app/log.js';
 
 const yardAt = R => {
@@ -152,6 +154,7 @@ function bring(m) {
   }
 }
 let aheadT = 0;
+const send = b => pool[((b[0] + b[1] * 3) & 1023) % pool.length].postMessage({ chunk: b });
 export function ahead(dt) {
   // a little at a time, so that no doorway has to wait for what is behind it
   if (inst.length) {
@@ -164,6 +167,14 @@ export function ahead(dt) {
   const now = performance.now();
   for (const [k, t] of asked) if (now - t > 9000) asked.delete(k);
   if (asked.size > 2) return;
+  // what somebody has already looked for and not found comes first
+  for (const [k, q] of world.wish) {
+    world.wish.delete(k);
+    if (world.m.has(k) || asked.has(k)) continue;
+    asked.set(k, now);
+    send(q);
+    if (asked.size > 2) return;
+  }
   const ci = Math.floor(player.x / S),
     cj = Math.floor(player.z / S);
   let b = null,
@@ -187,7 +198,7 @@ export function ahead(dt) {
       }
   if (b) {
     asked.set(b.slice(0, b[2] ? 3 : 2) + '', now);
-    pool[((b[0] + b[1] * 3) & 1023) % pool.length].postMessage({ chunk: b });
+    send(b);
   }
 }
 export const near2 = id => (vis.has(id) ? -1 : (game.paths.get(id)?.d ?? 99));
@@ -239,6 +250,7 @@ function install(m) {
   const u = {
     uLM: { value: tex },
     uGain: { value: 1 },
+    uIn: { value: !was && vis.has(m.id) ? 0 : 1 }, // somebody is looking at where it will be: it comes out of the haze, not out of nothing
     uAvg: { value: m.avg },
     uN: { value: Math.min(8, R.edges.length) },
     uW: {
@@ -253,7 +265,12 @@ function install(m) {
         8,
       ),
     },
-    uWr: { value: pad(m.surf.slice(2).map(rc), 8) },
+    uWr: {
+      value: pad(
+        m.surf.slice(2).map((s, i) => (R.edges[i].t === 0 ? v4(-1, 0, 0, 0) : rc(s))),
+        8,
+      ),
+    },
     uFr: { value: rc(m.surf[0]) },
     uCr: { value: rc(m.surf[1]) },
     uBox: { value: v4(R.x0, R.z0, 1 / (R.x1 - R.x0), 1 / (R.z1 - R.z0)) },
@@ -276,18 +293,28 @@ function install(m) {
     },
     uLh: { value: new THREE.Vector2(l0?.hl || 1, l0?.hw || 1) },
     uLc: {
-      value: v3(l0 ? l0.L.map(v => (v / Math.max(...l0.L)) * Math.min(9, 2.4 + Math.max(...l0.L) * 0.35)) : [0, 0, 0]),
+      value: v3(l0 ? glow(l0.L) : [0, 0, 0]),
     },
     uWall: { value: v3(R.wall) },
     uWallB: { value: v3(R.wm === M.dado ? R.wallB : [0, 0, 0]) },
     uFloorC: { value: v3(R.fc) },
     uCeilC: { value: v3(R.cc) },
-    uFl: { value: R.fluid ? v4(R.fluid.x, R.fluid.y, R.fluid.z, R.fluid.r) : v4(0, 0, 0, 0) },
-    uFlA: { value: 1 },
+    uFl: { value: [v4(0, 0, 0, 0), v4(0, 0, 0, 0)] },
     uMs: { value: v4(0, 0, 0, 0) },
     uMk: { value: 0 },
     uLk: { value: v4(0, 0, 1, 0) },
     uPud: { value: 0 },
+    uP2: { value: new THREE.Vector3() },
+    uNX: { value: Math.min(48, L.length) },
+    uOp: {
+      // how much of each side is not there
+      value: Array.from({ length: 8 }, (_, i) => {
+        const L = (R.edges[i]?.opens || []).filter(k => k.o.full);
+        return L.length
+          ? new THREE.Vector2(Math.min(...L.map(k => k.s0)), Math.max(...L.map(k => k.s1)))
+          : new THREE.Vector2(1e5, -1e5);
+      }),
+    },
   };
   const g = new THREE.Group(),
     a = new THREE.Mesh(geo(m.mesh), mk(shaders.roomVS, shaders.roomFS, u, { side: THREE.DoubleSide }));
@@ -334,12 +361,14 @@ function install(m) {
     pr: m.pr,
   });
   carry.blank(m.id);
+  here.turn++;
+  meet(loaded.get(m.id));
   {
     const me = loaded.get(m.id);
     for (const o of R.opens)
-      if (o.full && o.hw > 0.3 && !o.stair) {
+      if (o.one && o.hw > 0.3 && !o.stair) {
         const N = loaded.get(o.a === m.id ? o.b : o.a);
-        if (N && !N.R.air && !R.air && knit(me, N, o, N.g.visible ? 1 : 0.5) && !N.g.visible) N.tex.needsUpdate = true;
+        if (N && knit(me, N, o, N.g.visible ? 1 : 0.5) && !N.g.visible) N.tex.needsUpdate = true;
       }
   } // before the first of it goes to the card
   for (const o of R.opens) if (o.leaf && !doors.has(o.id)) mkDoor(o);
@@ -368,6 +397,7 @@ export function unload(id) {
   L.tex.dispose();
   scene.remove(L.g);
   loaded.delete(id);
+  here.turn++;
 }
 const doorGeo = (() => {
   const bs = [
@@ -422,7 +452,7 @@ function mkDoor(o) {
   );
   m.frustumCulled = false;
   const s = o.hinge;
-  const lock = o.steel ? !game.seal : !world.other(world.room(o.a), o),
+  const lock = o.steel ? !game.seal : !o.b && !world.other(world.room(o.a), o),
     ajar = o.steel ? (game.seal ? 1.5 : 0) : o.ajar;
   m.position.set(o.x - o.ux * o.hw * s, o.yf + 0.012, o.z - o.uz * o.hw * s);
   m.scale.x = (o.hw * 2) / 0.96;

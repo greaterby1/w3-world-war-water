@@ -1,4 +1,4 @@
-// What makes a place look like somebody built it: a grid of columns, beams where one space opens into the next, and the fittings that belong to each sort of place, evenly spaced.
+// What makes a place look like somebody built it: beams where one space opens into the next, and the fittings that belong to each sort of place, evenly spaced.
 // It is all plain boxes, lit when the room is, so it costs next to nothing to draw
 import { M, tube } from './props.js';
 import { rng, hash, noise } from '../core/rng.js';
@@ -58,43 +58,12 @@ function globes(R, q) {
         hl: 0.17,
         hw: 0.17,
         v: l.v,
-        L: [25, 16.4, 8.6].map(c => c * Math.max(0.75, l.v) * q.r(0.92, 1.08)),
+        L: [25, 16.4, 8.6].map(c => c * Math.max(0.75, l.v) * (l.q ?? 1) * q.r(0.92, 1.08)),
       });
   }
 }
 const clear = (e, y) => !e.opens.some(q => q.o.y1 > y),
   solid = e => e.t !== 0;
-export function columns(R, free, H, ceil) {
-  if (R.area < 55 || ['classic', 'hood', 'market', 'home'].includes(R.D) || R.camp || R.lab) return;
-  const d = rng(R.dh + 77),
-    g = d.r(5.4, 7),
-    rad = d.r(0.17, 0.27),
-    sq = d.p(0.65) ? 1 : 0,
-    ux = R.ux,
-    uz = R.uz,
-    S = R.inner.map(v => v.x * ux + v.z * uz),
-    T = R.inner.map(v => -v.x * uz + v.z * ux); // the grid belongs to the building, so it carries on from one space into the next
-  for (let i = Math.ceil(Math.min(...S) / g); i * g < Math.max(...S); i++)
-    for (let j = Math.ceil(Math.min(...T) / g); j * g < Math.max(...T); j++) {
-      const s = i * g,
-        t = j * g,
-        x = s * ux - t * uz,
-        z = s * uz + t * ux;
-      if (!free(x, z, rad + 0.3)) continue;
-      R.props.push({
-        k: 'column',
-        x,
-        z,
-        y: H(x, z) - 0.02,
-        yaw: Math.atan2(ux, uz),
-        s: 1,
-        v: sq,
-        r: rad,
-        h: ceil(x, z) - H(x, z) + 0.02,
-        rad: rad + 0.15,
-      });
-    }
-}
 export function beams(R) {
   // over the line where one space becomes another. Each belongs to one of the two
   for (const e of R.edges)
@@ -114,12 +83,6 @@ export function beams(R) {
         p = [B(0, y - 0.3, 0, L, 0.31, 0.26, M.paint, c)];
       if (o.seam) {
         p.push(B(0, 0, 0, L, 0.008, 0.09, M.metal, STEEL));
-        for (const s of [-1, 1])
-          if (
-            o.hw > 1.4 &&
-            !(R.free || []).some(g => Math.hypot(o.x + o.ux * s * o.hw - g.x, o.z + o.uz * s * o.hw - g.z) < g.r)
-          )
-            p.push(B(s * (o.hw - 0.09), 0, 0, 0.18, y - 0.3, 0.26, M.paint, c));
       }
       struct(R, o.x, R.base, o.z, Math.atan2(-o.uz, o.ux), p, { hang: 1, air: 1 });
     }

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 
 export const loaded = new Map();
+export const here = { turn: 0 }; // goes up whenever a room comes or goes
 
 export const pending = new Set();
 

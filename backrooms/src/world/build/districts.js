@@ -3,7 +3,7 @@ import { hash, hash01, noise } from '../../core/rng.js';
 import { LV } from '../../core/size.js';
 import { beside } from '../fold/slice.js';
 import { AIR, HALF, LID, both, has, neat } from './outline.js';
-import { floor } from './floors.js';
+import { floor, over } from './floors.js';
 
 // how high it is. Whatever is open to something is as high as what it is open to
 export const SELLS = { street: 1, court: 1, hall: 1, gallery: 1, pass: 1, bridge: 1, shop: 2, anchor: 2 }; // which side of it has the sign
@@ -63,9 +63,28 @@ function whole(R) {
     L = same(R);
   if (!F.who.t) return L;
   const seen = new Set(L);
-  for (let n = 0; n < L.length && L.length < 300; n++) {
+  for (let n = 0; n < L.length && L.length < 3000; n++) {
     const q = L[n];
     if (!q.key || AIR[q.role]) continue;
+    for (const s of q.segs)
+      if (s.what === 'sky') {
+        // the same floor, drawn by somebody else
+        const o = over(q, s);
+        if (
+          o &&
+          o.F !== q.F &&
+          o.F.kind === q.F.kind &&
+          !AIR[o.role] &&
+          o.key &&
+          // and they have to say so too, or the answer would depend on which of the two was asked
+          o.segs.some(u => u.what === 'sky' && over(o, u) === q)
+        )
+          for (const m of same(o))
+            if (!seen.has(m)) {
+              seen.add(m);
+              L.push(m);
+            }
+      }
     for (const t of beside(q.F.who.t)) {
       const G = t && floor({ t }, q.F.k);
       if (!G || G.kind !== q.F.kind || Math.abs(G.base - q.F.base) > 0.05) continue;
@@ -99,6 +118,39 @@ function whole(R) {
   }
   return L;
 }
+// One open floor is one floor: it is laid in one thing and one way round, however many rooms it was drawn as. Whoever comes first among them says what
+export function lead(R) {
+  const F = R.F;
+  if (F.link) return R;
+  F.lead ||= new Map();
+  const got = F.lead.get(R.g);
+  if (got) return got;
+  const L = whole(R),
+    name = q => [q.F.k, ...(q.F.who.t ? [q.at.x, q.at.z] : [0, q.n || 0])],
+    first = L.reduce((a, b) => {
+      const p = name(a),
+        q = name(b),
+        i = p.findIndex((v, i) => v !== q[i]);
+      return i < 0 || p[i] < q[i] ? a : b;
+    });
+  first.floor = L.reduce((n, q) => n + q.area, 0); // how much there is of it
+  for (const q of L) (q.F.lead ||= new Map()).set(q.g, first);
+  return first;
+}
+// and a small floor off a big one is done like the one it opens on to. beside: who is through the doors of a room
+export function laid(R, beside) {
+  const a = lead(R);
+  if (R.F.link || a.floor > 90) return a;
+  if (a.laid) return a.laid;
+  let b = a;
+  for (const m of whole(R))
+    for (const q of beside(m)) {
+      if (q.F.link || q.F.kind !== R.F.kind || AIR[q.role]) continue;
+      const c = lead(q);
+      if (c.floor > b.floor + 0.01) b = c;
+    }
+  return (a.laid = b);
+}
 export function height(R) {
   const F = R.F;
   if (F.link) return R.role === 'crawl' ? 1.45 : 2.5;
@@ -113,6 +165,7 @@ export function height(R) {
   const m = L.map(plot);
   if (m[0] && m.every(q => q && q[0] === m[0][0]) && !['classic', 'hood', 'market', 'gap', 'camp'].includes(kind))
     h += (hash01(+m[0][1], +m[0][2], F.k, 1705) - 0.5) * 0.36; // the rooms of one block are all as high as each other
+  if (L.some(q => q.key?.includes('!'))) h = Math.max(h, Math.min(LID, h + 0.75)); // somewhere in particular has more air over it
   L.forEach(sky);
   const up = q => q.F.steps.some(s => s.up > 0 && has(q.poly, s.x + s.dx * 0.4, s.z + s.dz * 0.4)),
     under1 = q => {

@@ -4,6 +4,7 @@ import { make } from '../build.js';
 import { lab, way, LABW, LABD, LABY } from '../lab.js';
 import { T } from '../../core/size.js';
 import { TUNE } from '../tune.js';
+import { harborBlock, harborIn } from '../items/harbor.js';
 import { backed, blackout, wire } from './fittings.js';
 import { clearStairs } from './camp.js';
 import { dress0 } from './furnish.js';
@@ -23,8 +24,12 @@ export function genChunk(ci, cj, k = 0) {
   }
   if (TUNE.bare) return { ci, cj, k, rooms, D };
   const out = blackout(ci, cj) && !start;
+  if (!k && !start && harborBlock(ci, cj)) {
+    const H = harborIn(rooms);
+    if (H) H.harbor = 1;
+  }
   for (const R of rooms) {
-    R.dark = out;
+    R.dark = out && !R.harbor;
     dress2(R, rng(R.rs + 9), R.camp);
     if (R.D === 'shaft' && !R.drum) R.props = R.props.filter(p => p.k !== 'blind');
     /* false doors are for the round rooms: anywhere else here they only get people lost */ {

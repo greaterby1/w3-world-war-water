@@ -15,6 +15,7 @@ import { bookOn } from '../ui/notebook.js';
 import { HOSTILE, PERSON } from '../creatures/kinds.js';
 import { chalk, jobs } from '../app/systems.js';
 import { stand } from '../game.js';
+import { secure, secured, tickHarbor } from '../camp/harbors.js';
 
 let odd = 0;
 export function tickWrong(dt) {
@@ -23,6 +24,7 @@ export function tickWrong(dt) {
   jobs.tick(dt);
   shop.tick(dt);
   fans.tick(dt);
+  tickHarbor();
   const R = player.R;
   game.tear = Math.max(0, game.tear - dt * 5);
   if (R.an && (odd -= dt) < 0) {
@@ -83,6 +85,7 @@ export function verdict(R) {
   if ((L && (L.a > 0.05 || L.pud > 0.1)) || R.fluid) return 'wet';
   if (ents.some(e => !e.dead && HOSTILE(e.kind) && (e.R === R || (game.paths.get(e.R.id)?.d ?? 99) < 9)))
     return 'not safe';
+  if (R.harbor) return 'harbor';
   if (R.area < 8 || R.wid < 1.9 || R.h < 2.1) return 'too small';
   if (!R.lights.some(l => l.L[1] > 1) || (loaded.get(R.id)?.avg ?? 1) < 0.035) return 'no light';
   if (R.hi - R.lo > 1.2) return 'not level';
@@ -113,7 +116,7 @@ export function tickRec(dt) {
     rec.k = 0;
     rec.w = 0;
   }
-  if (MAP.r[id]?.v) {
+  if (MAP.r[id]?.v && !(player.R.harbor && !secured(id))) {
     rec.done = 1;
     say('This room is already marked: ' + MAP.r[id].v + '.', 2200);
     return;
@@ -136,6 +139,11 @@ export function tickRec(dt) {
       if (v === 'wrong') {
         say(jobs.mark(player.R), 5200);
         sound.shutter && sound.thud({ d: 1, hops: 0, x: player.x, y: player.y, z: player.z }, 0.35);
+      } else if (v === 'harbor') {
+        delete m.p; // it is on their list the moment you have checked it
+        delete m.q;
+        say(secure(player.R), 5600);
+        sound.chirp({ d: 1, hops: 0, x: player.x, y: player.y + 1.4, z: player.z });
       } else
         say(
           v === 'fit'

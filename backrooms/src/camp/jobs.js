@@ -58,6 +58,7 @@ export function makeJobs({
         R.wid < 4.4 ||
         R.h < 2.4 ||
         R.camp ||
+        R.harbor ||
         R.way ||
         R.lab ||
         R.an ||

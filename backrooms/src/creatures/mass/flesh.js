@@ -24,7 +24,7 @@ export function makeFlesh(X) {
   const open = (A, o) => {
     // null: as good as a wall. 0: open, and it will not go there
     if (!o.pass || o.h < 0.5 || X.doors.get(o.id)?.lock) return null;
-    const N = X.W.other(A, o);
+    const N = X.W.beside(A, o);
     return !o.deck && !o.stair && N && N.lev === A.lev && !N.camp && !N.air && !N.pit ? N : 0;
   };
   const along = (o, x, z) => Math.abs((x - o.x) * o.ux + (z - o.z) * o.uz),

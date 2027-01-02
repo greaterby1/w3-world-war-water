@@ -46,7 +46,7 @@ export function ambush(e) {
       for (const k of ed.opens) {
         const o = k.o;
         if (!o.pass || o.stair || o.deck || Math.abs(o.yf - R.lo) > 1) continue;
-        const N = world.other(R, o);
+        const N = world.beside(R, o);
         if (!N || !been.has(N.id)) continue;
         for (const s of [-1, 1]) {
           const t = s < 0 ? k.s0 - 0.9 : k.s1 + 0.9;

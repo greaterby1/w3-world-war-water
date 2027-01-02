@@ -11,6 +11,8 @@ import { HOSTILE } from '../creatures/kinds.js';
 import { carry, shop, fans, fight } from '../app/kit.js';
 import { say } from '../ui/say.js';
 import { lower } from './inhand.js';
+import { atPortal } from '../camp/harbors.js';
+import { showBook } from '../ui/notebook.js';
 
 export function act() {
   // E only ever hits things. You can keep filming while you do
@@ -90,6 +92,7 @@ export function use() {
         ? null
         : aimed();
   if (w && !d) return hide(w);
+  if (d?.lock && atPortal()) return showBook(true, 'harbors');
   if (d?.lock) {
     sound.distant('knock', { x: d.o.x, y: d.o.yf + 1, z: d.o.z, d: 2, hops: 0.6 });
     return;

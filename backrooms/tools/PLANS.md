@@ -19,6 +19,6 @@ Done: **half levels**, **long ramps**, **biomes that blend across floors**. For 
 **Homes and neighborhoods** (`src/patches.js`) are two biomes. Homes: about 7 to 17 pieces, two floors high, lots of them. Neighborhood (`hood`): one cluster of about 22 to 31, rare, two open floors above, basements under the houses. The sizes are soft: each can carry on growing with a falling chance, there is no limit. Blending and tidying never touch either.
 
 1. Fix before it goes in the game: malls planned all at once (worst block about 900 ms when last measured), generation time overall, small shaft areas and upper hotel floors nobody can reach (1.4 to 4.3% of space on seeds 3, 7, 11, worst in hotels where a half level cuts through), a few stairs joined at one end only.
-2. Brutalist area; better layouts for yellow rooms, warrens and basements. Then what is in the rooms. Then the game itself.
+2. Brutalist area (layouts for yellow rooms, homes, warrens and basements are done: `src/world/layouts.js`). Then what is in the rooms. Then the game itself.
 
 Every change: same map whatever order it loads in, no doors to nowhere, the live generator untouched, flat floors only, nothing that repeats.
