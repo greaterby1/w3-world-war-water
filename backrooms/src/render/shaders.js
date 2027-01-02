@@ -279,7 +279,7 @@ vec3 grade(vec3 c){float l=dot(c,vec3(.3,.59,.11));c=mix(c,c*vec3(.90,1.02,.97),
 void main(){vec2 c=v-.5;float r=length(c*vec2(uAsp,1.)/max(uAsp,1.)*1.5);vec2 u=v;
   // through the camera: its lens bends the edges, your hands are not still, and now and then the tape slips
   float ck=uCv.x,slip=0.;if(ck>0.){vec2 q=c*(1.-.045*ck+.07*ck*dot(c,c));q+=(vec2(n1(vec2(uT*1.3,2.)),n1(vec2(uT*1.1,8.)))-.5)*.011*ck+(vec2(n1(vec2(uT*6.1,4.)),n1(vec2(uT*5.3,6.)))-.5)*.0022*ck*sqrt(uCv.z);u=q+.5;
-    float ep=floor(uT*.4),y0=fract(h12(vec2(ep,3.))+uT*.23);slip=step(.80,h12(vec2(ep,7.)))*exp(-pow((v.y-y0)*26.,2.))*ck;u.x+=(n1(vec2(v.y*210.,floor(uT*30.)))-.5)*(.0011*ck+.030*slip);u=clamp(u,.001,.999);}
+    float ep=floor(uT*.4),y0=fract(h12(vec2(ep,3.))+uT*.23);slip=step(.90,h12(vec2(ep,7.)))*exp(-pow((v.y-y0)*60.,2.))*ck;u.x+=(n1(vec2(v.y*210.,floor(uT*30.)))-.5)*(.0011*ck+.009*slip);u=clamp(u,.001,.999);}
   if(uTear>.01){float ln=floor(v.y*34.),tt=floor(uT*17.);if(h12(vec2(ln,tt))<uTear*.34)u.x+=(h12(vec2(ln*3.,tt+9.))-.5)*.11*uTear;if(h12(vec2(tt,4.))<uTear*.35)u.y+=.02*uTear;u=clamp(u,0.,1.);}
   float h=max(uHurt,uGrab);if(h>.001)u+=c*h*.05*sin(uT*31.+r*18.)*r+vec2(n1(vec2(uT*90.,v.y*30.))-.5,0.)*h*.006;
   if(uDz.x>.001){float d=uDz.x;u+=vec2(sin(uT*2.3)+.5*sin(uT*3.9+1.),cos(uT*1.9)*.8)*.016*d+c*.05*d*sin(uT*1.6);u=clamp(u,0.,1.);} // too close to it: the room will not hold still
@@ -302,7 +302,7 @@ void main(){vec2 c=v-.5;float r=length(c*vec2(uAsp,1.)/max(uAsp,1.)*1.5);vec2 u=
   if(uDz.x>.001){float gy=dot(s,vec3(.3,.59,.11));s=mix(s,vec3(gy)*vec3(1.05,1.02,.95),uDz.x*.55);s=mix(s,vec3(.97,.95,.90),clamp(uDz.y*1.15,0.,1.));}
   if(ck>0.){float y=dot(s,vec3(.3,.59,.11));vec3 q=mix(vec3(y),s,.80)*vec3(1.,1.015,.955);q=(q-.5)*1.10+.5;q=mix(q,vec3(.93,.95,.92),smoothstep(.72,1.,y)*.6);q=q*.945+vec3(.030,.034,.038);
     float dk=1.-smoothstep(.0,.55,y),gz=.72+.14*log2(max(1.,uCv.z));vec2 fr=fract(uT*vec2(7.3,3.1))*vec2(371.,193.);q+=(h12(floor(gl_FragCoord.xy*.5)+fr)-.5)*(.045+.075*dk)*gz;vec2 cg=floor(gl_FragCoord.xy*vec2(.16,.34));q+=(vec3(h12(cg+fr),h12(cg+fr+17.),h12(cg+fr+43.))-.5)*(.020+.045*dk)*gz;
-    q*=1.-.05*sin(v.y*1696.);q+=slip*(step(.90,h12(vec2(floor(gl_FragCoord.x*.07),floor(gl_FragCoord.y*.5))+fr))*.5+.03);q*=1.-.30*smoothstep(.35,1.,r);s=mix(s,q,ck);}
+    q*=1.-.05*sin(v.y*1696.);q+=slip*(step(.95,h12(vec2(floor(gl_FragCoord.x*.07),floor(gl_FragCoord.y*.5))+fr))*.13+.015);q*=1.-.30*smoothstep(.35,1.,r);s=mix(s,q,ck);}
   s+=(h12(gl_FragCoord.xy+fract(uT)*vec2(91.,57.))-.5)*(.018+.022*(1.-l));o=vec4(s*uFade,1.);}`;
 
 export const gateVS = `out vec2 v; out vec3 vP; void main(){v=uv;vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;

@@ -47,7 +47,8 @@ Object.assign(PROPS, {
   stripe(v) {
     return [box(0, 0, 0, 3.6, 0.004, 0.16, M.plastic, WARN)];
   },
-  rail() {
+  // not `rail`: that is the handrail along a wall, and the last one of a name wins
+  guard() {
     const p = [ghost(0, 0, 0, 1.5, 1.0, 0.1)];
     for (const s of [-1, 1])
       p.push(
@@ -262,8 +263,8 @@ export function lab(R) {
   put('bulkhead', -W, 0, Math.PI / 2, { hang: 1, rad: 0 });
   put('stripe', 4.4, 0, E, { hang: 1, rad: 0, y: y + 0.001 });
   put('stripe', 4.7, 0, E, { hang: 1, rad: 0, y: y + 0.001 });
-  put('rail', 5.4, -2.75, E);
-  put('rail', 5.4, 2.75, E);
+  put('guard', 5.4, -2.75, E);
+  put('guard', 5.4, 2.75, E);
   const S = [
     put('console', 0.6, D - 0.46, Math.PI, { v: 1 }),
     put('console', 2.3, D - 0.46, Math.PI, { v: 2 }),

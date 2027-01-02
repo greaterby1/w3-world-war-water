@@ -600,7 +600,7 @@ export function buildRoom(W, R) {
         f = q.pad,
         e = 1e-3,
         G = [];
-      for (const sd of [1, -1]) {
+      for (const sd of q.half ? [q.half] : [1, -1]) {
         const g = [];
         for (let j = 0; j <= n; j++)
           for (let i = 0; i <= n; i++) {
@@ -634,7 +634,9 @@ export function buildRoom(W, R) {
         for (let j = 0; j < n; j++)
           for (let i = 0; i < n; i++) {
             const a = j * (n + 1) + i;
-            ms.quad(g[a], g[a + 1], g[a + n + 2], g[a + n + 1]);
+            // cut from the corner inwards: cut across, the corner of both skins is one and the same triangle
+            if (i < n / 2 === j < n / 2) ms.quad(g[a], g[a + 1], g[a + n + 2], g[a + n + 1]);
+            else ms.quad(g[a + 1], g[a + n + 2], g[a + n + 1], g[a]);
           }
       }
       return;
@@ -673,7 +675,7 @@ export function buildRoom(W, R) {
         );
       }
       if (prev) for (let j = 0; j < n; j++) ms.quad(prev[j], ring[j], ring[j + 1], prev[j + 1]);
-      if (!i || i === T.length - 1) {
+      if (!q.nc && (!i || i === T.length - 1)) {
         const s = i ? 1 : -1,
           N = d.map(x => x * s),
           m = V(
@@ -699,6 +701,38 @@ export function buildRoom(W, R) {
       prev = ring;
     });
   }
+  // a box with its upper edges rounded off: cushions, mattresses, the arms of things
+  function rounded(q, { a, b, hh, y0, w, c, s, id, col, k }) {
+    const e = Math.min(q.bev * k, a * 0.9, b * 0.9, hh * 0.9),
+      nw = (x, y, z) => [x * c + z * s, y, -x * s + z * c],
+      top = [
+        [-1, 1],
+        [1, 1],
+        [1, -1],
+        [-1, -1],
+      ].map(([i, j]) => [i * (a - e), j * (b - e), vl(...w(i * (a - e) * 0.84, y0 + hh, j * (b - e) * 0.84), 0, 1, 0)]),
+      up = (x, z, l, n) => ms.vert(...w(x, y0 + hh, z), ...n, l, id, col, x, z);
+    ms.quad(...top.map(([x, z, l]) => up(x, z, l, [0, 1, 0])));
+    [
+      [0, 1, 0, 1],
+      [1, 0, 1, 2],
+      [0, -1, 2, 3],
+      [-1, 0, 3, 0],
+    ].forEach(([nx, nz, i, j]) => {
+      const n = nw(nx, 0, nz),
+        m = nw(nx * 0.5, 0.866, nz * 0.5),
+        W2 = nx ? b : a,
+        at = [-1, 1].map(g => (nx ? [nx * a, -nx * g * b] : [nz * g * a, nz * b])),
+        L = [0.08, 0.92].map(f =>
+          at.map(([x, z]) => vl(...w(nx ? x : x * 0.84, y0 + (hh - e) * f, nx ? z * 0.84 : z), ...n)),
+        ),
+        V = (g, y, l) => ms.vert(...w(at[g][0], y, at[g][1]), ...n, l, id, col, g * 2 * W2, y - y0),
+        lo = [V(0, y0, L[0][0]), V(1, y0, L[0][1])],
+        hi = [V(0, y0 + hh - e, L[1][0]), V(1, y0 + hh - e, L[1][1])];
+      ms.quad(lo[0], lo[1], hi[1], hi[0]);
+      ms.quad(hi[0], hi[1], up(top[j][0], top[j][1], top[j][2], m), up(top[i][0], top[i][1], top[i][2], m));
+    });
+  }
   function part(q, p, nth = 0) {
     // nth: two pieces of one thing often end at the very same place, and then they fight over who is seen. Each is a hair bigger than the one before
     const sh = q.sh || 0,
@@ -722,7 +756,7 @@ export function buildRoom(W, R) {
     if (q.ghost) return;
     if (q.pad || q.tube) return curved(q, p, pc, ps, k, col, id, up);
     if (q.cyl) {
-      const n = a > 0.1 ? 18 : 8;
+      const n = a > 0.25 ? 18 : a > 0.1 ? 12 : a > 0.03 ? 8 : 6;
       for (let j = 0; j < tall; j++) {
         const ring = [];
         for (let i = 0; i <= n; i++) {
@@ -890,7 +924,8 @@ export function buildRoom(W, R) {
       m1 = q.m1 || 0,
       X = (u, z) => -a + 2 * a * u + z * (m0 * (1 - u) + m1 * u),
       Z = u => -b + 2 * b * u;
-    if (q.own) return face(0, 0, 1, (u, v) => [X(u, b), Y(v), b], 2 * a, hh);
+    if (q.own || q.flat) return face(0, 0, 1, (u, v) => [X(u, b), Y(v), b], 2 * a, hh);
+    if (q.bev) return rounded(q, { a, b, hh, y0, w, c, s, id, col, k });
     if (a * hh > 0.0004) {
       face(0, 0, 1, (u, v) => [X(u, b), Y(v), b], 2 * a, hh);
       // what hangs on a wall has a back nobody sees. What hangs in the open (air, both) has one that shows

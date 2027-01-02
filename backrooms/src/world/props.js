@@ -27,10 +27,12 @@ export const M = {
 };
 export const box = (x, y, z, w, h, d, m, c, o = {}) => ({ x, y, z, w, h, d, m, c, ...o });
 export const cyl = (x, y, z, r, h, m, c, o = {}) => ({ x, y, z, w: r * 2, h, d: r * 2, m, c, cyl: 1, ...o });
-// Curved parts. ghost: what light and feet bump into; pad: a cushion bent over a surface f(u,w) with half-thickness t; tube: a bent rod.
+// Curved parts. o: half 1 or -1, only the upper (front) or the under (back) skin of a pad, so two of them make one closed thing in two materials; nc, a rod whose ends nobody sees.
+// bev on a box: how far its upper edges are rounded off. flat on a box: only its front shows.
+// ghost: what light and feet bump into; pad: a cushion bent over a surface f(u,w) with half-thickness t; tube: a bent rod.
 export const ghost = (x, y, z, w, h, d) => ({ x, y, z, w, h, d, m: M.fabric, ghost: 1 });
-export const pad = (x, y, z, w, h, d, m, c, f, t, n = 8) => ({ x, y, z, w, h, d, m, c, pad: f, t, n }); // n: how finely it is cut each way
-export const tube = (pts, r, m, c, n = 7) => {
+export const pad = (x, y, z, w, h, d, m, c, f, t, n = 8, o = {}) => ({ x, y, z, w, h, d, m, c, pad: f, t, n, ...o }); // n: how finely it is cut each way
+export const tube = (pts, r, m, c, n = 7, o = {}) => {
   const lo = [0, 1, 2].map(k => Math.min(...pts.map(p => p[k]))),
     hi = [0, 1, 2].map(k => Math.max(...pts.map(p => p[k])));
   return {
@@ -45,6 +47,7 @@ export const tube = (pts, r, m, c, n = 7) => {
     tube: pts,
     r,
     n,
+    ...o,
   };
 };
 const WHITE = [0.78, 0.78, 0.76],
@@ -131,155 +134,76 @@ export const PROPS = {
     ];
   },
   chair(v) {
-    // a proper task chair: waterfall seat, curved back on a spine, five feet on castors
+    // a proper task chair: waterfall seat, curved back on a spine, five feet on castors. There are more of these than of anything else, so nothing in it is there that cannot be seen
     const c = FAB[v % 5],
-      K = [0.07, 0.07, 0.075],
+      nc = { nc: 1 },
+      seat = (u, w) => [
+        u * 0.245,
+        0.462 +
+          0.014 * u * u +
+          (w > 0.3 ? -(w - 0.3) * (w - 0.3) * 0.085 : 0) +
+          (w < -0.6 ? (w + 0.6) * (w + 0.6) * 0.09 : 0),
+        w * 0.235,
+      ],
+      back = (u, w) => {
+        const t = (w + 1) / 2;
+        return [
+          u * (0.215 - 0.035 * t * t),
+          0.565 + t * 0.5,
+          -0.235 - 0.045 * t + 0.03 * Math.sin(t * 3.1) + 0.055 * u * u,
+        ];
+      },
       p = [
         ghost(0, 0.43, 0, 0.46, 0.07, 0.44),
         ghost(0, 0.56, -0.235, 0.42, 0.5, 0.06),
         ghost(0, 0.02, 0, 0.3, 0.07, 0.3),
         ghost(0, 0.1, 0, 0.06, 0.34, 0.06),
+        pad(0, 0.43, 0, 0.5, 0.085, 0.48, M.fabric, c, seat, 0.034, 4, { half: 1 }),
+        pad(0, 0.43, 0, 0.5, 0.085, 0.48, M.plastic, DARK, seat, 0.03, 4, { half: -1 }),
+        pad(0, 0.56, -0.235, 0.44, 0.5, 0.07, M.fabric, c, back, 0.026, 4, { half: 1 }),
+        pad(0, 0.56, -0.235, 0.44, 0.5, 0.07, M.plastic, DARK, back, 0.024, 4, { half: -1 }),
+        tube(
+          [
+            [0, 0.415, -0.06],
+            [0, 0.42, -0.27],
+            [0, 0.74, -0.285],
+          ],
+          [0.024, 0.026, 0.016],
+          M.plastic,
+          DARK,
+          4,
+          nc,
+        ),
+        tube(
+          [
+            [0, 0.09, 0],
+            [0, 0.27, 0],
+            [0, 0.44, 0],
+          ],
+          [0.03, 0.024, 0.017],
+          M.plastic,
+          DARK,
+          5,
+          nc,
+        ),
       ];
-    p.push(
-      pad(
-        0,
-        0.43,
-        0,
-        0.5,
-        0.085,
-        0.48,
-        M.fabric,
-        c,
-        (u, w) => [
-          u * 0.245,
-          0.468 +
-            0.012 * u * u +
-            (w > 0.55 ? -(w - 0.55) * (w - 0.55) * 0.16 : 0) +
-            (w < -0.7 ? (w + 0.7) * (w + 0.7) * 0.12 : 0),
-          w * 0.235,
-        ],
-        0.036,
-        5,
-      ),
-      pad(0, 0.415, 0, 0.4, 0.03, 0.38, M.plastic, DARK, (u, w) => [u * 0.19, 0.428, w * 0.18], 0.012, 2),
-    );
-    p.push(
-      pad(
-        0,
-        0.56,
-        -0.235,
-        0.44,
-        0.5,
-        0.07,
-        M.fabric,
-        c,
-        (u, w) => {
-          const t = (w + 1) / 2;
-          return [
-            u * (0.215 - 0.035 * t * t),
-            0.565 + t * 0.5,
-            -0.225 - 0.045 * t - 0.03 * Math.sin(t * 3.1) * -1 + 0.055 * u * u,
-          ];
-        },
-        0.021,
-        6,
-      ),
-      pad(
-        0,
-        0.58,
-        -0.265,
-        0.36,
-        0.44,
-        0.05,
-        M.plastic,
-        DARK,
-        (u, w) => {
-          const t = (w + 1) / 2;
-          return [
-            u * (0.185 - 0.03 * t * t),
-            0.6 + t * 0.42,
-            -0.25 - 0.045 * t + 0.03 * Math.sin(t * 3.1) + 0.055 * u * u,
-          ];
-        },
-        0.012,
-        4,
-      ),
-    );
-    p.push(
-      tube(
-        [
-          [0, 0.415, -0.08],
-          [0, 0.405, -0.22],
-          [0, 0.47, -0.295],
-          [0, 0.72, -0.285],
-        ],
-        [0.021, 0.021, 0.02, 0.015],
-        M.plastic,
-        DARK,
-        5,
-      ),
-      tube(
-        [
-          [0, 0.1, 0],
-          [0, 0.27, 0],
-        ],
-        0.026,
-        M.plastic,
-        DARK,
-        6,
-      ),
-      tube(
-        [
-          [0, 0.26, 0],
-          [0, 0.42, 0],
-        ],
-        0.015,
-        M.metal,
-        STEEL,
-        5,
-      ),
-      tube(
-        [
-          [-0.07, 0.408, 0.02],
-          [-0.24, 0.4, 0.04],
-        ],
-        0.006,
-        M.metal,
-        STEEL,
-        3,
-      ),
-    );
     for (let i = 0; i < 5; i++) {
       const a = i * 1.2566 + (v % 7) * 0.3,
         x = Math.sin(a),
-        z = Math.cos(a),
-        q = a + 1.1 + i;
+        z = Math.cos(a);
       p.push(
         tube(
           [
             [0, 0.115, 0],
-            [x * 0.15, 0.1, z * 0.15],
-            [x * 0.285, 0.072, z * 0.285],
+            [x * 0.29, 0.066, z * 0.29],
           ],
-          [0.026, 0.021, 0.015],
+          [0.03, 0.017],
           M.plastic,
           DARK,
-          4,
+          3,
+          nc,
         ),
-      );
-      const cx = x * 0.285,
-        cz = z * 0.285;
-      p.push(
-        tube(
-          [
-            [cx - Math.cos(q) * 0.021, 0.029, cz + Math.sin(q) * 0.021],
-            [cx + Math.cos(q) * 0.021, 0.029, cz - Math.sin(q) * 0.021],
-          ],
-          0.028,
-          M.plastic,
-          K,
-          6,
-        ),
+        box(x * 0.285, 0, z * 0.285, 0.03, 0.056, 0.054, M.plastic, [0.07, 0.07, 0.075], { yaw: a + 1.1 + i }),
       );
     }
     if (v % 3)
@@ -287,146 +211,94 @@ export const PROPS = {
         p.push(
           tube(
             [
-              [s * 0.17, 0.425, -0.03],
-              [s * 0.27, 0.43, -0.03],
-              [s * 0.285, 0.47, -0.03],
-              [s * 0.285, 0.645, -0.02],
+              [s * 0.17, 0.43, -0.03],
+              [s * 0.28, 0.44, -0.03],
+              [s * 0.285, 0.65, -0.02],
             ],
-            [0.014, 0.014, 0.015, 0.013],
+            0.016,
             M.plastic,
             DARK,
-            5,
+            3,
+            nc,
           ),
-          pad(
-            s * 0.285,
-            0.64,
-            0,
-            0.07,
-            0.03,
-            0.25,
-            M.plastic,
-            DARK,
-            (u, w) => [s * 0.285 + u * 0.034, 0.658 - 0.006 * w * w, 0.0 + w * 0.125],
-            0.012,
-            2,
-          ),
+          box(s * 0.285, 0.645, 0.01, 0.056, 0.024, 0.25, M.plastic, DARK, { bev: 0.012 }),
         );
     return p;
   },
   stool(v) {
     // the classroom kind: moulded ply on a bent steel frame
     const W = v & 1 ? [0.5, 0.37, 0.24] : OAK,
+      nc = { nc: 1 },
       p = [
         ghost(0, 0.43, 0, 0.38, 0.04, 0.38),
         ghost(0, 0.58, -0.185, 0.38, 0.22, 0.035),
         ghost(-0.17, 0, 0, 0.03, 0.43, 0.3),
         ghost(0.17, 0, 0, 0.03, 0.43, 0.3),
+        pad(
+          0,
+          0.43,
+          0,
+          0.4,
+          0.04,
+          0.39,
+          M.ply,
+          W,
+          (u, w) => [u * 0.195, 0.452 + 0.014 * u * u + (w > 0.3 ? -(w - 0.3) * (w - 0.3) * 0.06 : 0), w * 0.19],
+          0.0085,
+          3,
+        ),
+        pad(
+          0,
+          0.6,
+          -0.19,
+          0.4,
+          0.2,
+          0.04,
+          M.ply,
+          W,
+          (u, w) => [u * 0.195, 0.69 + w * 0.095, -0.205 - 0.012 * w + 0.04 * u * u],
+          0.008,
+          3,
+        ),
       ];
-    p.push(
-      pad(
-        0,
-        0.43,
-        0,
-        0.4,
-        0.04,
-        0.39,
-        M.ply,
-        W,
-        (u, w) => [
-          u * 0.195,
-          0.452 +
-            0.014 * u * u +
-            (w > 0.5 ? -(w - 0.5) * (w - 0.5) * 0.12 : 0) +
-            (w < -0.5 ? (w + 0.5) * (w + 0.5) * 0.06 : 0),
-          w * 0.19,
-        ],
-        0.0075,
-        5,
-      ),
-      pad(
-        0,
-        0.6,
-        -0.19,
-        0.4,
-        0.2,
-        0.04,
-        M.ply,
-        W,
-        (u, w) => [u * 0.195, 0.69 + w * 0.095, -0.205 - 0.012 * w + 0.04 * u * u],
-        0.007,
-        4,
-      ),
-    );
     for (const s of [-1, 1])
       p.push(
         tube(
           [
-            [s * 0.185, 0.012, 0.21],
-            [s * 0.165, 0.4, 0.15],
-            [s * 0.155, 0.432, 0.12],
-            [s * 0.155, 0.432, -0.13],
-            [s * 0.165, 0.46, -0.17],
+            [s * 0.185, 0, 0.21],
+            [s * 0.16, 0.425, 0.14],
+            [s * 0.155, 0.432, -0.14],
             [s * 0.165, 0.77, -0.205],
           ],
-          0.0105,
+          0.0125,
           M.metal,
           STEEL,
-          5,
+          4,
+          nc,
         ),
         tube(
           [
             [s * 0.16, 0.428, -0.08],
-            [s * 0.165, 0.36, -0.12],
-            [s * 0.19, 0.012, -0.22],
+            [s * 0.19, 0, -0.22],
           ],
-          0.0105,
+          0.0125,
           M.metal,
           STEEL,
-          5,
+          4,
+          nc,
         ),
         tube(
           [
-            [s * 0.185, 0, 0.21],
-            [s * 0.185, 0.022, 0.209],
+            [-0.155, 0.43, s * 0.08],
+            [0.155, 0.43, s * 0.08],
           ],
-          0.015,
-          M.plastic,
-          DARK,
-          5,
-        ),
-        tube(
-          [
-            [s * 0.19, 0, -0.22],
-            [s * 0.19, 0.022, -0.219],
-          ],
-          0.015,
-          M.plastic,
-          DARK,
-          5,
+          0.011,
+          M.metal,
+          STEEL,
+          3,
+          nc,
         ),
       );
-    p.push(
-      tube(
-        [
-          [-0.155, 0.43, 0.06],
-          [0.155, 0.43, 0.06],
-        ],
-        0.009,
-        M.metal,
-        STEEL,
-        4,
-      ),
-      tube(
-        [
-          [-0.155, 0.43, -0.1],
-          [0.155, 0.43, -0.1],
-        ],
-        0.009,
-        M.metal,
-        STEEL,
-        4,
-      ),
-    );
     return p;
   },
   table(v) {
@@ -435,22 +307,27 @@ export const PROPS = {
     return p;
   },
   sofa(v) {
-    const c = FAB[v % 5];
-    return [
-      box(0, 0.1, 0, 1.9, 0.3, 0.85, M.fabric, c, { s: 1 }),
-      box(0, 0.4, -0.33, 1.9, 0.42, 0.2, M.fabric, c),
-      box(-0.87, 0.4, 0.04, 0.16, 0.2, 0.8, M.fabric, c),
-      box(0.87, 0.4, 0.04, 0.16, 0.2, 0.8, M.fabric, c),
-      box(-0.39, 0.4, 0.08, 0.76, 0.12, 0.66, M.fabric, c),
-      box(0.39, 0.4, 0.08, 0.76, 0.12, 0.66, M.fabric, c),
-    ];
+    const c = FAB[v % 5],
+      b = { bev: 0.05 },
+      p = [
+        box(0, 0.09, -0.01, 1.8, 0.24, 0.8, M.fabric, c, { s: 1 }),
+        box(0, 0.33, -0.34, 1.62, 0.46, 0.17, M.fabric, c, b),
+      ];
+    for (const s of [-1, 1])
+      p.push(
+        box(s * 0.87, 0.09, 0, 0.17, 0.5, 0.86, M.fabric, c, b),
+        box(s * 0.392, 0.33, 0.07, 0.775, 0.15, 0.68, M.fabric, c, { bev: 0.04 }),
+        box(s * 0.392, 0.48, -0.19, 0.76, 0.32, 0.16, M.fabric, c, { bev: 0.06 }),
+        box(s * 0.84, 0, 0, 0.05, 0.09, 0.7, M.ply, DARK),
+      );
+    return p;
   },
   bed(v) {
     return [
       box(0, 0.12, 0, 1.0, 0.2, 2.0, M.ply, OAK),
-      box(0, 0.32, 0, 0.96, 0.2, 1.94, M.fabric, [0.74, 0.73, 0.69]),
-      box(0, 0.4, 0.3, 1.02, 0.14, 1.36, M.fabric, FAB[v % 5]),
-      box(0, 0.52, -0.76, 0.6, 0.1, 0.36, M.fabric, [0.8, 0.79, 0.76]),
+      box(0, 0.32, 0, 0.96, 0.18, 1.94, M.fabric, [0.74, 0.73, 0.69], { bev: 0.04 }),
+      box(0, 0.38, 0.3, 1.03, 0.17, 1.37, M.fabric, FAB[v % 5], { bev: 0.06 }),
+      box(0, 0.5, -0.74, 0.6, 0.12, 0.38, M.fabric, [0.8, 0.79, 0.76], { bev: 0.05 }),
       box(0, 0, -1.0, 1.0, 0.85, 0.04, M.ply, OAK),
     ];
   },
@@ -562,6 +439,7 @@ export const PROPS = {
               0.006,
               M.screen,
               q % 3 ? [0.55, 0.95, 0.62] : [0.95, 0.75, 0.4],
+              { flat: 1 },
             ),
           );
       for (const s of [-1, 1]) p.push(box(s * 0.235, y + h * 0.5 - 0.03, 0.283, 0.012, 0.05, 0.03, M.metal, STEEL));
@@ -710,21 +588,41 @@ export const PROPS = {
     ];
   },
   plant(v) {
-    const p = [cyl(0, 0, 0, 0.2, 0.4, M.plastic, WHITE), cyl(0, 0.38, 0, 0.18, 0.01, M.concrete, [0.1, 0.08, 0.06])];
-    for (let i = 0; i < 13; i++) {
+    // blades that bend over under their own weight, no two the same way
+    const p = [
+      ghost(0, 0, 0, 0.34, 0.4, 0.34),
+      tube(
+        [
+          [0, 0, 0],
+          [0, 0.4, 0],
+        ],
+        [0.145, 0.2],
+        M.plastic,
+        WHITE,
+        10,
+        { nc: 1 },
+      ),
+      box(0, 0.36, 0, 0.26, 0.012, 0.26, M.concrete, [0.1, 0.08, 0.06]),
+    ];
+    for (let i = 0; i < 12; i++) {
       const a = i * 2.4 + v,
-        r = 0.025 + (i % 5) * 0.024;
+        x = Math.sin(a),
+        z = Math.cos(a),
+        r = 0.02 + (i % 5) * 0.02,
+        h = 0.42 + ((i * 7 + v) % 6) * 0.1,
+        out = 0.06 + ((i * 5 + v) % 7) * 0.028;
       p.push(
-        box(
-          Math.sin(a) * r,
-          0.38,
-          Math.cos(a) * r,
-          0.05,
-          0.42 + ((i * 7) % 6) * 0.09,
-          0.006,
+        tube(
+          [
+            [x * r, 0.37, z * r],
+            [x * (r + out * 0.35), 0.37 + h * 0.6, z * (r + out * 0.35)],
+            [x * (r + out * 1.3), 0.37 + h * (1 - out * 0.9), z * (r + out * 1.3)],
+          ],
+          [0.014, 0.03, 0.003],
           M.leaf,
           i % 3 ? [0.075, 0.13, 0.07] : [0.11, 0.16, 0.08],
-          { yaw: a, n: 1 },
+          3,
+          { nc: 1 },
         ),
       );
     }
@@ -798,8 +696,8 @@ export const PROPS = {
   socket() {
     return [
       box(0, 0, 0.006, 0.085, 0.085, 0.012, M.plastic, WHITE),
-      box(-0.014, 0.035, 0.013, 0.006, 0.018, 0.002, M.plastic, DARK),
-      box(0.014, 0.035, 0.013, 0.006, 0.018, 0.002, M.plastic, DARK),
+      box(-0.014, 0.035, 0.013, 0.006, 0.018, 0.002, M.plastic, DARK, { flat: 1 }),
+      box(0.014, 0.035, 0.013, 0.006, 0.018, 0.002, M.plastic, DARK, { flat: 1 }),
     ];
   },
   lswitch(v) {
@@ -899,11 +797,7 @@ export const PROPS = {
     ];
   },
   sprinkler() {
-    return [
-      cyl(0, -0.012, 0, 0.035, 0.012, M.metal, WHITE),
-      cyl(0, -0.05, 0, 0.009, 0.04, M.metal, STEEL),
-      cyl(0, -0.056, 0, 0.02, 0.004, M.metal, STEEL),
-    ];
+    return [cyl(0, -0.012, 0, 0.035, 0.012, M.metal, WHITE), box(0, -0.056, 0, 0.016, 0.044, 0.016, M.metal, STEEL)];
   },
   smoke() {
     return [
@@ -990,7 +884,7 @@ function cupboard(w, h, d, m, c, dc) {
       box(x + dw / 2 - 0.025, 1.09, z, 0.05, h - 1.24, 0.018, m, dc),
       box(s * 0.045, 0.95, z + 0.02, 0.014, 0.17, 0.018, M.metal, STEEL),
     );
-    for (let y = 1.115; y < h - 0.16; y += 0.052) p.push(box(x, y, z, dw - 0.09, 0.02, 0.014, m, dc));
+    for (let y = 1.115; y < h - 0.16; y += 0.104) p.push(box(x, y, z, dw - 0.09, 0.05, 0.014, m, dc));
   }
   return p;
 }
