@@ -893,7 +893,8 @@ export function buildRoom(W, R) {
     if (q.own) return face(0, 0, 1, (u, v) => [X(u, b), Y(v), b], 2 * a, hh);
     if (a * hh > 0.0004) {
       face(0, 0, 1, (u, v) => [X(u, b), Y(v), b], 2 * a, hh);
-      if (!p.hang || p.both) face(0, 0, -1, (u, v) => [X(1 - u, -b), Y(v), -b], 2 * a, hh);
+      // what hangs on a wall has a back nobody sees. What hangs in the open (air, both) has one that shows
+      if (!p.hang || p.both || p.air) face(0, 0, -1, (u, v) => [X(1 - u, -b), Y(v), -b], 2 * a, hh);
     }
     if (b * hh > 0.0004) {
       if (q.fan) {

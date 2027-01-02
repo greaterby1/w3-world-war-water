@@ -331,7 +331,7 @@ export function build(R) {
         sh: (q * (R.lo - y)) / V.run,
       });
   }
-  R.props.push({ k: 'struct', x: V.x, z: V.z, y: 0, yaw, s: 1, v: 0, parts: P, rad: 0, hang: 1, lv: 1 });
+  R.props.push({ k: 'struct', x: V.x, z: V.z, y: 0, yaw, s: 1, v: 0, parts: P, rad: 0, hang: 1, both: 1, lv: 1 }); // both: it stands free, so all four sides of it show
   R.occ = null;
   if (V.k === 'hall') return;
   if (R.fluid && dist(V, R.fluid.x, R.fluid.z) < 1.2) R.fluid = null;
